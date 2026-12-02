@@ -3,5 +3,6 @@
   "cssTheme": "",
   "enabledCssSnippets": [
     "notion"
-  ]
+  ],
+  "showRibbon": true
 }
