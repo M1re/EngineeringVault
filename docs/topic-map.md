@@ -63,7 +63,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Interfaces vs Abstract Classes (incl. default interface methods) — DONE
   - Records — DONE
   - Const vs Readonly — DONE
-  - Generics (constraints, variance) — STUB
+  - Generics (constraints, variance) — DONE
   - Nullable Reference Types — STUB
 - **Hub: C# Language Features** — NEW
   - Delegates and Events — STUB
