@@ -52,7 +52,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — DONE
   - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — DONE
   - Type Conversions (implicit / explicit casts, `is` / `as`, boxing) — DONE
-  - Parameters (`ref`, `out`, `in`, `params`) — NEW
+  - Parameters (`ref`, `out`, `in`, `params`) — DONE
   - Properties and Access Modifiers — NEW
   - Enums (including `[Flags]`) — NEW
   - Arrays and Iterators (`yield`) — NEW

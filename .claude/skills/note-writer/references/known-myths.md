@@ -15,3 +15,4 @@ primary source every time it is used. Add a myth whenever a run or the author ca
 | `UseCors` goes after authentication. | The documented middleware order puts `UseCors` before `UseAuthentication` and `UseAuthorization`. |
 | `ConfigureAwait(false)` is never needed in ASP.NET Core. | ASP.NET Core app code has no `SynchronizationContext`, but general-purpose library code still uses `ConfigureAwait(false)` because it can run under one. |
 | `async` runs the method on another thread. | `async` does not create a thread. The method runs synchronously until the first `await` of an incomplete task. |
+| Converting a lambda to a local function fixes CS1628 (capturing a `ref`/`out`/`in` parameter). | The C# spec forbids capturing these parameters in local functions too, and the Roslyn CS1628 message names "lambda expression, query expression, or local function". Copy the value into a local first. |
