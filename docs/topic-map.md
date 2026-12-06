@@ -59,7 +59,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Extension Methods — DONE
 - **Hub: C# Type System** — DONE (file `CSharp/CSharp Type System.md`)
   - Classes and Structs — STUB
-  - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — NEW
+  - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — DONE
   - Interfaces vs Abstract Classes (incl. default interface methods) — NEW
   - Records — STUB
   - Const vs Readonly — DONE
