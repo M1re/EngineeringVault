@@ -55,7 +55,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Parameters (`ref`, `out`, `in`, `params`) — DONE
   - Properties and Access Modifiers — DONE
   - Enums (including `[Flags]`) — DONE
-  - Arrays and Iterators (`yield`) — NEW
+  - Arrays and Iterators (`yield`) — DONE
   - Extension Methods — NEW
 - **Hub: C# Type System** — NEW
   - Classes and Structs — STUB
