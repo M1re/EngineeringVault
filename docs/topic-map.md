@@ -47,7 +47,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Static Members and Type Initialization — DONE
 
 ### C# — P1
-- **Hub: C# Fundamentals** — NEW
+- **Hub: C# Fundamentals** — DONE (file `CSharp/CSharp Fundamentals.md`)
   - Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — NEW
   - Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — NEW
   - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — NEW
