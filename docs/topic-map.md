@@ -35,7 +35,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
 ### Runtime — P1
 - **Hub: Memory Management** — DONE
   - Stack vs Heap — DONE
-  - Value vs Reference Types (incl. boxing) — REWRITE
+  - Value vs Reference Types (incl. boxing) — DONE
   - Garbage Collection (generations, LOH, workstation vs server GC) — STUB
   - IDisposable and Finalizers — NEW
   - Memory Leaks — STUB
