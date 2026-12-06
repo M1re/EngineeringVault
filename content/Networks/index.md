@@ -19,7 +19,7 @@ How bytes actually travel between machines — the layer most engineers treat as
 
 ## Contents
 
-<div class="fd"><div style="--fd-rgb: 63, 182, 168;" class="fd-total"><div class="fd-cap"><span>0/1 done</span><span>0%</span></div><div class="fd-bar"><div style="width: 0%;" class="fd-fill"></div><div style="width: 0%;" class="fd-fill-wip"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">1 new</span></div></div><ul class="fd-list"><li class="fd-item"><a class="internal-link" href="Networks/TLS Handshake.md" data-tooltip-position="top" aria-label="TLS Handshake">TLS Handshake</a><span class="fd-pill new">New</span></li></ul><style>
+<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>0/1 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">1 new</span></div></div><ul class="fd-list"><li class="fd-item"><a aria-label="TLS Handshake" data-tooltip-position="top" href="Networks/TLS Handshake.md" class="internal-link">TLS Handshake</a><span class="fd-pill new">New</span></li></ul><style>
 .fd { margin: 0.5rem 0 1rem; }
 .fd-total { margin-bottom: 1rem; }
 .fd-cap { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted, #9ca3af); margin-bottom: 6px; }

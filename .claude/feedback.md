@@ -39,6 +39,9 @@ How this stays healthy (so it never bloats and drags down quality):
   A bare rule list with abstract reasons ("reusable object", "race") is not understandable.
 - Section openers are neutral, interview-style questions ("Зачем нужен async, если поток может
   просто дождаться ответа?"), not chatty or childish ones ("Зачем вообще…", "просто").
+- Readability reference: `AI and ML/LLM/LLM Fundamentals` (2026-12-02), the first note the author
+  called easy to read. Its traits: the section opener is a plain question line, short sentences
+  with one fact each, parallel facts as a bullet list, every term glossed on first use, few dashes.
 - Clear and tight beats long and vague; if a point needs a re-read to parse, rewrite it.
   Chewed ≠ wordy: explain a point in more detail by splitting it into steps and showing it in
   code, not by adding sentences. One paragraph — one idea. No hollow contrasts (a term "defined"
@@ -69,6 +72,22 @@ How this stays healthy (so it never bloats and drags down quality):
 ## Archive (log)
 
 <!-- Dated history. Newest first. Not required reading; kept for provenance. -->
+
+### 2026-12-06
+
+- Humanizer A/B on four notes (LLM Fundamentals, const vs readonly, Multithreading, Async, Memory
+  Management): the author picked the pipeline version without humanizer for Memory Management.
+  Humanizer made 3–15 edits per note, twice introduced an error or clumsier Russian, and the
+  readability gain came from the drafter's style. Two reviewers on near-identical texts found
+  different must-fixes: reviewer variance is larger than the humanizer effect.
+
+### 2026-12-02
+
+- LLM Fundamentals hub: both the raw draft and the humanizer version read "идеально просто и
+  понятно", finally easy to read; small issues only (drifting formatting, a few odd sentence
+  starts). Author suspects the reviewer pass made older notes heavier. Test: Multithreading and
+  const vs readonly rewritten in the same style outside the vault (`.notes-work/rewrites/`).
+  → Readability-reference active rule added.
 
 ### 2026-11-12
 

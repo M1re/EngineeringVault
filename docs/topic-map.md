@@ -5,7 +5,7 @@ pipeline (#21). Each **hub** note covers a whole topic, from the basics to advan
 overview of every sub-topic. Each sub-topic that needs depth gets its own **sub-note**, linked from
 the hub. Hub notes live in the sub-topic folder next to their sub-notes.
 
-Markers: **NEW** — no file yet · **STUB** — an empty `new` stub exists · **REWRITE** — a written
+Markers: **DONE** — written, reviewed, `status: done` · **NEW** — no file yet · **STUB** — an empty `new` stub exists · **REWRITE** — a written
 note exists and is rewritten by the pipeline · **MERGE** — folded into the hub, the file is deleted
 · **MOVE** — the file moves to another folder.
 
@@ -14,7 +14,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
 ## Programming
 
 ### Concurrency — P1
-- **Hub: Asynchronous Execution** — REWRITE of `Async and Await`
+- **Hub: Asynchronous Execution** — DONE (file `Async and Await`)
   - Async State Machine — NEW
   - Task and TaskScheduler — NEW
   - ValueTask — NEW
@@ -22,8 +22,8 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - SynchronizationContext and ConfigureAwait — NEW
   - Async Streams (`IAsyncEnumerable`) — NEW
   - Thread Pool Starvation (sync over async) — NEW
-- **Hub: Multithreading** — NEW; absorbs `Concurrency vs Parallelism` (MERGE: deleted when this hub is written)
-  - Thread Pool — REWRITE of `Threads and the Thread Pool`
+- **Hub: Multithreading** — DONE (absorbed `Concurrency vs Parallelism`)
+  - Thread Pool — DONE (file `Threads and the Thread Pool`)
   - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — STUB
   - Race Conditions — STUB
   - Deadlocks — STUB
@@ -33,7 +33,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Memory Model and `volatile` — NEW (advanced)
 
 ### Runtime — P1
-- **Hub: Memory Management** — NEW
+- **Hub: Memory Management** — DONE
   - Stack vs Heap — STUB
   - Value vs Reference Types (incl. boxing) — REWRITE
   - Garbage Collection (generations, LOH, workstation vs server GC) — STUB
@@ -62,7 +62,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — NEW
   - Interfaces vs Abstract Classes (incl. default interface methods) — NEW
   - Records — STUB
-  - Const vs Readonly — REWRITE
+  - Const vs Readonly — DONE
   - Generics (constraints, variance) — STUB
   - Nullable Reference Types — STUB
 - **Hub: C# Language Features** — NEW
@@ -75,7 +75,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
 ### .NET Hosting — P1
 - **Hub: Application Hosting** — NEW (folder `DotNet`)
   - Generic Host — STUB
-  - Dependency Injection (lifetimes, captive dependencies) — STUB
+  - Dependency Injection (lifetimes, captive dependencies) — DONE
   - Configuration and Options — STUB
   - Logging — NEW
   - Background Services (`IHostedService`, `BackgroundService`) — NEW
@@ -192,7 +192,34 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Sorting — NEW
 
 ## AI and ML — P3
-- **Hub: LLMs for Engineers** — NEW (scope to define later)
+
+Running example for all hubs: a learning project, AI search over a small catalog of guided tours
+(.NET, Microsoft.Extensions.AI, pgvector). Notes stay `publish: false` until the author decides.
+
+### LLM — folder `LLM`
+- **Hub: LLM Fundamentals** (tokens, context window, temperature / top_p, max output tokens, cost,
+  reasoning mode, model choice, LLM gateway) — DONE
+  - Tokenization (BPE, vocabularies, counting tokens in .NET) — NEW
+  - Sampling Parameters (top_k, penalties, seed, logprobs, stop sequences) — NEW
+- **Hub: How LLMs Work** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — NEW
+- **Hub: Model Adaptation and Self-Hosting** (prompting vs RAG vs fine-tuning, local / self-hosted models) — NEW
+- **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — NEW
+- **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — NEW
+- **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — NEW
+- **Hub: LLM Security** (PII, prompt injection, synthetic data) — NEW
+
+### Retrieval — folder `Retrieval`
+- **Hub: Embeddings and Vector Search** (embeddings, pgvector / HNSW, chunking) — NEW
+- **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — NEW
+- **Hub: Query Understanding** (intent extraction into filters, HyDE) — NEW
+- **Hub: Reranking** (cross-encoder, LLM listwise) — NEW
+- **Hub: RAG and Grounding** (RAG, code quality gates, explanations) — NEW
+
+### Recommendations — folder `Recommendations`
+- **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — NEW
+
+### Evaluation — folder `Evaluation`
+- **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — NEW
 
 ## Pipeline order
 
