@@ -56,7 +56,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Properties and Access Modifiers — DONE
   - Enums (including `[Flags]`) — DONE
   - Arrays and Iterators (`yield`) — DONE
-  - Extension Methods — NEW
+  - Extension Methods — DONE
 - **Hub: C# Type System** — NEW
   - Classes and Structs — STUB
   - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — NEW
