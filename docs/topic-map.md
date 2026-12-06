@@ -223,12 +223,26 @@ Running example for all hubs: a learning project, AI search over a small catalog
 
 ## Pipeline order
 
-1. Asynchronous Execution (calibration run — compare with the author's own note)
-2. Multithreading
-3. Memory Management
-4. C# Fundamentals, C# Type System
-5. Application Hosting
-6. ASP.NET Core Request Pipeline
-7. Relational Databases, Entity Framework Core
-8. Distributed Systems, Architecture Styles
-9. The rest by priority
+1. Asynchronous Execution (calibration run — compare with the author's own note) — DONE
+2. Multithreading — DONE
+3. Memory Management — DONE
+4. Runtime & Memory sub-notes, in this order (each builds on the one before):
+   1. Stack vs Heap
+   2. Value vs Reference Types (REWRITE: the current note is English, old format)
+   3. Garbage Collection
+   4. IDisposable and Finalizers
+   5. Memory Leaks
+   6. Span and Memory
+   7. Hub: CLR Execution, then CLR and JIT, Assemblies and Loading, Reflection,
+      Static Members and Type Initialization
+5. C#:
+   1. Hub: C# Fundamentals, then its sub-notes top to bottom
+   2. Hub: C# Type System, then Inheritance and Polymorphism, Interfaces vs Abstract Classes,
+      Classes and Structs, Records, Generics, Nullable Reference Types
+   3. Hub: C# Language Features, then Delegates and Events, LINQ, Exceptions, Pattern Matching,
+      Collections Internals
+6. Application Hosting
+7. ASP.NET Core Request Pipeline
+8. Relational Databases, Entity Framework Core
+9. Distributed Systems, Architecture Styles
+10. The rest by priority

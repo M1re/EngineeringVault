@@ -2,10 +2,10 @@
 publish: true
 title: Deadlocks
 created: 2026-07-09
-modified: 2026-11-09T16:49:25.382Z
-published: 2026-11-09T16:49:25.382Z
+modified: 2026-12-06T13:42:56.200Z
+published: 2026-12-06T13:42:56.200Z
 tags: []
-status: in-progress
+status: new
 ---
 
 > [!warning] Stub
