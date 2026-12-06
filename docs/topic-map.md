@@ -44,7 +44,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — STUB
   - Assemblies and Loading — STUB (file `Runtime/Assemblies.md`, renamed when written)
   - Reflection — STUB
-  - Static Members and Type Initialization — NEW
+  - Static Members and Type Initialization — DONE
 
 ### C# — P1
 - **Hub: C# Fundamentals** — NEW
