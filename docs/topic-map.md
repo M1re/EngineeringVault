@@ -38,7 +38,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Value vs Reference Types (incl. boxing) — DONE
   - Garbage Collection (generations, LOH, workstation vs server GC) — DONE
   - IDisposable and Finalizers — DONE
-  - Memory Leaks — STUB
+  - Memory Leaks — DONE
   - Span and Memory — STUB (file `Runtime/Spans.md`, title "Span and Memory")
 - **Hub: CLR Execution** — NEW
   - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — STUB
