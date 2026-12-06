@@ -48,7 +48,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
 
 ### C# — P1
 - **Hub: C# Fundamentals** — DONE (file `CSharp/CSharp Fundamentals.md`)
-  - Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — NEW
+  - Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — DONE
   - Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — NEW
   - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — NEW
   - Type Conversions (implicit / explicit casts, `is` / `as`, boxing) — NEW
