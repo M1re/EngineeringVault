@@ -51,7 +51,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — DONE
   - Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — DONE
   - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — NEW
-  - Type Conversions (implicit / explicit casts, `is` / `as`, boxing) — NEW
+  - Type Conversions (implicit / explicit casts, `is` / `as`, boxing) — DONE
   - Parameters (`ref`, `out`, `in`, `params`) — NEW
   - Properties and Access Modifiers — NEW
   - Enums (including `[Flags]`) — NEW
