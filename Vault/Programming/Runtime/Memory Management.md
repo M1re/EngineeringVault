@@ -3,7 +3,7 @@ title: "Memory Management"
 summary: "Стек и куча, boxing, как GC находит мусор, Workstation и Server GC, IDisposable и финализаторы, утечки памяти и Span: как .NET управляет памятью и где это ломается в проде."
 tags: [memory-management, garbage-collection, boxing, idisposable]
 status: done
-publish: false
+publish: true
 created: 2026-12-02
 ---
 

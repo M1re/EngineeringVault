@@ -80,6 +80,9 @@ How this stays healthy (so it never bloats and drags down quality):
   Humanizer made 3–15 edits per note, twice introduced an error or clumsier Russian, and the
   readability gain came from the drafter's style. Two reviewers on near-identical texts found
   different must-fixes: reviewer variance is larger than the humanizer effect.
+- Batch mode for filling Programming: "делай как считаешь нужным пока, не спрашивай, читать потом
+  буду, правки соберу потом". The orchestrator decides plan questions itself, records them under
+  "Author decisions" in each plan.md, and the author reviews finished notes in bulk later.
 
 ### 2026-12-02
 
