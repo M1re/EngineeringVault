@@ -2,8 +2,8 @@
 publish: true
 title: Memory Management
 created: 2026-12-02
-modified: 2026-12-06T14:00:14.038Z
-published: 2026-12-06T14:00:14.038Z
+modified: 2026-12-06T14:25:31.948Z
+published: 2026-12-06T14:25:31.948Z
 tags:
   - memory-management
   - garbage-collection
@@ -246,7 +246,7 @@ int quantity = int.Parse(span[(comma + 1)..]); // срез без копии
 - нельзя захватить в lambda;
 - нельзя сделать элементом массива.
 
-С `await` похожее ограничение. До C# 13 переменную ref struct нельзя было объявить в async-методе вообще. С C# 13 можно, но не в одном блоке с `await`. Причина: локальные переменные, нужные после `await`, переезжают в state machine, а она может оказаться в куче.
+С `await` похожее ограничение. До C# 13 переменную ref struct нельзя было объявить в async-методе вообще. С C# 13 можно, но нельзя использовать её после `await`. Причина: локальные переменные, нужные после `await`, переезжают в state machine, а она может оказаться в куче.
 
 `Memory<T>` — такое же окно, но обычная struct. Его можно хранить в куче, например в поле класса, и передавать через `await`. Для работы с данными берут свойство `.Span`. Оно ничего не копирует, но обращение к нему дорогое, поэтому результат кладут в локальную переменную.
 
@@ -344,10 +344,10 @@ public sealed class OrderNotifier : IDisposable // AddScoped
 - [[Programming/Runtime/index|Runtime & Memory]] — раздел с sub-notes этого хаба.
 - [[Stack vs Heap]] — кадры стека, размер стека потока, `StackOverflowException`, что JIT кладёт на стек.
 - [[Value vs Reference Types]] — семантика копирования, равенство и default у struct, ловушки mutable struct, `in` и `readonly struct`.
-- [[Garbage Collection]] — фазы GC подробно, card tables, LOH и POH, latency modes, `GC.TryStartNoGCRegion`, настройки.
+- [[Garbage Collection]] — цена сборки, card tables, POH, latency modes, `GC.TryStartNoGCRegion`, метрики и настройки.
 - [[IDisposable and Finalizers]] — полный Dispose pattern, `SafeHandle`, `IAsyncDisposable`, правила финализаторов.
 - [[Memory Leaks]] — каталог утечек, weak references и weak events, разбор через `dotnet-gcdump`, `dotnet-dump` и `gcroot`.
-- [[Spans|Span and Memory]] — правила `ref struct`, `stackalloc`, `scoped`, `ArrayPool`, `MemoryPool`, `IBufferWriter`.
+- [[Spans|Span and Memory]] — правила `ref struct`, `stackalloc`, `scoped`, `ArrayPool`, `MemoryPool`.
 - [[Dependency Injection]] — кто и когда вызывает `Dispose` у сервисов.
 
 ## References
