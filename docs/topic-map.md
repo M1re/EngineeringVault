@@ -61,7 +61,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Classes and Structs — DONE
   - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — DONE
   - Interfaces vs Abstract Classes (incl. default interface methods) — DONE
-  - Records — STUB
+  - Records — DONE
   - Const vs Readonly — DONE
   - Generics (constraints, variance) — STUB
   - Nullable Reference Types — STUB
