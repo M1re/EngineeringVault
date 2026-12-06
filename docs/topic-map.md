@@ -57,7 +57,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Enums (including `[Flags]`) — DONE
   - Arrays and Iterators (`yield`) — DONE
   - Extension Methods — DONE
-- **Hub: C# Type System** — NEW
+- **Hub: C# Type System** — DONE (file `CSharp/CSharp Type System.md`)
   - Classes and Structs — STUB
   - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — NEW
   - Interfaces vs Abstract Classes (incl. default interface methods) — NEW
