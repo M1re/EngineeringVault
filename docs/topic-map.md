@@ -43,7 +43,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
 - **Hub: CLR Execution** — DONE
   - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
   - Assemblies and Loading — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
-  - Reflection — STUB
+  - Reflection — DONE
   - Static Members and Type Initialization — DONE
 
 ### C# — P1
