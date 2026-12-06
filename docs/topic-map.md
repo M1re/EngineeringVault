@@ -42,7 +42,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Span and Memory — DONE (file `Runtime/Spans.md`, title "Span and Memory")
 - **Hub: CLR Execution** — DONE
   - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
-  - Assemblies and Loading — STUB (file `Runtime/Assemblies.md`, renamed when written)
+  - Assemblies and Loading — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
   - Reflection — STUB
   - Static Members and Type Initialization — DONE
 
