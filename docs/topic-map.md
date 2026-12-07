@@ -206,7 +206,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Fine-Tuning — NEW
   - LLM Quantization — NEW
   - LLM Serving — NEW
-- **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — NEW
+- **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — DONE
   - Prompt Techniques — NEW
   - Constrained Decoding — NEW
 - **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — DONE
