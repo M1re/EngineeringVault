@@ -203,7 +203,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Sampling Parameters (top_k, penalties, seed, logprobs, stop sequences) — DONE
 - **Hub: How LLMs Work** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
 - **Hub: Model Adaptation and Self-Hosting** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
-  - Fine-Tuning — NEW
+  - Fine-Tuning — DONE
   - LLM Quantization — DONE
   - LLM Serving — DONE
 - **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — DONE
@@ -215,20 +215,20 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Agent Frameworks in .NET — DONE
 - **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — DONE
   - Semantic Caching — DONE
-  - LLM Observability — NEW
+  - LLM Observability — DONE
 - **Hub: LLM Security** (PII, prompt injection, synthetic data) — DONE
   - Prompt Injection — DONE
-  - PII Redaction — NEW
+  - PII Redaction — DONE
 
 ### Retrieval — folder `Retrieval`
 - **Hub: Embeddings and Vector Search** (embeddings, pgvector / HNSW, chunking) — DONE
   - Embedding Models — DONE
-  - pgvector Indexes — NEW
-  - Chunking Strategies — NEW
+  - pgvector Indexes — DONE
+  - Chunking Strategies — DONE
 - **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — DONE
-  - PostgreSQL Full-Text Search — NEW
-  - BM25 — NEW
-  - Rank Fusion — NEW
+  - PostgreSQL Full-Text Search — DONE
+  - BM25 — DONE
+  - Rank Fusion — DONE
 - **Hub: Query Understanding** (intent extraction into filters, HyDE) — DONE
   - Query Rewriting and Expansion — NEW
 - **Hub: Reranking** (cross-encoder, LLM listwise) — DONE
