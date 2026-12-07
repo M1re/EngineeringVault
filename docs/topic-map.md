@@ -204,7 +204,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
 - **Hub: How LLMs Work** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
 - **Hub: Model Adaptation and Self-Hosting** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
   - Fine-Tuning — NEW
-  - LLM Quantization — NEW
+  - LLM Quantization — DONE
   - LLM Serving — NEW
 - **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — DONE
   - Prompt Techniques — DONE
