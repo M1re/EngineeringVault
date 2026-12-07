@@ -231,7 +231,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Rank Fusion — NEW
 - **Hub: Query Understanding** (intent extraction into filters, HyDE) — NEW
   - Query Rewriting and Expansion — NEW
-- **Hub: Reranking** (cross-encoder, LLM listwise) — NEW
+- **Hub: Reranking** (cross-encoder, LLM listwise) — DONE
 - **Hub: RAG and Grounding** (RAG, code quality gates, explanations) — NEW
 
 ### Recommendations — folder `Recommendations`
