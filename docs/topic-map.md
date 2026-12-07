@@ -209,7 +209,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
 - **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — NEW
   - Prompt Techniques — NEW
   - Constrained Decoding — NEW
-- **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — NEW
+- **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — DONE
   - Model Context Protocol — NEW
   - Agent Workflow Patterns — NEW
   - Agent Frameworks in .NET — NEW
