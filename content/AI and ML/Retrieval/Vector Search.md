@@ -1,11 +1,17 @@
 ---
-title: "Vector Search"
-summary: "Embeddings, метрики сходства, модели, pgvector, индексы HNSW и IVFFlat, фильтры с ANN и chunking: как устроен поиск по смыслу и где он молча теряет результаты."
-tags: [embeddings, vector-search, pgvector, ai-engineering]
-status: done
 publish: true
-order: 2
+title: Vector Search
 created: 2026-12-07
+modified: 2026-12-07T19:43:23.257Z
+published: 2026-12-07T19:43:23.257Z
+tags:
+  - embeddings
+  - vector-search
+  - pgvector
+  - ai-engineering
+summary: "Embeddings, метрики сходства, модели, pgvector и отдельные vector databases, индексы HNSW и IVFFlat, фильтры с ANN и chunking: как устроен поиск по смыслу и где он молча теряет результаты."
+status: done
+order: 2
 ---
 
 > [!summary]
@@ -76,7 +82,7 @@ MTEB — точка старта, а не ответ: ни один метод �
 
 ## Storing Vectors in PostgreSQL
 
-Нужна ли отдельная vector database, если уже есть PostgreSQL?
+Как хранить векторы и искать по ним в PostgreSQL?
 
 `pgvector` — расширение: тип `vector(n)`, операторы расстояния и индексы. Векторы лежат рядом с данными тура, в той же транзакции и с теми же `WHERE` и `JOIN`. Сами типы хранят до 16,000 измерений, но индекс строже: `vector` до 2,000, `halfvec` (16 бит на число) до 4,000. Поэтому 3072 числа `text-embedding-3-large` в `vector` не проиндексировать; выход — `halfvec` или меньший `dimensions`.
 
@@ -95,8 +101,6 @@ FROM tours ORDER BY embedding <=> $1 LIMIT 10;
 ```
 
 В .NET пакет `Pgvector` для Npgsql: `UseVector()` на `NpgsqlDataSourceBuilder` регистрирует тип, а `new Vector(queryVector)` передаётся параметром. Для EF Core есть `Pgvector.EntityFrameworkCore`, где `CosineDistance` транслируется в LINQ.
-
-Отдельная vector DB даёт масштаб за пределами одной машины, но это вторая система и синхронизация данных. Учебный проект выбрал Postgres: каталог маленький, фильтры, full-text и векторы живут вместе.
 
 ## ANN Indexes: HNSW and IVFFlat
 
@@ -146,6 +150,40 @@ COMMIT;
 
 Учебный проект в поиске по chunks поднимает `hnsw.ef_search` до числа нужных кандидатов на случай, когда планировщик выберет индекс. Иначе HNSW отдал бы не больше 40 строк, и часть туров потерялась бы. Стратегия жёстких фильтров — в [[Hybrid Search]].
 
+## Vector Databases
+
+Каталог вырос, и Postgres перестал справляться с поиском. Что даст отдельная vector database и чем за неё платят?
+
+Vector database — отдельное хранилище, заточенное под vector search. Обычно её ставят рядом с основной базой только ради поиска.
+
+Что она даёт сверх pgvector:
+
+- **Масштаб.** Qdrant раскладывает коллекцию по шардам на разных узлах и умеет их реплицировать. Milvus разделяет storage и compute и масштабируется горизонтально. pgvector масштабируется репликами, а для sharding нужен Citus или похожий подход.
+- **Фильтр внутри поиска.** pgvector применяет `WHERE` после ANN-скана, а iterative scan лишь дочитывает индекс дальше. Qdrant фильтрует во время поиска: если под фильтр попадает мало точек, сравнивает их напрямую, если много — идёт по HNSW-графу и пропускает неподходящие. Дополнительные рёбра под фильтры граф получает, только если payload indexes созданы до его построения. Pinecone отбрасывает записи по metadata до ранжирования.
+- **Hybrid в одном запросе.** Qdrant, Weaviate и Elasticsearch объединяют vector и keyword/sparse поиск внутри движка ([[Rank Fusion]]).
+- **Tenants и эксплуатация.** Pinecone изолирует tenants через namespaces в одном индексе и работает как managed service.
+
+Чем платят:
+
+- Вторая система: деплой, мониторинг, бэкапы.
+- Источник правды остаётся в основной базе, и векторы надо синхронизировать оттуда ([[Ingestion Pipeline]]). Пока изменение не дошло, поиск видит старые данные.
+- Нет `JOIN` и общей транзакции с бизнес-данными. Цену, наличие мест и права доступа приходится копировать в metadata или проверять вторым запросом.
+
+| Store | Модель | Чем выделяется |
+|---|---|---|
+| pgvector | расширение Postgres | векторы в одной транзакции с данными; фильтр после индекса |
+| Qdrant | open source; self-host или managed cloud | фильтр во время HNSW-поиска; sparse + dense с fusion RRF |
+| Pinecone | managed service | namespaces для tenants; hybrid — текстовый или metadata-фильтр сужает кандидатов, vector ранжирует остаток в одном запросе, либо RRF на клиенте |
+| Weaviate | open source | hybrid: vector + BM25F, две стратегии fusion |
+| Milvus | open source, distributed, K8s-native | storage и compute разделены; HNSW, IVF, DiskANN и другие индексы |
+| Elasticsearch / OpenSearch | поисковые движки | full-text и vector в одном запросе, fusion через RRF |
+
+В .NET хранилище прячут за `Microsoft.Extensions.VectorData`: все providers реализуют одни абстрактные классы `VectorStore` и `VectorStoreCollection<TKey,TRecord>`, поэтому PostgreSQL, Qdrant, Milvus, Weaviate, Elasticsearch или Azure AI Search меняют без переписывания логики поиска.
+
+Если вы уже на EF Core с базой, которая умеет vector search, абстракция не обязательна: она нужна прежде всего для dedicated vector databases, которых EF Core не поддерживает.
+
+Правило: начинайте в Postgres. Переезжайте, когда замер показал предел: данные не помещаются на одну машину, латентность не держится, recall с фильтрами проседает или нужна изоляция многих tenants. Каталог туров остался в Postgres: он маленький, а фильтры, full-text и векторы живут в одной базе и одной транзакции.
+
 ## Chunking
 
 Описание тура — десять дней маршрута. Один вектор на тур или по вектору на день?
@@ -172,6 +210,7 @@ COMMIT;
 4. **Текст режут по символам.** Хвост описания тихо не попадает в вектор. Считайте в токенах ([[Tokenization]]).
 5. **Exact против ANN.** Exact даёт recall 100%, но время растёт линейно. ANN быстр на миллионах строк, но recall ниже 100%, и `ef_search` подбирают замером.
 6. **Размерность и размер chunks.** Меньше dims дешевле, мельче chunks точнее попадают в деталь, но вы платите качеством или дублями. Решает eval: в учебном проекте chunks по дням ухудшили поиск.
+7. **Отдельная vector DB.** Вы получаете масштаб за пределами одной машины, фильтр внутри поиска и hybrid в одном запросе. Платите второй системой, синхронизацией из основной базы, отставанием поиска от данных и потерей `JOIN` и общей транзакции.
 
 ## In Production
 
@@ -211,6 +250,11 @@ if (stale > 0)
 > На нормализованных векторах порядок одинаковый. OpenAI нормализует embeddings и рекомендует cosine.
 > В pgvector `<=>` — cosine distance, `<#>` — отрицательный inner product. Оператор обязан совпадать с opclass индекса.
 
+> [!qard]- Когда стоит вынести векторы из Postgres в отдельную vector database?
+> Когда замер показал предел pgvector: данные не помещаются на одну машину, латентность не держится, recall с фильтрами проседает.
+> Отдельная база даёт sharding, фильтр внутри поиска и hybrid в одном запросе.
+> Цена — вторая система, синхронизация из источника правды с отставанием, нет `JOIN` и общей транзакции с бизнес-данными.
+
 > [!qard]- Как работает HNSW и чем он отличается от IVFFlat?
 > HNSW — многослойный граф: поиск спускается с верхнего слоя к соседям запроса. `m`, `ef_construction` и `ef_search`: больше — выше recall, медленнее.
 > IVFFlat делит векторы на `lists` кластеров и смотрит `probes` из них: строится быстрее и легче, но хуже по speed-recall и строится после загрузки данных.
@@ -239,6 +283,8 @@ if (stale > 0)
 - [[LLM Fundamentals]] — токены и лимиты.
 - [[Tokenization]] — как считать и резать текст в токенах.
 - [[Hybrid Search]] — full-text, RRF, жёсткие фильтры, ноль результатов.
+- [[Rank Fusion]] — RRF и нормализация оценок.
+- [[Ingestion Pipeline]] — синхронизация векторов из источника правды.
 - [[Query Understanding]] — как превратить запрос в фильтры.
 - [[Reranking]] — cross-encoder поверх найденных кандидатов.
 - [[RAG]] — что делать с найденными chunks.
@@ -261,3 +307,15 @@ if (stale > 0)
 - Microsoft Learn — GenerateVectorAsync: https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.ai.embeddinggeneratorextensions.generatevectorasync
 - Microsoft Learn — Chunk large documents for vector search (Azure AI Search): https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents
 - MongoDB / Voyage AI — Migrate to a new embedding model: https://www.mongodb.com/docs/voyageai/tutorials/migrate-embedding-model/
+- Microsoft Learn — Vector stores overview (.NET): https://learn.microsoft.com/en-us/dotnet/ai/vector-stores/overview
+- Microsoft Learn — Microsoft.Extensions.VectorData library: https://learn.microsoft.com/en-us/dotnet/ai/conceptual/mevd-library
+- Qdrant — Vector search filtering: https://qdrant.tech/articles/vector-search-filtering/
+- Qdrant — Hybrid queries: https://qdrant.tech/documentation/concepts/hybrid-queries/
+- Qdrant — Distributed deployment: https://qdrant.tech/documentation/scaling/distributed\_deployment/
+- Pinecone — Database architecture: https://docs.pinecone.io/guides/get-started/database-architecture
+- Pinecone — Concepts: https://docs.pinecone.io/guides/get-started/concepts
+- Pinecone — Hybrid search: https://docs.pinecone.io/guides/search/hybrid-search
+- Weaviate — Hybrid search: https://docs.weaviate.io/weaviate/concepts/search/hybrid-search
+- Milvus — Architecture overview: https://milvus.io/docs/architecture\_overview.md
+- Elastic — Hybrid search: https://www.elastic.co/docs/solutions/search/hybrid-search
+- OpenSearch — Hybrid search: https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/index/
