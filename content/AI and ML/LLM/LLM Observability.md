@@ -2,8 +2,8 @@
 publish: true
 title: LLM Observability
 created: 2026-12-07
-modified: 2026-12-07T16:15:32.766Z
-published: 2026-12-07T16:15:32.766Z
+modified: 2026-12-07T17:12:57.448Z
+published: 2026-12-07T17:12:57.448Z
 tags:
   - llm
   - observability
@@ -11,7 +11,7 @@ tags:
   - tracing
 summary: Как читать GenAI spans, строить трассу агента с tools, ставить метрики и алерты на LLM-фичу, безопасно захватывать тексты промптов и когда подключать LLM-платформу трассировки.
 status: done
-order: 16
+order: 17
 ---
 
 > [!summary]

@@ -179,7 +179,7 @@ var facts = tours.Take(MaxTours).Select(t => new
 - [[Recommender Systems]] — как выбираются рекомендации.
 - [[Quality Gates for LLM Output]] — полный каталог проверок (roadmap).
 - [[Citations and Attribution]] — citation API провайдеров и UI (roadmap).
-- [[Advanced RAG Patterns]] — agentic и multi-hop RAG, Self-RAG, CRAG, GraphRAG (roadmap).
+- [[RAG Patterns]] — agentic и multi-hop RAG, Self-RAG, CRAG, GraphRAG.
 
 ## References
 

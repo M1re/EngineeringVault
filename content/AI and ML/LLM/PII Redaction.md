@@ -2,8 +2,8 @@
 publish: true
 title: PII Redaction
 created: 2026-12-07
-modified: 2026-12-07T16:18:27.657Z
-published: 2026-12-07T16:18:27.657Z
+modified: 2026-12-07T17:12:57.275Z
+published: 2026-12-07T17:12:57.275Z
 tags:
   - llm
   - pii
@@ -11,7 +11,7 @@ tags:
   - ai-security
 summary: Как детекторы PII находят и пропускают данные, Presidio из .NET, обратимые токены вместо имён, redaction в логах .NET и термины GDPR, которые инженер должен называть точно.
 status: done
-order: 13
+order: 14
 ---
 
 > [!summary]

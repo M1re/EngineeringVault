@@ -2,15 +2,15 @@
 publish: true
 title: Rank Fusion
 created: 2026-12-07
-modified: 2026-12-07T16:19:55.768Z
-published: 2026-12-07T16:19:55.768Z
+modified: 2026-12-07T17:12:56.898Z
+published: 2026-12-07T17:12:56.898Z
 tags:
   - hybrid-search
   - information-retrieval
   - rank-fusion
 summary: "Как сливать результаты нескольких retriever'ов: нормализация scores, CombSUM и convex combination, параметры RRF k и глубина окна, weighted RRF и подбор весов без подгонки под eval."
 status: done
-order: 8
+order: 9
 ---
 
 > [!summary]

@@ -4,7 +4,7 @@ summary: "Full-text в PostgreSQL глубже основ: цепочка сло
 tags: [full-text-search, postgresql, information-retrieval]
 status: done
 publish: true
-order: 6
+order: 7
 created: 2026-12-07
 ---
 

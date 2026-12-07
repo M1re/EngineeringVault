@@ -4,7 +4,7 @@ summary: "Как детекторы PII находят и пропускают �
 tags: [llm, pii, data-privacy, ai-security]
 status: done
 publish: true
-order: 13
+order: 14
 created: 2026-12-07
 ---
 

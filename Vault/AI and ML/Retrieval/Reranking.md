@@ -4,7 +4,7 @@ summary: "Двухэтапный поиск: быстрый retrieval наход
 tags: [reranking, information-retrieval, llm, search]
 status: done
 publish: true
-order: 9
+order: 10
 created: 2026-12-07
 ---
 

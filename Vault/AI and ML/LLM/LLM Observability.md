@@ -4,7 +4,7 @@ summary: "Как читать GenAI spans, строить трассу аген�
 tags: [llm, observability, opentelemetry, tracing]
 status: done
 publish: true
-order: 16
+order: 17
 created: 2026-12-07
 ---
 

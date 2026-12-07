@@ -4,7 +4,7 @@ summary: "Prompt injection, ограничение прав агента, уте
 tags: [llm, ai-security, prompt-injection, pii]
 status: done
 publish: true
-order: 11
+order: 12
 created: 2026-12-07
 ---
 

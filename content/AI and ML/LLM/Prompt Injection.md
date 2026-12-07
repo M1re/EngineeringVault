@@ -2,15 +2,15 @@
 publish: true
 title: Prompt Injection
 created: 2026-12-07
-modified: 2026-12-07T16:18:16.753Z
-published: 2026-12-07T16:18:16.753Z
+modified: 2026-12-07T17:12:57.214Z
+published: 2026-12-07T17:12:57.214Z
 tags:
   - llm
   - ai-security
   - prompt-injection
 summary: Как строят prompt injection, почему защиты на уровне промпта только снижают долю атак, какие архитектуры делают обманутую модель безвредной и как это тестировать.
 status: done
-order: 12
+order: 13
 ---
 
 > [!summary]

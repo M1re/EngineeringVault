@@ -210,11 +210,13 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - (Constrained Decoding merged into the hub as a section)
 - **Hub: AI Agents** (agent loop, human-in-the-loop writes, rule-based router) — DONE
   - Model Context Protocol — DONE
+  - Context Engineering (what goes into the context window, history compaction, agent memory, the harness around the model) — DONE
   - Agent Patterns — DONE
   - Agent Frameworks — DONE
 - **Hub: LLM Operations** (caching, observability, cost, graceful degradation) — DONE
   - Semantic Caching — DONE
   - LLM Observability — DONE
+  - Model Routing (cheap vs strong model, cascades, fallbacks, routing by task) — DONE
 - **Hub: LLM Security** (PII, prompt injection, synthetic data) — DONE
   - Prompt Injection — DONE
   - PII Redaction — DONE
@@ -224,6 +226,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Embedding Models — DONE
   - Vector Indexes — DONE
   - Chunking — DONE
+  - Ingestion Pipeline (load, parse, clean, chunk, embed, upsert; re-indexing, deletes, embedding-model versions) — DONE
 - **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — DONE
   - Full-Text Search — DONE
   - (BM25 merged into Full-Text Search as a section)
@@ -232,6 +235,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Query Rewriting — DONE
 - **Hub: Reranking** (cross-encoder, LLM listwise) — DONE
 - **Hub: RAG** (RAG, code quality gates, explanations) — DONE
+  - RAG Patterns (agentic and multi-hop RAG, Self-RAG, CRAG, GraphRAG) — DONE
 
 ### Recommendations — folder `Recommendations`
 - **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — DONE
@@ -243,6 +247,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
 - **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE
   - Retrieval Metrics — DONE
   - LLM-as-a-Judge — DONE
+  - LLM Benchmarks (public benchmarks, MTEB, Arena, contamination, why leaderboards differ from your product) — DONE
 
 ## Pipeline order
 

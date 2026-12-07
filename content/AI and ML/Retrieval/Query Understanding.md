@@ -2,15 +2,15 @@
 publish: true
 title: Query Understanding
 created: 2026-12-07
-modified: 2026-12-07T16:18:00.725Z
-published: 2026-12-07T16:18:00.725Z
+modified: 2026-12-07T17:12:57.024Z
+published: 2026-12-07T17:12:57.024Z
 tags:
   - query-understanding
   - ai-engineering
   - structured-output
 summary: Как превратить свободный текст поискового запроса в фильтры, смысловую часть и intent с помощью LLM, не отдав модели SQL, не пережав фильтры и не уронив поиск, когда парсер падает.
 status: done
-order: 10
+order: 11
 ---
 
 > [!summary]

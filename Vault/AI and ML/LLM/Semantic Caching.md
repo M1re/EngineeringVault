@@ -4,7 +4,7 @@ summary: "Semantic cache изнутри: как работает lookup по emb
 tags: [llm, caching, llm-cost, vector-search]
 status: done
 publish: true
-order: 15
+order: 16
 created: 2026-12-07
 ---
 

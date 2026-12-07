@@ -4,7 +4,7 @@ summary: "Как устроены HNSW и IVFFlat в pgvector, как строи
 tags: [pgvector, vector-search, postgresql, ann-index]
 status: done
 publish: true
-order: 5
+order: 6
 created: 2026-12-07
 ---
 

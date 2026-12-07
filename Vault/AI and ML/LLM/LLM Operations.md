@@ -4,7 +4,7 @@ summary: "Что работает вокруг вызова LLM в проде: �
 tags: [llm, llm-cost, caching, observability]
 status: done
 publish: true
-order: 14
+order: 15
 created: 2026-12-07
 ---
 

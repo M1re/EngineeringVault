@@ -2,8 +2,8 @@
 publish: true
 title: Hybrid Search
 created: 2026-12-07
-modified: 2026-12-07T16:19:55.767Z
-published: 2026-12-07T16:19:55.767Z
+modified: 2026-12-07T17:12:56.848Z
+published: 2026-12-07T17:12:56.848Z
 tags:
   - hybrid-search
   - full-text-search
@@ -11,7 +11,7 @@ tags:
   - postgresql
 summary: Hybrid search запускает keyword и vector search вместе и сливает их списки через RRF. Почему нельзя складывать scores, где применять фильтры, как убрать дубли и что показать при пустой выдаче.
 status: done
-order: 7
+order: 8
 ---
 
 > [!summary]

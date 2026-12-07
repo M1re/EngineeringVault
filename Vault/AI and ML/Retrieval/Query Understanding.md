@@ -4,7 +4,7 @@ summary: "Как превратить свободный текст поиско
 tags: [query-understanding, ai-engineering, structured-output]
 status: done
 publish: true
-order: 10
+order: 11
 created: 2026-12-07
 ---
 

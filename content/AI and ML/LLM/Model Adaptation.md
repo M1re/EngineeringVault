@@ -1,11 +1,17 @@
 ---
-title: "Model Adaptation"
-summary: "Prompting, RAG или fine-tuning; LoRA, лицензии open-weight моделей, квантование, vLLM и локальные runtimes в .NET: когда менять саму модель и когда запускать её у себя."
-tags: [llm, ai-engineering, fine-tuning, self-hosting]
-status: done
 publish: true
-order: 17
+title: Model Adaptation
 created: 2026-12-07
+modified: 2026-12-07T17:12:57.517Z
+published: 2026-12-07T17:12:57.517Z
+tags:
+  - llm
+  - ai-engineering
+  - fine-tuning
+  - self-hosting
+summary: "Prompting, RAG или fine-tuning; LoRA, лицензии open-weight моделей, квантование, vLLM и локальные runtimes в .NET: когда менять саму модель и когда запускать её у себя."
+status: done
+order: 19
 ---
 
 > [!summary]

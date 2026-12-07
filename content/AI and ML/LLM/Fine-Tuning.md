@@ -1,11 +1,17 @@
 ---
-title: "Fine-Tuning"
-summary: "Как собрать датасет для дообучения LLM, какие гиперпараметры крутить, чем SFT отличается от DPO и RFT и как доказать, что дообученная модель лучше базовой."
-tags: [llm, fine-tuning, ai-engineering, evaluation]
-status: done
 publish: true
-order: 18
+title: Fine-Tuning
 created: 2026-12-07
+modified: 2026-12-07T17:12:57.576Z
+published: 2026-12-07T17:12:57.576Z
+tags:
+  - llm
+  - fine-tuning
+  - ai-engineering
+  - evaluation
+summary: Как собрать датасет для дообучения LLM, какие гиперпараметры крутить, чем SFT отличается от DPO и RFT и как доказать, что дообученная модель лучше базовой.
+status: done
+order: 20
 ---
 
 > [!summary]

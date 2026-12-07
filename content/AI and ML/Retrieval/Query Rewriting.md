@@ -2,15 +2,15 @@
 publish: true
 title: Query Rewriting
 created: 2026-12-07
-modified: 2026-12-07T16:17:53.214Z
-published: 2026-12-07T16:17:53.214Z
+modified: 2026-12-07T17:12:57.085Z
+published: 2026-12-07T17:12:57.085Z
 tags:
   - query-understanding
   - information-retrieval
   - query-expansion
 summary: "Как превратить реплику пользователя в один или несколько хороших поисковых запросов: переписывание follow-up в чате, multi-query и RAG-Fusion, pseudo-relevance feedback, Query2doc, варианты HyDE и step-back — и как выбрать по eval."
 status: done
-order: 11
+order: 12
 ---
 
 > [!summary]

@@ -4,7 +4,7 @@ summary: "Как собрать датасет для дообучения LLM, 
 tags: [llm, fine-tuning, ai-engineering, evaluation]
 status: done
 publish: true
-order: 18
+order: 20
 created: 2026-12-07
 ---
 

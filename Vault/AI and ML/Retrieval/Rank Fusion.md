@@ -4,7 +4,7 @@ summary: "Как сливать результаты нескольких retrie
 tags: [hybrid-search, information-retrieval, rank-fusion]
 status: done
 publish: true
-order: 8
+order: 9
 created: 2026-12-07
 ---
 

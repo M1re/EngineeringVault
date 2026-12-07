@@ -1,11 +1,16 @@
 ---
-title: "Full-Text Search"
-summary: "Full-text в PostgreSQL глубже основ: цепочка словарей, безопасный разбор ввода, цена ранжирования, GIN и pending list, опечатки через pg_trgm и ранжирование BM25."
-tags: [full-text-search, postgresql, information-retrieval]
-status: done
 publish: true
-order: 6
+title: Full-Text Search
 created: 2026-12-07
+modified: 2026-12-07T17:12:56.793Z
+published: 2026-12-07T17:12:56.793Z
+tags:
+  - full-text-search
+  - postgresql
+  - information-retrieval
+summary: "Full-text в PostgreSQL глубже основ: цепочка словарей, безопасный разбор ввода, цена ранжирования, GIN и pending list, опечатки через pg_trgm и ранжирование BM25."
+status: done
+order: 7
 ---
 
 > [!summary]

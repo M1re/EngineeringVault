@@ -2,8 +2,8 @@
 publish: true
 title: LLM Operations
 created: 2026-12-07
-modified: 2026-12-07T16:15:32.766Z
-published: 2026-12-07T16:15:32.766Z
+modified: 2026-12-07T17:12:57.332Z
+published: 2026-12-07T17:12:57.332Z
 tags:
   - llm
   - llm-cost
@@ -11,7 +11,7 @@ tags:
   - observability
 summary: "Что работает вокруг вызова LLM в проде: трассы и метрики, разнесение затрат и бюджеты, кэш ответов и prompt caching, 429 и ретраи, timeouts и streaming, деградация при сбое провайдера."
 status: done
-order: 14
+order: 15
 ---
 
 > [!summary]

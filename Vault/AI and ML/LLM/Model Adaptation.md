@@ -4,7 +4,7 @@ summary: "Prompting, RAG или fine-tuning; LoRA, лицензии open-weight 
 tags: [llm, ai-engineering, fine-tuning, self-hosting]
 status: done
 publish: true
-order: 17
+order: 19
 created: 2026-12-07
 ---
 

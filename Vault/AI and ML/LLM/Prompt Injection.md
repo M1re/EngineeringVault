@@ -4,7 +4,7 @@ summary: "Как строят prompt injection, почему защиты на �
 tags: [llm, ai-security, prompt-injection]
 status: done
 publish: true
-order: 12
+order: 13
 created: 2026-12-07
 ---
 

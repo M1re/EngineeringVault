@@ -2,8 +2,8 @@
 publish: true
 title: RAG
 created: 2026-12-07
-modified: 2026-12-07T16:19:48.423Z
-published: 2026-12-07T16:19:48.423Z
+modified: 2026-12-07T17:12:45.983Z
+published: 2026-12-07T17:12:45.983Z
 tags:
   - rag
   - grounding
@@ -188,7 +188,7 @@ var facts = tours.Take(MaxTours).Select(t => new
 - [[Recommender Systems]] — как выбираются рекомендации.
 - [[Quality Gates for LLM Output]] — полный каталог проверок (roadmap).
 - [[Citations and Attribution]] — citation API провайдеров и UI (roadmap).
-- [[Advanced RAG Patterns]] — agentic и multi-hop RAG, Self-RAG, CRAG, GraphRAG (roadmap).
+- [[RAG Patterns]] — agentic и multi-hop RAG, Self-RAG, CRAG, GraphRAG.
 
 ## References
 
