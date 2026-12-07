@@ -64,7 +64,7 @@ Priority: **P1** first (the core of .NET backend interviews), then **P2**, then 
   - Records — DONE
   - Const vs Readonly — DONE
   - Generics (constraints, variance) — DONE
-  - Nullable Reference Types — STUB
+  - Nullable Reference Types — DONE
 - **Hub: C# Language Features** — NEW
   - Delegates and Events — STUB
   - LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — STUB
