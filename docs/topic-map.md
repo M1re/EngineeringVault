@@ -225,7 +225,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Embedding Models — NEW
   - pgvector Indexes — NEW
   - Chunking Strategies — NEW
-- **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — NEW
+- **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — DONE
   - PostgreSQL Full-Text Search — NEW
   - BM25 — NEW
   - Rank Fusion — NEW
