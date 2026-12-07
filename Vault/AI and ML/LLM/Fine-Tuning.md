@@ -88,7 +88,7 @@ SFT нужен один эталонный ответ. Preference tuning нуж�
 Пары должны различаться именно тем свойством, которому учим. Если chosen и rejected отличаются случайными деталями, модель учит шум. Строка DPO в формате Foundry (на дату заметки): `input` с сообщениями, `preferred_output` и `non_preferred_output` на тот же вход. Оба JSON валидны, но предпочтительный не выдумывает цену, которой нет в запросе:
 
 ```json
-{"input":{"messages":[{"role":"user","content":"недорогой тур в горы в мае"}]},"preferred_output":[{"role":"assistant","content":"{\"category\":\"mountains\",\"month\":5}"}],"non_preferred_output":[{"role":"assistant","content":"{\"category\":\"mountains\",\"month\":5,\"maxPrice\":500}"}]}
+{"input":{"messages":[{"role":"user","content":"недорогой тур в горы в мае"}]},"preferred_output":[{"role":"assistant","content":"{\"category\":\"mountains\",\"month\":5}"}],"non_preferred_output":[{"role":"assistant","content":"{\"category\":\"mountains\",\"month\":5,\"priceCap\":500}"}]}
 ```
 
 ## Reinforcement Fine-Tuning
@@ -106,7 +106,7 @@ RFT подходит, когда верных решений может быть
 Senior-взгляд: grader — это ваша eval-метрика, превращённая в сигнал обучения. Одни и те же правила должны считать и награду в RFT, и оценку в eval. В Foundry свой grader пишут на Python, поэтому C#-версия ниже — эталон для eval, а в `python` grader её переносят один в один. Дыра в grader — уже не ошибка отчёта, а то, чему модель научится.
 
 ```csharp
-public sealed record TourFilters(string? Category, int? Month, decimal? MaxPrice, string? Currency);
+public sealed record TourFilters(string? Category, int? Month, decimal? PriceCap, string? Currency);
 
 public static class FilterGrader
 {
@@ -122,7 +122,7 @@ public static class FilterGrader
 
         // ✅ GOOD: доля верных полей среди тех, что есть в эталоне или в ответе
         (object? Expected, object? Actual)[] fields = [(expected.Category, actual.Category),
-            (expected.Month, actual.Month), (expected.MaxPrice, actual.MaxPrice), (expected.Currency, actual.Currency)];
+            (expected.Month, actual.Month), (expected.PriceCap, actual.PriceCap), (expected.Currency, actual.Currency)];
         var relevant = fields.Where(f => f.Expected is not null || f.Actual is not null).ToList();
         if (relevant.Count == 0) return 1.0; // запрос без фильтров, и модель их не придумала
         return relevant.Count(f => Equals(f.Expected, f.Actual)) / (double)relevant.Count; // "{}" на «тур в горы в мае» → 0

@@ -210,7 +210,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Prompt Techniques — DONE
   - Constrained Decoding — DONE
 - **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — DONE
-  - Model Context Protocol — NEW
+  - Model Context Protocol — DONE
   - Agent Workflow Patterns — DONE
   - Agent Frameworks in .NET — DONE
 - **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — DONE
@@ -230,20 +230,20 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - BM25 — DONE
   - Rank Fusion — DONE
 - **Hub: Query Understanding** (intent extraction into filters, HyDE) — DONE
-  - Query Rewriting and Expansion — NEW
+  - Query Rewriting and Expansion — DONE
 - **Hub: Reranking** (cross-encoder, LLM listwise) — DONE
 - **Hub: RAG and Grounding** (RAG, code quality gates, explanations) — DONE
 
 ### Recommendations — folder `Recommendations`
 - **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — DONE
-  - Collaborative Filtering — NEW
-  - Recommendation Pipeline at Scale — NEW
-  - Diversity and Re-ranking — NEW
+  - Collaborative Filtering — DONE
+  - Recommendation Pipeline at Scale — DONE
+  - Diversity and Re-ranking — DONE
 
 ### Evaluation — folder `Evaluation`
 - **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE
-  - Retrieval Metrics — NEW
-  - LLM-as-a-Judge — NEW
+  - Retrieval Metrics — DONE
+  - LLM-as-a-Judge — DONE
 
 ## Pipeline order
 

@@ -49,10 +49,10 @@ Content-based профиль собирается просто. У каждог�
 const double viewSignalWeight = 0.0; // подобран на dev: просмотры здесь шум
 var profile = new Dictionary<string, double>();
 foreach (var (tour, isSaved) in interactions)
-    foreach (var theme in tour.Themes)
-        profile[theme] = profile.GetValueOrDefault(theme) + (isSaved ? 1.0 : viewSignalWeight);
+    foreach (var topic in tour.Topics)
+        profile[topic] = profile.GetValueOrDefault(topic) + (isSaved ? 1.0 : viewSignalWeight);
 
-double Score(Tour candidate) => candidate.Themes.Sum(t => profile.GetValueOrDefault(t));
+double Score(Tour candidate) => candidate.Topics.Sum(t => profile.GetValueOrDefault(t));
 ```
 
 Вес сигнала подбирают на данных, а не на глаз. Проект проверил четыре веса просмотра. Hit-rate@10 на test (доля пользователей, у которых спрятанный тур попал в топ-10): вес 0.0 → 0.623, 0.1 → 0.541, 0.3 → 0.574, 1.0 → 0.492. Кривая не монотонная, но 1.0 явно хуже. Вес 0 выбрали на dev: генератор синтетики подмешивает случайные просмотры, поэтому здесь они почти шум. На реальных данных вес надо подобрать заново.
@@ -110,7 +110,7 @@ LLM делает то, что умеет только она: превращае
 В Microsoft.Extensions.AI структурированный ответ даёт `GetResponseAsync<T>` — extension-метод на `IChatClient`, он возвращает `ChatResponse<T>`. Модель не обязана соблюдать схему. Если ответ не разбирается в `T`, `TryGetResult` вернёт `false`. JSON schema и retry — в [[Prompt Engineering and Structured Output]].
 
 ```csharp
-public sealed record WishPreferences(string[] Countries, string[] Themes, string? Season);
+public sealed record WishPreferences(string[] Countries, string[] Topics, string? Season);
 
 // Тело метода ExtractWishAsync(string wishText, CancellationToken ct), возвращает WishPreferences?
 var response = await chatClient.GetResponseAsync<WishPreferences>(
@@ -121,7 +121,7 @@ if (!response.TryGetResult(out var parsed))
     return null; // не разобралось в WishPreferences: повтор с ошибкой, потом поиск по тексту
 
 // Ответ модели — недоверенные данные; в профиль попадает только то, что есть в словаре каталога
-return parsed with { Themes = parsed.Themes.Where(catalog.Themes.Contains).ToArray() };
+return parsed with { Topics = parsed.Topics.Where(catalog.Topics.Contains).ToArray() };
 ```
 
 Почему не попросить LLM «порекомендуй туры по этому профилю»? Это дорого на каждого пользователя, и выбор модели нельзя проверить кодом. Принцип проекта: факты проверяет код, а не LLM. LLM — для языка, код — для ранжирования.

@@ -52,12 +52,12 @@ Zero-shot — промпт только с инструкциями. Few-shot �
 
 Цена примеров — input-токены в каждом вызове. Есть и риск копирования: если во всех примерах Португалия, модель может тянуть её туда, где её нет.
 
-Пара для разбора запроса (значения придуманы для иллюстрации). Описательное «relaxed» ушло в темы, а `minLevel` остался `null`:
+Пара для разбора запроса (значения придуманы для иллюстрации). Описательное «relaxed» ушло в темы, а `minEffort` остался `null`:
 
 ```text
 <example>
 Input: "a relaxed week in Portugal in September"
-Output: {"countries":["Portugal"],"continents":[],"themes":["Leisure"],"minLevel":null,"maxLevel":null,"maxPrice":null,"durationMinDays":7,"durationMaxDays":7,"month":9}
+Output: {"countries":["Portugal"],"areas":[],"topics":["Leisure"],"minEffort":null,"maxEffort":null,"priceCap":null,"durationMinDays":7,"durationMaxDays":7,"month":9}
 </example>
 ```
 
@@ -120,10 +120,10 @@ if (!response.TryGetResult(out var intent))
 }
 
 public sealed record TourSearchFilters(
-    string[] Countries, string[] Continents, string[] Themes,
-    int? MinLevel,
-    [property: Description("Only when the traveller states an explicit limit")] int? MaxLevel,
-    decimal? MaxPrice, int? DurationMinDays, int? DurationMaxDays, int? Month);
+    string[] Countries, string[] Areas, string[] Topics,
+    int? MinEffort,
+    [property: Description("Only when the traveller states an explicit limit")] int? MaxEffort,
+    decimal? PriceCap, int? DurationMinDays, int? DurationMaxDays, int? Month);
 ```
 
 ## Validation and Retry
@@ -230,19 +230,19 @@ List<ChatMessage> good =
 Eval на v1 нашёл три проблемы, и промпт v2 со схемой закрыл каждую:
 
 - «relaxed tour» и «active tour» превращались в фильтр активности и выкидывали подходящие туры. В v2 активность ставится только при явном пределе или уровне.
-- «Antarctica cruise» не давал сигнал «ответа нет»: Антарктида — континент, а в схеме были только страны. В v2 появилось поле `continents`, и код сверяет его с каталогом.
+- «Antarctica cruise» не давал сигнал «ответа нет»: Антарктида — континент, а в схеме были только страны. В v2 появилось поле `areas` (части света), и код сверяет его с каталогом.
 - Для недель и месяцев не было правила. В v2 недели переводятся в дни ×7, месяцы ×30.
 
 ```csharp
 // ❌ BAD (v1): континенту некуда попасть, «antarctica cruise» уходит в обычный поиск
-public sealed record TourSearchFiltersV1(string[] Countries, string[] Themes);
+public sealed record TourSearchFiltersV1(string[] Countries, string[] Topics);
 
 // ✅ GOOD (v2): отдельное поле; поиск вызывает IsOutsideCatalog до запроса к базе
-public sealed record TourSearchFiltersV2(string[] Countries, string[] Continents, string[] Themes)
+public sealed record TourSearchFiltersV2(string[] Countries, string[] Areas, string[] Topics)
 {
     // «ответа нет» решает код, а не модель; регистр не важен: модель может написать «antarctica»
-    public bool IsOutsideCatalog(IEnumerable<string> knownContinents) =>
-        Continents.Except(knownContinents, StringComparer.OrdinalIgnoreCase).Any();
+    public bool IsOutsideCatalog(IEnumerable<string> knownAreas) =>
+        Areas.Except(knownAreas, StringComparer.OrdinalIgnoreCase).Any();
 }
 ```
 
@@ -259,7 +259,7 @@ public sealed record TourSearchFiltersV2(string[] Countries, string[] Continents
 
 nDCG@10 почти не сдвинулся: потолок с идеальными фильтрами — 0.766. Первый прогон v1 дал 8/10 ловушек и 1 сбой разбора; в таблице повторный прогон.
 
-Оговорки из отчёта. Held-out маленький, поэтому 1–2 запроса — шум. Основной набор сгенерирован моделями того же семейства и легче живых запросов. Held-out для v1 уже гоняли со схемой, где есть `continents`, и это смягчает разрыв.
+Оговорки из отчёта. Held-out маленький, поэтому 1–2 запроса — шум. Основной набор сгенерирован моделями того же семейства и легче живых запросов. Held-out для v1 уже гоняли со схемой, где есть `areas`, и это смягчает разрыв.
 
 ## Questions
 

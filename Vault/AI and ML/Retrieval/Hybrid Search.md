@@ -221,7 +221,7 @@ public static class TourDedup
 Учебный проект: AI-колонка поиска стоит рядом с классическим keyword-поиском, который всегда показывает 10 карточек. На пересекающихся условиях AI-колонка отдавала пустую страницу или 2 тура: «a week in Prague and Vienna», а подходящий тур длится 11 дней. Симптом: AI хуже классики на 7 из 74 eval-запросов, ложных «нет» 2.7%. Причина: жёсткие фильтры соединены через AND, и отступить некуда.
 
 ```csharp
-public enum Condition { Budget, Duration, Month, Activity, ExcludedThemes }
+public enum Condition { Budget, Duration, Month, Activity, ExcludedTopics }
 
 // Место хранится отдельно от ослабляемых условий: его никогда не снимаем
 public sealed record TourFilters(string? Place, IReadOnlyDictionary<Condition, string> Conditions)

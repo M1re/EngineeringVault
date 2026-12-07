@@ -188,7 +188,7 @@ BAD — каждое поле необязательно; в реальной с
   "properties": {
     "countries": { "type": "array", "items": { "type": "string" } },
     "month": { "type": "integer" },
-    "maxPrice": { "type": "number" }
+    "priceCap": { "type": "number" }
   },
   "required": []
 }
@@ -201,9 +201,9 @@ GOOD — меньше полей, все обязательные, nullable то
   "properties": {
     "countries": { "type": "array", "items": { "type": "string" } },
     "month": { "type": ["integer", "null"] },
-    "maxPrice": { "type": ["number", "null"] }
+    "priceCap": { "type": ["number", "null"] }
   },
-  "required": ["countries", "month", "maxPrice"]
+  "required": ["countries", "month", "priceCap"]
 }
 ```
 

@@ -47,7 +47,7 @@ OpenAI раскладывает выбор на две оси. Модели не
 `Supervised fine-tuning` (SFT) — обучение на парах «вход → идеальный ответ»: веса сдвигаются так, чтобы модель отвечала как в примерах. В формате OpenAI это JSONL: одна строка — один JSON-объект с массивом `messages`. Сообщение `assistant` — это и есть ответ, которому учим модель:
 
 ```json
-{"messages":[{"role":"user","content":"тур в горы в мае до 1000 евро"},{"role":"assistant","content":"{\"category\":\"mountains\",\"month\":5,\"maxPrice\":1000,\"currency\":\"EUR\"}"}]}
+{"messages":[{"role":"user","content":"тур в горы в мае до 1000 евро"},{"role":"assistant","content":"{\"category\":\"mountains\",\"month\":5,\"priceCap\":1000,\"currency\":\"EUR\"}"}]}
 ```
 
 Где fine-tuning окупается, по документации OpenAI и Microsoft:

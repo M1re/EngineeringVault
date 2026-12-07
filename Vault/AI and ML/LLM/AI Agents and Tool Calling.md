@@ -60,7 +60,7 @@ public sealed class TourCatalog
     public Task<string[]> SearchAsync(
         [Description("What the user is looking for, e.g. 'Italy in May'")] string query,
         // попадёт в JSON Schema: это всё, что модель знает о параметре
-        [Description("Max price in USD")] decimal? maxPrice = null,
+        [Description("Max price in USD")] decimal? priceCap = null,
         CancellationToken ct = default) => Task.FromResult(Array.Empty<string>()); // поиск по каталогу опущен
 }
 ```

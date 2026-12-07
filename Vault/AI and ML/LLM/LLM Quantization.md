@@ -171,7 +171,7 @@ IChatClient parser = new OllamaApiClient(new Uri("http://localhost:11434"), "lla
 
 ```csharp
 // ✅ GOOD: точный тег кванта и eval-гейт в CI, который сравнивает новый квант с прошлым
-public sealed record ParsedTourFilter(string? Category, int? Month, decimal? MaxPrice, string? Currency);
+public sealed record ParsedTourFilter(string? Category, int? Month, decimal? PriceCap, string? Currency);
 public sealed record FilterEvalCase(string Query, ParsedTourFilter Expected);
 
 public class QuantSwapEvalTests
