@@ -235,7 +235,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
 - **Hub: RAG and Grounding** (RAG, code quality gates, explanations) — DONE
 
 ### Recommendations — folder `Recommendations`
-- **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — NEW
+- **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — DONE
   - Collaborative Filtering — NEW
   - Recommendation Pipeline at Scale — NEW
   - Diversity and Re-ranking — NEW
