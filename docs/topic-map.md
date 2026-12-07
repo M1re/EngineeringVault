@@ -207,7 +207,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - LLM Quantization — NEW
   - LLM Serving — NEW
 - **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — DONE
-  - Prompt Techniques — NEW
+  - Prompt Techniques — DONE
   - Constrained Decoding — NEW
 - **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — DONE
   - Model Context Protocol — NEW
@@ -242,6 +242,8 @@ Running example for all hubs: a learning project, AI search over a small catalog
 
 ### Evaluation — folder `Evaluation`
 - **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE
+  - Retrieval Metrics — NEW
+  - LLM-as-a-Judge — NEW
 
 ## Pipeline order
 
