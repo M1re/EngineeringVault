@@ -199,24 +199,46 @@ Running example for all hubs: a learning project, AI search over a small catalog
 ### LLM — folder `LLM`
 - **Hub: LLM Fundamentals** (tokens, context window, temperature / top_p, max output tokens, cost,
   reasoning mode, model choice, LLM gateway) — DONE
-  - Tokenization (BPE, vocabularies, counting tokens in .NET) — NEW
+  - Tokenization (BPE, vocabularies, counting tokens in .NET) — DONE
   - Sampling Parameters (top_k, penalties, seed, logprobs, stop sequences) — NEW
 - **Hub: How LLMs Work** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — NEW
 - **Hub: Model Adaptation and Self-Hosting** (prompting vs RAG vs fine-tuning, local / self-hosted models) — NEW
+  - Fine-Tuning — NEW
+  - LLM Quantization — NEW
+  - LLM Serving — NEW
 - **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — NEW
+  - Prompt Techniques — NEW
+  - Constrained Decoding — NEW
 - **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — NEW
+  - Model Context Protocol — NEW
+  - Agent Workflow Patterns — NEW
+  - Agent Frameworks in .NET — NEW
 - **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — NEW
+  - Semantic Caching — NEW
+  - LLM Observability — NEW
 - **Hub: LLM Security** (PII, prompt injection, synthetic data) — NEW
+  - Prompt Injection — NEW
+  - PII Redaction — NEW
 
 ### Retrieval — folder `Retrieval`
 - **Hub: Embeddings and Vector Search** (embeddings, pgvector / HNSW, chunking) — NEW
+  - Embedding Models — NEW
+  - pgvector Indexes — NEW
+  - Chunking Strategies — NEW
 - **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — NEW
+  - PostgreSQL Full-Text Search — NEW
+  - BM25 — NEW
+  - Rank Fusion — NEW
 - **Hub: Query Understanding** (intent extraction into filters, HyDE) — NEW
+  - Query Rewriting and Expansion — NEW
 - **Hub: Reranking** (cross-encoder, LLM listwise) — NEW
 - **Hub: RAG and Grounding** (RAG, code quality gates, explanations) — NEW
 
 ### Recommendations — folder `Recommendations`
 - **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — NEW
+  - Collaborative Filtering — NEW
+  - Recommendation Pipeline at Scale — NEW
+  - Diversity and Re-ranking — NEW
 
 ### Evaluation — folder `Evaluation`
 - **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — NEW
