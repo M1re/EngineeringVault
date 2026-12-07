@@ -205,7 +205,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
 - **Hub: Model Adaptation and Self-Hosting** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
   - Fine-Tuning — NEW
   - LLM Quantization — DONE
-  - LLM Serving — NEW
+  - LLM Serving — DONE
 - **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — DONE
   - Prompt Techniques — DONE
   - Constrained Decoding — DONE
