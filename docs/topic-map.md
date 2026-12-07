@@ -241,7 +241,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Diversity and Re-ranking — NEW
 
 ### Evaluation — folder `Evaluation`
-- **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — NEW
+- **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE
 
 ## Pipeline order
 
