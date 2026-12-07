@@ -229,7 +229,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - PostgreSQL Full-Text Search — NEW
   - BM25 — NEW
   - Rank Fusion — NEW
-- **Hub: Query Understanding** (intent extraction into filters, HyDE) — NEW
+- **Hub: Query Understanding** (intent extraction into filters, HyDE) — DONE
   - Query Rewriting and Expansion — NEW
 - **Hub: Reranking** (cross-encoder, LLM listwise) — DONE
 - **Hub: RAG and Grounding** (RAG, code quality gates, explanations) — DONE
