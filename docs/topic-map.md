@@ -217,7 +217,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Semantic Caching — DONE
   - LLM Observability — NEW
 - **Hub: LLM Security** (PII, prompt injection, synthetic data) — DONE
-  - Prompt Injection — NEW
+  - Prompt Injection — DONE
   - PII Redaction — NEW
 
 ### Retrieval — folder `Retrieval`
