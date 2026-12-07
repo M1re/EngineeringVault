@@ -3,7 +3,7 @@ title: "AI Agents and Tool Calling"
 summary: "Как модель вызывает ваш код через tools, как устроен agent loop и что его останавливает, как безопасно разрешить агенту запись, когда хватит workflow, зачем router и что даёт MCP."
 tags: [llm, ai-engineering, ai-agents]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

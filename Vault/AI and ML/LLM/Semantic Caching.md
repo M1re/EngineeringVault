@@ -3,7 +3,7 @@ title: "Semantic Caching"
 summary: "Semantic cache изнутри: как работает lookup по embedding, как выбрать и доказать порог похожести, как изолировать и инвалидировать записи, на чём строить в .NET и как безопасно включить."
 tags: [llm, caching, llm-cost, vector-search]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

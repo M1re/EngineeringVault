@@ -3,7 +3,7 @@ title: "Reranking"
 summary: "Двухэтапный поиск: быстрый retrieval находит кандидатов, точная модель (cross-encoder или LLM) переставляет их. Как выбрать модель и число кандидатов, защититься от ответа LLM и оправдать лишние секунды."
 tags: [reranking, information-retrieval, llm, search]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

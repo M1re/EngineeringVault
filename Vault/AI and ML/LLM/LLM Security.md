@@ -3,7 +3,7 @@ title: "LLM Security"
 summary: "Prompt injection, ограничение прав агента, утечки через вывод модели, PII до провайдера, хранение данных у провайдеров и synthetic data: модель угроз LLM-фичи на .NET."
 tags: [llm, ai-security, prompt-injection, pii]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

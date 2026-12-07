@@ -3,7 +3,7 @@ title: "LLM Fundamentals"
 summary: "Токены, context window, temperature, лимит вывода, стоимость, reasoning и выбор модели: базовые параметры LLM API, которые нужно понимать до первой фичи в проде."
 tags: [llm, ai-engineering, llm-cost]
 status: done
-publish: false
+publish: true
 created: 2026-12-02
 ---
 

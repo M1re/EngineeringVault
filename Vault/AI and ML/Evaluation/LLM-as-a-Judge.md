@@ -3,7 +3,7 @@ title: "LLM-as-a-Judge"
 summary: "Как сделать LLM-судью измерительным прибором: rubric с якорями и цитатами, выбор формата и win rate, цена борьбы с bias, Cohen's kappa и сверка с людьми, стоимость и quality evaluators в .NET."
 tags: [llm, evaluation, llm-as-a-judge]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

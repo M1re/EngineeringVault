@@ -3,7 +3,7 @@ title: "PII Redaction"
 summary: "Как детекторы PII находят и пропускают данные, Presidio из .NET, обратимые токены вместо имён, redaction в логах .NET и термины GDPR, которые инженер должен называть точно."
 tags: [llm, pii, data-privacy, ai-security]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

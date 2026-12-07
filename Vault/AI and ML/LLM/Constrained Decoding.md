@@ -3,7 +3,7 @@ title: "Constrained Decoding"
 summary: "Как схема превращается в маску над токенами: грамматики и автоматы, движки Outlines, XGrammar и llguidance, strict-режимы провайдеров и цена — компиляция, лимиты сложности и качество ответа."
 tags: [llm, ai-engineering, structured-output, constrained-decoding]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

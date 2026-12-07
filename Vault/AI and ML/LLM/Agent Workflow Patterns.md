@@ -3,7 +3,7 @@ title: "Agent Workflow Patterns"
 summary: "Как в коде устроены prompt chaining, parallelization, evaluator-optimizer и orchestrator-workers, где каждый ломается, чем ReAct отличается от plan-and-execute и когда multi-agent окупает свои токены."
 tags: [llm, ai-engineering, ai-agents]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

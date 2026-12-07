@@ -3,7 +3,7 @@ title: "Agent Frameworks in .NET"
 summary: "Что можно перехватить внутри FunctionInvokingChatClient, что добавляет Microsoft Agent Framework (агенты, сессии, workflows), где сейчас Semantic Kernel и как выбрать уровень абстракции для агента на .NET."
 tags: [llm, ai-engineering, ai-agents]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

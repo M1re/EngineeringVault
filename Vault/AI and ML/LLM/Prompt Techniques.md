@@ -3,7 +3,7 @@ title: "Prompt Techniques"
 summary: "Приёмы, которые меняют то, как модель рассуждает: chain-of-thought, self-consistency, prompt chaining, роль в system prompt и размещение длинных документов, плюс где каждый из них перестаёт работать и сколько стоит."
 tags: [llm, ai-engineering, prompt-engineering, chain-of-thought]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

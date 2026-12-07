@@ -3,7 +3,7 @@ title: "Prompt Injection"
 summary: "Как строят prompt injection, почему защиты на уровне промпта только снижают долю атак, какие архитектуры делают обманутую модель безвредной и как это тестировать."
 tags: [llm, ai-security, prompt-injection]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

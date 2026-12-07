@@ -3,7 +3,7 @@ title: "Hybrid Search"
 summary: "Hybrid search запускает keyword и vector search вместе и сливает их списки через RRF. Как устроен full-text в PostgreSQL, почему нельзя складывать scores, где применять фильтры и что показать при пустой выдаче."
 tags: [hybrid-search, full-text-search, information-retrieval, postgresql]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

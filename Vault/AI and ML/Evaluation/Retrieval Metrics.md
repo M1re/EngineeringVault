@@ -3,7 +3,7 @@ title: "Retrieval Metrics"
 summary: "Метрики поиска глубже таблицы: порог релевантности, Success@k против recall, AP и MAP, варианты gain и IDCG в nDCG, ничьи, trec_eval и проверка значимости на маленьком golden set."
 tags: [evaluation, search-quality, information-retrieval]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

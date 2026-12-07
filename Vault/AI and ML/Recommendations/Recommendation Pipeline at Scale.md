@@ -3,7 +3,7 @@ title: "Recommendation Pipeline at Scale"
 summary: "Как устроен рекомендатель на миллионах товаров: воронка candidate generation → ranking → re-ranking, two-tower и ANN, цель ranking-модели, feature store и training-serving skew, бюджет задержки ленты."
 tags: [recommender-systems, ml-serving, feature-store, two-tower]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

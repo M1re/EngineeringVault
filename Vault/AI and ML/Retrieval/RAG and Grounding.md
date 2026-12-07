@@ -3,7 +3,7 @@ title: "RAG and Grounding"
 summary: "RAG кладёт найденные факты в промпт, grounding требует, чтобы каждое утверждение ответа опиралось на эти факты, а проверки в коде решают, можно ли показать ответ пользователю."
 tags: [rag, grounding, llm, ai-engineering]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

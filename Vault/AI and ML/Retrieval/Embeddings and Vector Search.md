@@ -3,7 +3,7 @@ title: "Embeddings and Vector Search"
 summary: "Embeddings, метрики сходства, модели, pgvector, индексы HNSW и IVFFlat, фильтры с ANN и chunking: как устроен поиск по смыслу и где он молча теряет результаты."
 tags: [embeddings, vector-search, pgvector, ai-engineering]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

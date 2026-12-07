@@ -3,7 +3,7 @@ title: "LLM Quantization"
 summary: "Как устроен квантованный вес, чем GPTQ и AWQ отличаются от простого округления, как выбрать GGUF-файл, как измерить потерю качества и зачем квантовать KV cache."
 tags: [llm, quantization, self-hosting, gpu]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

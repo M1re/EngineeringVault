@@ -3,7 +3,7 @@ title: "Prompt Engineering and Structured Output"
 summary: "Как разложить промпт по ролям, получить от LLM JSON по схеме, проверить его кодом с одним retry, версионировать промпт как код и не сломать prompt caching."
 tags: [llm, ai-engineering, prompt-engineering, structured-output]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

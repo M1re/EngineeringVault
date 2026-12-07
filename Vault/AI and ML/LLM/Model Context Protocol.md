@@ -3,7 +3,7 @@ title: "Model Context Protocol"
 summary: "Как устроен MCP изнутри: stateless JSON-RPC запросы, кто управляет tools, resources и prompts, stdio против Streamable HTTP, свой MCP-сервер на C#, OAuth для удалённых серверов и угрозы, специфичные для MCP."
 tags: [llm, ai-agents, mcp]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

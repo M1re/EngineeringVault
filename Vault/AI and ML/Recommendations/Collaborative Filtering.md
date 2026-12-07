@@ -3,7 +3,7 @@ title: "Collaborative Filtering"
 summary: "User-item matrix, item-based соседи, matrix factorization (SGD, ALS, WALS), confidence для implicit feedback по Hu et al., ML.NET MatrixFactorization и cold start для факторной модели."
 tags: [recommender-systems, collaborative-filtering, matrix-factorization]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

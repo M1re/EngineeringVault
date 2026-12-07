@@ -3,7 +3,7 @@ title: "Tokenization"
 summary: "Как BPE строит словарь модели, почему один текст даёт разное число токенов в разных моделях и языках, откуда лишние input-токены и как считать и обрезать текст по токенам в .NET."
 tags: [llm, tokenization, llm-cost]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

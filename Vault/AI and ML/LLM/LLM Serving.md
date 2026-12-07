@@ -3,7 +3,7 @@ title: "LLM Serving"
 summary: "Как vLLM держит много запросов на одном GPU: continuous batching, PagedAttention, расчёт GPU под параллельные запросы, баланс throughput и latency и multi-LoRA."
 tags: [llm, self-hosting, inference, gpu]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

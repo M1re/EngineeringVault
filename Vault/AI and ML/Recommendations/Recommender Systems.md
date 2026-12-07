@@ -3,7 +3,7 @@ title: "Recommender Systems"
 summary: "Content-based и collaborative filtering, сигналы и профиль пользователя, cold start, разбор желаний через LLM, разнообразие и MMR, ежемесячный дайджест и offline/online оценка рекомендаций."
 tags: [recommender-systems, personalization, cold-start]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

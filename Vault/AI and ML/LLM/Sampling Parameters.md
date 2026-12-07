@@ -3,7 +3,7 @@ title: "Sampling Parameters"
 summary: "top_k, frequency и presence penalties, stop sequences, seed и logprobs: что делает каждая ручка sampling, что поддерживает каждый провайдер и почему неподдерживаемый параметр часто пропадает молча."
 tags: [llm, ai-engineering, sampling]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

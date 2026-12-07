@@ -3,7 +3,7 @@ title: "Query Rewriting and Expansion"
 summary: "Как превратить реплику пользователя в один или несколько хороших поисковых запросов: переписывание follow-up в чате, multi-query и RAG-Fusion, pseudo-relevance feedback, Query2doc, варианты HyDE и step-back — и как выбрать по eval."
 tags: [query-understanding, information-retrieval, query-expansion]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

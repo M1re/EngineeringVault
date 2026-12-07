@@ -3,7 +3,7 @@ title: "LLM Observability"
 summary: "Как читать GenAI spans, строить трассу агента с tools, ставить метрики и алерты на LLM-фичу, безопасно захватывать тексты промптов и когда подключать LLM-платформу трассировки."
 tags: [llm, observability, opentelemetry, tracing]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

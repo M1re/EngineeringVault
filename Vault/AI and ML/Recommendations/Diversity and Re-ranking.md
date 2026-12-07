@@ -3,7 +3,7 @@ title: "Diversity and Re-ranking"
 summary: "Финальная стадия рекомендаций как оптимизация списка: метрики ILD, novelty, serendipity и coverage, MMR в деталях, calibrated recommendations (Steck), DPP и порядок бизнес-правил."
 tags: [recommender-systems, diversity, re-ranking]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

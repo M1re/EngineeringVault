@@ -3,7 +3,7 @@ title: "LLM in Production"
 summary: "Что работает вокруг вызова LLM в проде: трассы и метрики, разнесение затрат и бюджеты, кэш ответов и prompt caching, 429 и ретраи, timeouts и streaming, деградация при сбое провайдера."
 tags: [llm, llm-cost, caching, observability]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

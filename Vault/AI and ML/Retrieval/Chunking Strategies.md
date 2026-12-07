@@ -3,7 +3,7 @@ title: "Chunking Strategies"
 summary: "Как сплиттеры выбирают границу chunk, когда окупается semantic chunking, как искать по маленьким кускам и отдавать большие, как вернуть chunk контекст документа и как честно сравнить две стратегии chunking."
 tags: [chunking, rag, embeddings, ai-engineering]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

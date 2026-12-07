@@ -3,7 +3,7 @@ title: "PostgreSQL Full-Text Search"
 summary: "Глубже, чем в Hybrid Search: цепочка словарей, синтаксис запросов и пользовательский ввод, цена ранжирования и подсветки, GIN и pending list, опечатки и диакритика через unaccent и pg_trgm, настройка в EF Core."
 tags: [full-text-search, postgresql, information-retrieval]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

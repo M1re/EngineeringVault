@@ -3,7 +3,7 @@ title: "Model Adaptation and Self-Hosting"
 summary: "Prompting, RAG или fine-tuning; LoRA, квантование, лицензии open-weight моделей, локальные runtimes и .NET: когда менять саму модель и когда запускать её у себя."
 tags: [llm, ai-engineering, fine-tuning, self-hosting]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

@@ -3,7 +3,7 @@ title: "pgvector Indexes"
 summary: "Как устроены HNSW и IVFFlat в pgvector, сколько стоит построение и как строить индекс в проде без блокировки записи, как сжать индекс через halfvec и binary quantization и как измерить и настроить recall."
 tags: [pgvector, vector-search, postgresql, ann-index]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

@@ -3,7 +3,7 @@ title: "How LLMs Work"
 summary: "Что происходит внутри LLM между промптом и ответом: next-token loop, attention, prefill и decode, KV cache и prompt caching, и как из этого следуют задержка, цена и поведение на длинном контексте."
 tags: [llm, llm-inference, llm-latency]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

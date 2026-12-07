@@ -3,7 +3,7 @@ title: "Rank Fusion"
 summary: "Как сливать результаты нескольких retriever'ов: нормализация scores (min-max, z-score), CombSUM, CombMNZ и convex combination, параметры RRF k и глубина окна, weighted RRF и подбор весов без подгонки под eval."
 tags: [hybrid-search, information-retrieval, rank-fusion]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

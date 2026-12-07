@@ -3,7 +3,7 @@ title: "LLM Evaluation"
 summary: "Как мерить качество LLM-фичи числом: golden set, метрики поиска, проверки кодом, LLM-as-a-judge, запросы без ответа, шум в цифрах и регрессионный gate."
 tags: [llm, evaluation, search-quality]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 

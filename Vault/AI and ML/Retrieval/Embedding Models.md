@@ -3,7 +3,7 @@ title: "Embedding Models"
 summary: "Как обучают embedding-модели, чем dense, sparse и multi-vector выходы отличаются в хранении, как работает Matryoshka-укорачивание, откуда берётся multilingual-выравнивание и как выбрать и версионировать модель в проде."
 tags: [embeddings, vector-search, ai-engineering]
 status: done
-publish: false
+publish: true
 created: 2026-12-07
 ---
 
