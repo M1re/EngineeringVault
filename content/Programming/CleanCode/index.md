@@ -2,12 +2,13 @@
 publish: true
 title: Clean Code
 created: 2026-11-09T11:45:57.514Z
-modified: 2026-11-09T11:45:57.514Z
-published: 2026-11-09T11:45:57.514Z
+modified: 2026-12-07T16:08:27.895Z
+published: 2026-12-07T16:08:27.895Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 color: "#f59e0b"
+order: 8
 ---
 
 > [!abstract] Scope
@@ -15,7 +16,7 @@ color: "#f59e0b"
 
 ## Contents
 
-<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>0/3 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">3 new</span></div></div><ul class="fd-list"><li class="fd-item"><a aria-label="Code Smells" data-tooltip-position="top" href="Programming/CleanCode/Code Smells.md" class="internal-link">Code Smells</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Naming" data-tooltip-position="top" href="Programming/CleanCode/Naming.md" class="internal-link">Naming</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Refactoring" data-tooltip-position="top" href="Programming/CleanCode/Refactoring.md" class="internal-link">Refactoring</a><span class="fd-pill new">New</span></li></ul><style>
+<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>0/3 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">3 new</span></div></div><ul class="fd-list"><li class="fd-item"><a aria-label="Naming" data-tooltip-position="top" href="Programming/CleanCode/Naming.md" class="internal-link">Naming</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Code Smells" data-tooltip-position="top" href="Programming/CleanCode/Code Smells.md" class="internal-link">Code Smells</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Refactoring" data-tooltip-position="top" href="Programming/CleanCode/Refactoring.md" class="internal-link">Refactoring</a><span class="fd-pill new">New</span></li></ul><style>
 .fd { margin: 0.5rem 0 1rem; }
 .fd-total { margin-bottom: 1rem; }
 .fd-cap { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted, #9ca3af); margin-bottom: 6px; }

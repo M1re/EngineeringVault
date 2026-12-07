@@ -4,6 +4,7 @@ summary: "Когда runtime инициализирует static-поля, чт�
 tags: [clr, type-initialization, singleton, thread-safety]
 status: done
 publish: true
+order: 11
 created: 2026-12-06
 ---
 

@@ -3,13 +3,14 @@ publish: true
 title: Cloud
 description: Cloud-native design, serverless, and providers.
 created: 2026-11-09T11:45:57.506Z
-modified: 2026-11-09T11:45:57.506Z
-published: 2026-11-09T11:45:57.506Z
+modified: 2026-12-07T16:08:27.893Z
+published: 2026-12-07T16:08:27.893Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 icon: cloud
 color: "#3b82f6"
+order: 80
 ---
 
 Designing for someone else's computers — the economics, primitives, and failure modes of cloud-native systems.

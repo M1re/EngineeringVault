@@ -4,6 +4,7 @@ summary: "Что на самом деле делают числовые прив
 tags: [csharp, type-conversions, parsing, boxing]
 status: done
 publish: true
+order: 3
 created: 2026-12-06
 ---
 

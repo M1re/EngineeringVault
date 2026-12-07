@@ -2,8 +2,8 @@
 publish: true
 title: Inheritance and Polymorphism
 created: 2026-12-06
-modified: 2026-12-06T19:01:30.021Z
-published: 2026-12-06T19:01:30.021Z
+modified: 2026-12-07T16:10:00.507Z
+published: 2026-12-07T16:10:00.507Z
 tags:
   - csharp
   - oop
@@ -11,11 +11,12 @@ tags:
   - api-design
 summary: Как runtime находит override через vtable, почему base-вызов не уходит в рекурсию, правила override и covariant returns, зачем существует new, fragile base class, Liskov Substitution и composition вместо наследования.
 status: done
+order: 12
 ---
 
 > [!summary]
 > Основы (`virtual` / `override` / `new` на примере `p.Fee()`, `sealed`, порядок конструкторов, виртуальный вызов в конструкторе) — в hub [[CSharp Type System|C# Type System]]. Эта заметка идёт глубже: как runtime находит override, правила override, зачем нужен `new`, когда наследование — плохой выбор.
-> На собеседовании за этим стоят два вопроса: что реально выполнится и почему изменение базы ломает чужой код.
+> Главные вопросы здесь два: что реально выполнится и почему изменение базы ломает чужой код.
 
 ## Virtual Dispatch
 

@@ -2,14 +2,15 @@
 publish: true
 title: Generics
 created: 2026-07-09
-modified: 2026-12-06T20:44:39.222Z
-published: 2026-12-06T20:44:39.222Z
+modified: 2026-12-07T16:10:00.506Z
+published: 2026-12-07T16:10:00.506Z
 tags:
   - csharp
   - generics
   - equality
 summary: "Что спрашивают о generics после основ: как компилятор выводит аргументы типа, что разрешает каждый constraint, как сравнивать значения T, как объявить свой variant интерфейс и как на статике per closed type строят кэш."
 status: done
+order: 18
 ---
 
 > [!summary]
@@ -38,7 +39,7 @@ static T Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json)!;
 public sealed record Order(Guid Id, decimal Total);
 ```
 
-Четыре правила, которые спрашивают на собеседовании:
+Четыре правила generics:
 
 1. **Всё или ничего.** Либо компилятор выводит все аргументы типа, либо вы пишете все. Указать `<Order>` и оставить второй аргумент на вывод нельзя. До C# 15 включительно это не менялось.
 2. **Несколько кандидатов на один `T`.** `Pick(priorityOrder, order)` даёт два кандидата: `PriorityOrder` и `Order`. Компилятор берёт тот, к которому неявно приводятся все остальные, то есть `T = Order`. Общую базу, которой нет среди кандидатов, он не придумывает; нет подходящего кандидата — вывод не удался.

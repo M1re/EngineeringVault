@@ -3,13 +3,14 @@ publish: true
 title: Reliability
 description: Idempotency, retries, timeouts, and staying correct under failure.
 created: 2026-11-09T11:45:57.505Z
-modified: 2026-11-09T11:45:57.505Z
-published: 2026-11-09T11:45:57.505Z
+modified: 2026-12-07T16:08:27.938Z
+published: 2026-12-07T16:08:27.938Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 color: "#f59e0b"
 icon: building-2
+order: 1
 ---
 
 > [!abstract] Scope

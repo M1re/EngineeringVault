@@ -2,8 +2,8 @@
 publish: true
 title: Variables and Built-in Types
 created: 2026-12-06
-modified: 2026-12-06T17:39:31.519Z
-published: 2026-12-06T17:39:31.519Z
+modified: 2026-12-07T16:08:27.896Z
+published: 2026-12-07T16:08:27.896Z
 tags:
   - csharp
   - numeric-types
@@ -11,6 +11,7 @@ tags:
   - overflow
 summary: "var и тип литерала, диапазоны числовых типов, область действия checked, NaN и округление decimal, Nullable<T> и lifted-операторы: детали встроенных типов, на которых тихо ломаются суммы и проценты."
 status: done
+order: 2
 ---
 
 > [!summary]

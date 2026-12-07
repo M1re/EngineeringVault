@@ -37,7 +37,9 @@ missed: fabrication, hand-waving, and sloppiness — before it reaches readers.
    - **Too much depth.** The opposite failure is just as real. Flag details few tech leads know or
      get asked (spec sections, builder/runtime plumbing, OS internals) and propose moving them to a
      sub-note or cutting them. Check the length budget in the `note-writer` skill; over budget is a
-     must-fix.
+     must-fix. Formulas with many symbols, bit/byte layouts, derivations and multi-step arithmetic
+     are a **must-fix to cut** unless an interviewer would ask for exactly that: the reader must be
+     able to retell every paragraph from memory. Never ask the author to *add* such detail.
    - **Reads-as-invented.** Flag anything that sounds plausible but you cannot confirm — subtly wrong
      detail is worse than an obvious gap, because it erodes trust. If you cannot verify it, say so.
 5. **Readability pass — depth must not become jargon, water, or "flavour".** Depth belongs in the

@@ -2,10 +2,11 @@
 publish: true
 title: Model Binding
 created: 2026-07-09
-modified: 2026-11-09T11:45:57.510Z
-published: 2026-11-09T11:45:57.510Z
+modified: 2026-12-07T16:08:27.917Z
+published: 2026-12-07T16:08:27.917Z
 tags: []
 status: new
+order: 3
 ---
 
 > [!warning] Stub

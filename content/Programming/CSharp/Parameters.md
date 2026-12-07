@@ -2,8 +2,8 @@
 publish: true
 title: Parameters
 created: 2026-12-06
-modified: 2026-12-06T18:05:16.950Z
-published: 2026-12-06T18:05:16.950Z
+modified: 2026-12-07T16:08:27.901Z
+published: 2026-12-07T16:08:27.901Z
 tags:
   - csharp
   - parameters
@@ -11,6 +11,7 @@ tags:
   - performance
 summary: Что компилятор проверяет у ref и out, чем in отличается от ref readonly, что он пишет на месте вызова params и optional аргументов, и почему новый optional параметр ломает уже собранных потребителей библиотеки.
 status: done
+order: 6
 ---
 
 > [!summary]

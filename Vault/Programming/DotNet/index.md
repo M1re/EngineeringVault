@@ -5,6 +5,7 @@ color: "#a855f7"
 tags:
   - FolderNote
 publish: true
+order: 4
 ---
 
 > [!abstract] Scope
@@ -90,14 +91,17 @@ return function FolderDashboard() {
       return {
         fn,
         title: firstString(fn.value("title")) || childDir.split("/").pop(),
+        order: (() => { const n = Number(firstString(fn.value("order"))); return Number.isFinite(n) ? n : 1e9; })(),
         rgb: hexToRgbTriple(fn.value("color")) || "125, 125, 125",
         iconSvg: wrapSvg(ICONS[firstString(fn.value("icon"))] ?? ICONS.folder),
         ...progress(childDir),
       };
     })
-    .sort((a, b) => String(a.title).localeCompare(String(b.title)));
+    .sort((a, b) => a.order - b.order || String(a.title).localeCompare(String(b.title)));
 
-  const notes = [...directNotes].sort((a, b) => String(a.$name || "").localeCompare(String(b.$name || "")));
+  // From simple to complex: sort by frontmatter `order`, then by name.
+  const ordOf = (v) => { const n = Number(Array.isArray(v) ? v[0] : v); return Number.isFinite(n) ? n : 1e9; };
+  const notes = [...directNotes].sort((a, b) => ordOf(a.value("order")) - ordOf(b.value("order")) || String(a.$name || "").localeCompare(String(b.$name || "")));
 
   let oTotal = 0, oDone = 0, oWip = 0;
   for (const p of under) {

@@ -200,20 +200,19 @@ Running example for all hubs: a learning project, AI search over a small catalog
 - **Hub: LLM Fundamentals** (tokens, context window, temperature / top_p, max output tokens, cost,
   reasoning mode, model choice, LLM gateway) — DONE
   - Tokenization (BPE, vocabularies, counting tokens in .NET) — DONE
-  - Sampling Parameters (top_k, penalties, seed, logprobs, stop sequences) — DONE
-- **Hub: How LLMs Work** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
-- **Hub: Model Adaptation and Self-Hosting** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
+  - Sampling (top_k, penalties, seed, logprobs, stop sequences) — DONE
+- **Hub: LLM Internals** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
+- **Hub: Model Adaptation** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
   - Fine-Tuning — DONE
-  - LLM Quantization — DONE
-  - LLM Serving — DONE
-- **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — DONE
+  - (Quantization and Model Serving merged into the hub as sections)
+- **Hub: Prompt Engineering** (prompt versioning, JSON schema, validation + retry) — DONE
   - Prompt Techniques — DONE
-  - Constrained Decoding — DONE
-- **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — DONE
+  - (Constrained Decoding merged into the hub as a section)
+- **Hub: AI Agents** (agent loop, human-in-the-loop writes, rule-based router) — DONE
   - Model Context Protocol — DONE
-  - Agent Workflow Patterns — DONE
-  - Agent Frameworks in .NET — DONE
-- **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — DONE
+  - Agent Patterns — DONE
+  - Agent Frameworks — DONE
+- **Hub: LLM Operations** (caching, observability, cost, graceful degradation) — DONE
   - Semantic Caching — DONE
   - LLM Observability — DONE
 - **Hub: LLM Security** (PII, prompt injection, synthetic data) — DONE
@@ -221,24 +220,24 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - PII Redaction — DONE
 
 ### Retrieval — folder `Retrieval`
-- **Hub: Embeddings and Vector Search** (embeddings, pgvector / HNSW, chunking) — DONE
+- **Hub: Vector Search** (embeddings, pgvector / HNSW, chunking) — DONE
   - Embedding Models — DONE
-  - pgvector Indexes — DONE
-  - Chunking Strategies — DONE
+  - Vector Indexes — DONE
+  - Chunking — DONE
 - **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — DONE
-  - PostgreSQL Full-Text Search — DONE
-  - BM25 — DONE
+  - Full-Text Search — DONE
+  - (BM25 merged into Full-Text Search as a section)
   - Rank Fusion — DONE
 - **Hub: Query Understanding** (intent extraction into filters, HyDE) — DONE
-  - Query Rewriting and Expansion — DONE
+  - Query Rewriting — DONE
 - **Hub: Reranking** (cross-encoder, LLM listwise) — DONE
-- **Hub: RAG and Grounding** (RAG, code quality gates, explanations) — DONE
+- **Hub: RAG** (RAG, code quality gates, explanations) — DONE
 
 ### Recommendations — folder `Recommendations`
 - **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — DONE
   - Collaborative Filtering — DONE
-  - Recommendation Pipeline at Scale — DONE
-  - Diversity and Re-ranking — DONE
+  - Recommendation Pipeline — DONE
+  - Diversity — DONE
 
 ### Evaluation — folder `Evaluation`
 - **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE

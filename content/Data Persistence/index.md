@@ -3,13 +3,14 @@ publish: true
 title: Data Persistence
 description: Databases, indexing, transactions, storage engines.
 created: 2026-11-09T11:45:57.506Z
-modified: 2026-11-09T11:45:57.506Z
-published: 2026-11-09T11:45:57.506Z
+modified: 2026-12-07T16:08:27.892Z
+published: 2026-12-07T16:08:27.892Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 icon: database
 color: "#14b8a6"
+order: 30
 ---
 
 How data is stored, indexed, kept consistent, and scaled — the part of the stack that is hardest to get right and most expensive to get wrong.

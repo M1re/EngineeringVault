@@ -2,10 +2,11 @@
 publish: true
 title: Delegates and Events
 created: 2026-07-09
-modified: 2026-11-09T11:45:57.511Z
-published: 2026-11-09T11:45:57.511Z
+modified: 2026-12-07T16:08:27.906Z
+published: 2026-12-07T16:08:27.906Z
 tags: []
 status: new
+order: 19
 ---
 
 > [!warning] Stub

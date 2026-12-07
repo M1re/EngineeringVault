@@ -4,6 +4,7 @@ summary: "Reflection в .NET после основ: BindingFlags, атрибут
 tags: [reflection, clr, native-aot]
 status: done
 publish: true
+order: 12
 created: 2026-07-09
 ---
 

@@ -2,8 +2,8 @@
 publish: true
 title: Classes and Structs
 created: 2026-07-09
-modified: 2026-12-06T19:52:10.437Z
-published: 2026-12-06T19:52:10.437Z
+modified: 2026-12-07T16:08:27.902Z
+published: 2026-12-07T16:08:27.902Z
 tags:
   - csharp
   - oop
@@ -11,6 +11,7 @@ tags:
   - api-design
 summary: "Как объявлять типы в C#: sealed и static class, вложенные и partial типы, конструкторы struct после C# 10 и 11, readonly struct и readonly члены, record struct и ref struct."
 status: done
+order: 8
 ---
 
 > [!summary]

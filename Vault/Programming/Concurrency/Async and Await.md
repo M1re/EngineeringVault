@@ -4,6 +4,7 @@ summary: "Асинхронный метод запускает медленну�
 tags: [async, concurrency, task, io-bound]
 status: done
 publish: false
+order: 6
 created: 2026-07-11
 ---
 

@@ -4,6 +4,7 @@ summary: "Массив против List<T>, во что компилирует�
 tags: [csharp, iterators, collections, deferred-execution]
 status: done
 publish: true
+order: 5
 created: 2026-12-06
 ---
 

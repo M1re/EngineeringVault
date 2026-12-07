@@ -4,6 +4,7 @@ summary: "Как объявлять типы в C#: sealed и static class, вл
 tags: [csharp, oop, value-types, api-design]
 status: done
 publish: true
+order: 8
 created: 2026-07-09
 ---
 

@@ -2,14 +2,15 @@
 publish: true
 title: const vs readonly
 created: 2026-07-19
-modified: 2026-11-12T19:03:41.445Z
-published: 2026-11-12T19:03:41.445Z
+modified: 2026-12-07T16:08:27.903Z
+published: 2026-12-07T16:08:27.903Z
 tags:
   - constants
   - immutability
   - versioning
 summary: const — значение, которое компилятор записывает в код каждого места, где его читают; readonly — поле, которое читают при выполнении и не переприсваивают после конструктора.
 status: done
+order: 10
 ---
 
 > [!summary]

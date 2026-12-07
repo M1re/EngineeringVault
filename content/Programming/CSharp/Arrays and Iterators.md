@@ -2,8 +2,8 @@
 publish: true
 title: Arrays and Iterators
 created: 2026-12-06
-modified: 2026-12-06T18:08:54.267Z
-published: 2026-12-06T18:08:54.267Z
+modified: 2026-12-07T16:08:27.901Z
+published: 2026-12-07T16:08:27.901Z
 tags:
   - csharp
   - iterators
@@ -11,6 +11,7 @@ tags:
   - deferred-execution
 summary: Массив против List<T>, во что компилируется foreach, как работают yield, finally и сгенерированная state machine, и почему проверка аргументов в итераторе срабатывает поздно.
 status: done
+order: 5
 ---
 
 > [!summary]

@@ -3,13 +3,14 @@ publish: true
 title: DevOps
 description: CI/CD, containers, and observability.
 created: 2026-11-09T11:45:57.507Z
-modified: 2026-11-09T11:45:57.507Z
-published: 2026-11-09T11:45:57.507Z
+modified: 2026-12-07T16:08:27.893Z
+published: 2026-12-07T16:08:27.893Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 icon: area-chart
 color: "#64748b"
+order: 90
 ---
 
 Shipping software safely and repeatedly — the automation and feedback loops that keep systems healthy in production.

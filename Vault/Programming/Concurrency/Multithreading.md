@@ -4,12 +4,13 @@ summary: "Несколько потоков одного процесса раб
 tags: [concurrency, multithreading, parallelism, thread-safety]
 status: done
 publish: false
+order: 1
 created: 2026-11-12
 ---
 
 > [!summary]
 > Multithreading — несколько потоков внутри одного процесса, которые видят одну и ту же память. На нём стоят и concurrency (много задач «в работе» сразу), и parallelism (много задач выполняются в один момент на разных ядрах).
-> Общая память — источник всех проблем: race conditions, deadlock-и, сломанные коллекции. Senior выбирает правильный инструмент (`async`, `Parallel`, `lock`, concurrent-коллекцию) и знает, что сломается без него.
+> Общая память — источник всех проблем: race conditions, deadlock-и, сломанные коллекции. Задача — выбрать правильный инструмент (`async`, `Parallel`, `lock`, concurrent-коллекцию) и понимать, что сломается без него.
 
 ## Concurrency vs Parallelism
 
@@ -138,7 +139,7 @@ public async Task RefreshAsync(CancellationToken ct)
 | `SemaphoreSlim` | блок или N слотов | да, `WaitAsync` | владельца нет: второй `WaitAsync` на (1, 1) просто ждёт | async-секция, лимит вызовов |
 | `ReaderWriterLockSlim` | много читателей или один писатель | нет: привязан к потоку | по умолчанию нет | кэш, который часто читают |
 
-Деталь уровня tech lead: все эти примитивы работают внутри одного процесса; `SemaphoreSlim`, например, локален для приложения. Два экземпляра сервиса за балансировщиком снова продадут последний товар дважды. Там решает база (условный `UPDATE ... WHERE stock > 0`, optimistic concurrency) или distributed lock. Остальные примитивы — в [[Locks and Synchronization]].
+Все эти примитивы работают внутри одного процесса; `SemaphoreSlim`, например, локален для приложения. Два экземпляра сервиса за балансировщиком снова продадут последний товар дважды. Там решает база (условный `UPDATE ... WHERE stock > 0`, optimistic concurrency) или distributed lock. Остальные примитивы — в [[Locks and Synchronization]].
 
 ## Deadlocks
 

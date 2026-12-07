@@ -4,6 +4,7 @@ summary: "Как компилятор выбирает extension method, поч�
 tags: [csharp, extension-methods, linq, api-design]
 status: done
 publish: true
+order: 20
 created: 2026-12-06
 ---
 

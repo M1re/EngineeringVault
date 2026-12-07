@@ -4,6 +4,7 @@ summary: "var и тип литерала, диапазоны числовых т
 tags: [csharp, numeric-types, nullable, overflow]
 status: done
 publish: true
+order: 2
 created: 2026-12-06
 ---
 

@@ -2,8 +2,8 @@
 publish: true
 title: Static Members and Type Initialization
 created: 2026-12-06
-modified: 2026-12-06T15:19:16.821Z
-published: 2026-12-06T15:19:16.821Z
+modified: 2026-12-07T16:08:27.912Z
+published: 2026-12-07T16:08:27.912Z
 tags:
   - clr
   - type-initialization
@@ -11,6 +11,7 @@ tags:
   - thread-safety
 summary: Когда runtime инициализирует static-поля, что меняет флаг beforefieldinit, в каком порядке идут инициализаторы и конструкторы, как сделать потокобезопасный singleton и почему static-конструктор может повесить сервис.
 status: done
+order: 11
 ---
 
 > [!summary]

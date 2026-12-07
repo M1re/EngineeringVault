@@ -2,20 +2,21 @@
 publish: true
 title: IDisposable and Finalizers
 created: 2026-12-06
-modified: 2026-12-06T14:21:25.365Z
-published: 2026-12-06T14:21:25.365Z
+modified: 2026-12-07T16:10:12.103Z
+published: 2026-12-07T16:10:12.103Z
 tags:
   - idisposable
   - memory-management
   - garbage-collection
 summary: Как правильно реализовать IDisposable и IAsyncDisposable, что runtime делает с объектом, у которого есть финализатор, зачем SafeHandle и когда нужен GC.AddMemoryPressure.
 status: done
+order: 5
 ---
 
 > [!summary]
 > `Dispose` освобождает ресурс в известный момент, а финализатор освобождает его когда-нибудь потом, если `Dispose` забыли.
 > Правильный `Dispose` идемпотентен и не бросает исключений, а вместо своего финализатора в современном .NET используют `SafeHandle`.
-> Senior должен уметь написать Dispose pattern без ошибок и объяснить, почему объект с финализатором живёт дольше и почему GC не видит native-память.
+> Главное — написать Dispose pattern без ошибок и понимать, почему объект с финализатором живёт дольше и почему GC не видит native-память.
 
 Основы (`using`, зачем `Dispose`, почему финализатор дорогой) — в [[Memory Management]].
 

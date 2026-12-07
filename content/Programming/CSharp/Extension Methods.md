@@ -2,8 +2,8 @@
 publish: true
 title: Extension Methods
 created: 2026-12-06
-modified: 2026-12-06T18:11:30.527Z
-published: 2026-12-06T18:11:30.527Z
+modified: 2026-12-07T16:08:27.906Z
+published: 2026-12-07T16:08:27.906Z
 tags:
   - csharp
   - extension-methods
@@ -11,6 +11,7 @@ tags:
   - api-design
 summary: Как компилятор выбирает extension method, почему выбор идёт по статическому типу и молча меняется, что делать с null receiver и что добавили блоки extension в C# 14.
 status: done
+order: 20
 ---
 
 > [!summary]

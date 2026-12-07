@@ -8,6 +8,7 @@ tags:
 created: 2026-07-08
 status: done
 publish: true
+order: 1
 ---
 
 > [!summary]

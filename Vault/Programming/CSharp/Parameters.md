@@ -4,6 +4,7 @@ summary: "Что компилятор проверяет у ref и out, чем i
 tags: [csharp, parameters, api-design, performance]
 status: done
 publish: true
+order: 6
 created: 2026-12-06
 ---
 

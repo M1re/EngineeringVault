@@ -4,6 +4,7 @@ summary: "Что спрашивают о nullable reference types после о�
 tags: [csharp, nullable-reference-types, ef-core]
 status: done
 publish: true
+order: 17
 created: 2026-07-09
 ---
 

@@ -23,7 +23,8 @@
     "preview": "npx quartz build --serve",
     "setup": "node scripts/setup.mjs",
     "export": "node scripts/sync-quartz.mjs",
-    "validate": "node scripts/validate-vault.mjs"
+    "validate": "node scripts/validate-vault.mjs && node scripts/gen-explorer-order.mjs --check",
+    "order": "node scripts/gen-explorer-order.mjs"
   },
   "engines": {
     "npm": ">=10.9.2",

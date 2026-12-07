@@ -4,11 +4,12 @@ summary: "Explicit implementation и interface mapping, как CoreCLR вызы�
 tags: [csharp, oop, api-design, interfaces]
 status: done
 publish: true
+order: 13
 created: 2026-12-06
 ---
 
 > [!summary]
-> Основы (таблица interface против abstract class, правило выбора, что такое DIM, DIM вызывается только через интерфейс, требования к runtime) — в hub [[CSharp Type System|C# Type System]]. Эта заметка идёт глубже: explicit implementation и interface mapping, как runtime вызывает метод интерфейса, DIM и diamond, static abstract members, версионирование публичного контракта. На собеседовании за этим стоят два вопроса: какой код выполнится при вызове через интерфейс и что сломается у клиентов, когда контракт изменится.
+> Основы (таблица interface против abstract class, правило выбора, что такое DIM, DIM вызывается только через интерфейс, требования к runtime) — в hub [[CSharp Type System|C# Type System]]. Эта заметка идёт глубже: explicit implementation и interface mapping, как runtime вызывает метод интерфейса, DIM и diamond, static abstract members, версионирование публичного контракта. Главные вопросы здесь два: какой код выполнится при вызове через интерфейс и что сломается у клиентов, когда контракт изменится.
 
 ## Explicit Implementation and Interface Mapping
 
@@ -171,7 +172,7 @@ var b = Sum(payments); // Money { Amount = 12.5 }
 
 Прочерк — правила для этого случая в источниках заметки нет. Из тех же правил: static член интерфейса, не abstract и не virtual, добавлять можно; новый базовый интерфейс у интерфейса — DISALLOWED.
 
-Строка про конструкторы — senior-деталь. FDG (2008) советуют abstract классу `protected` или `internal` конструктор. Только `internal` оставляет все реализации в сборке автора, и тогда новый abstract член никого снаружи не ломает; с `protected` конструктором правило остаётся DISALLOWED.
+Строка про конструкторы требует пояснения. FDG (2008) советуют abstract классу `protected` или `internal` конструктор. Только `internal` оставляет все реализации в сборке автора, и тогда новый abstract член никого снаружи не ломает; с `protected` конструктором правило остаётся DISALLOWED.
 
 Что говорили FDG до DIM (C# 8, 2019). Издание 2005 года: «Do favor defining classes over interfaces» — в класс можно добавить члены в следующей версии, в интерфейс нельзя без поломки кода. Издание 2008 года: не добавлять члены в опубликованный интерфейс, а создать новый интерфейс. Learn сегодня говорит то же о классах: abstract class позволяет развивать иерархию, добавляя члены с поведением по умолчанию. DIM снимает старый аргумент только частично: нужен .NET Core 3.0+, и правила .NET всё равно требуют решения в каждом случае.
 

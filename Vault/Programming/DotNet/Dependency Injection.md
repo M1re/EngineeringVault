@@ -4,12 +4,13 @@ summary: "DI-контейнер создаёт объекты и передаё�
 tags: [dependency-injection, aspnet-core, service-lifetime]
 status: done
 publish: false
+order: 1
 created: 2026-07-09
 ---
 
 > [!summary]
 > Dependency Injection — класс получает зависимости через конструктор и не создаёт их сам. Контейнер `Microsoft.Extensions.DependencyInjection` строит граф объектов и решает, сколько живёт каждый экземпляр: Transient, Scoped или Singleton.
-> На собеседовании и в проде главное — lifetimes: singleton, который держит scoped `DbContext`, падает под нагрузкой или тихо отдаёт устаревшие данные. Часть хаба [[Application Hosting]].
+> Главное здесь — lifetimes: singleton, который держит scoped `DbContext`, падает под нагрузкой или тихо отдаёт устаревшие данные. Часть хаба [[Application Hosting]].
 
 ## Container and Registration
 

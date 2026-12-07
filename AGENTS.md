@@ -50,6 +50,7 @@ summary: "One plain line"     # required once done; feeds the site description a
 tags: [thematic-kebab-tags]   # concepts the note touches, NOT the folder path
 status: new        # new = nothing written yet | in-progress = being written | done = written & validated
 publish: false     # false = stays private; set to true to publish to the site
+order: 3          # position in its folder, simple → complex; the hub gets the lowest
 created: YYYY-MM-DD
 ---
 ```
@@ -81,7 +82,7 @@ After creating or changing a concept note (`Vault/**.md`, except `index.md` and 
 2. Apply every must-fix.
 3. Record it: `node .claude/hooks/review-receipt.js --verdict PUBLISH-READY|FIXES-APPLIED "<note>"`.
 
-The receipt is bound to the note's content hash (minus `status:`/`publish:`), so any later edit voids
+The receipt is bound to the note's content hash (minus `status:`/`publish:`/`order:`), so any later edit voids
 it; a Stop hook refuses to end the turn without a fresh one. Never record a receipt without a
 reviewer pass in this session. Agents set `done` only on a note with a fresh receipt.
 

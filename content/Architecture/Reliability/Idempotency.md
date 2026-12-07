@@ -2,14 +2,15 @@
 publish: true
 title: Idempotency
 created: 2026-07-08
-modified: 2026-11-09T16:49:25.381Z
-published: 2026-11-09T16:49:25.381Z
+modified: 2026-12-07T16:08:27.939Z
+published: 2026-12-07T16:08:27.939Z
 tags:
   - reliability
   - api-design
   - distributed-systems
 summary: An operation is idempotent if performing it many times has the same effect as performing it once, which is what makes retries safe.
 status: done
+order: 1
 ---
 
 > [!summary]

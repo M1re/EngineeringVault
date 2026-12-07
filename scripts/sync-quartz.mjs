@@ -41,7 +41,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const VAULT_NAME = process.env.OBSIDIAN_VAULT || "Vault"
 const DEFAULTS_FILE = path.join(ROOT, "scripts", "quartz-syncer.defaults.json")
 // Everything Syncer writes in local mode; staged after a successful export.
-const OUTPUTS = ["content", "quartz/styles/syncer", "quartz/styles/custom.scss"]
+const OUTPUTS = ["content", "quartz/styles/syncer", "quartz/styles/custom.scss", "custom/explorer-order.ts"]
 // Vault paths that are app state, not notes: committing them never needs an export.
 const NON_SOURCE = /^Vault\/(\.obsidian|\.trash)\//
 
@@ -349,6 +349,9 @@ async function main() {
     if (configureOnly) return
     await cli.setRenderInBackground(true)
     await exportVault(cli)
+    // Explorer order (simple -> complex) comes from `order` frontmatter; regenerate it with the export.
+    const order = spawnSync(process.execPath, [path.join(ROOT, "scripts", "gen-explorer-order.mjs")], { cwd: ROOT, stdio: "inherit" })
+    if (order.status !== 0) throw new SyncError("gen-explorer-order.mjs failed")
     if (hook) {
       if (dirtyVaultSource().length) {
         throw new SyncError("Vault/ changed while exporting. Review, stage, and commit again.")

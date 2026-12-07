@@ -2,12 +2,13 @@
 publish: true
 title: Paradigms
 created: 2026-11-09T11:45:57.519Z
-modified: 2026-11-09T11:45:57.519Z
-published: 2026-11-09T11:45:57.519Z
+modified: 2026-12-07T16:08:27.894Z
+published: 2026-12-07T16:08:27.894Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 color: "#6366f1"
+order: 2
 ---
 
 > [!abstract] Scope
@@ -15,7 +16,7 @@ color: "#6366f1"
 
 ## Contents
 
-<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>0/4 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">4 new</span></div></div><ul class="fd-list"><li class="fd-item"><a aria-label="Design Patterns" data-tooltip-position="top" href="Programming/Paradigms/Design Patterns.md" class="internal-link">Design Patterns</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Functional Programming" data-tooltip-position="top" href="Programming/Paradigms/Functional Programming.md" class="internal-link">Functional Programming</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Object-Oriented Programming" data-tooltip-position="top" href="Programming/Paradigms/Object-Oriented Programming.md" class="internal-link">Object-Oriented Programming</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="SOLID Principles" data-tooltip-position="top" href="Programming/Paradigms/SOLID Principles.md" class="internal-link">SOLID Principles</a><span class="fd-pill new">New</span></li></ul><style>
+<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>0/4 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">4 new</span></div></div><ul class="fd-list"><li class="fd-item"><a aria-label="Object-Oriented Programming" data-tooltip-position="top" href="Programming/Paradigms/Object-Oriented Programming.md" class="internal-link">Object-Oriented Programming</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="SOLID Principles" data-tooltip-position="top" href="Programming/Paradigms/SOLID Principles.md" class="internal-link">SOLID Principles</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Functional Programming" data-tooltip-position="top" href="Programming/Paradigms/Functional Programming.md" class="internal-link">Functional Programming</a><span class="fd-pill new">New</span></li><li class="fd-item"><a aria-label="Design Patterns" data-tooltip-position="top" href="Programming/Paradigms/Design Patterns.md" class="internal-link">Design Patterns</a><span class="fd-pill new">New</span></li></ul><style>
 .fd { margin: 0.5rem 0 1rem; }
 .fd-total { margin-bottom: 1rem; }
 .fd-cap { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted, #9ca3af); margin-bottom: 6px; }

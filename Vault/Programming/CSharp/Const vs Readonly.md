@@ -4,6 +4,7 @@ summary: "const — значение, которое компилятор зап
 tags: [constants, immutability, versioning]
 status: done
 publish: true
+order: 10
 created: 2026-07-19
 ---
 

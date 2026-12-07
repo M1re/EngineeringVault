@@ -67,11 +67,27 @@ How this stays healthy (so it never bloats and drags down quality):
   lives as a concise README section, not its own note. How-tos are minimal: every command spelled
   out in a code block (incl. obvious ones like `git clone`), almost no prose. GUI steps: one
   plain sentence naming the setting — no click-by-click hand-holding.
+- **Order everywhere goes from simple to complex**, never alphabetical: notes inside every folder (Explorer
+  and dashboards) follow the learning path — basics and hubs first, deep dives and advanced last.
 - Keep this ledger lean: record proactively, merge duplicates, promote mature rules into structure.
 
 ## Archive (log)
 
 <!-- Dated history. Newest first. Not required reading; kept for provenance. -->
+
+### 2026-12-07
+
+- After the AI notes went live: "хочу чтоб порядок был всегда у всех заметок от простой к сложной"
+  (now alphabetical in Explorer and dashboards). Naming: "разный стиль" → one style for titles: the term
+  in 1–2 words, no "and"/"in"/"at Scale"/"How…", no tool names; 18 AI notes renamed.
+- Labels «Senior-деталь:», «На собеседовании…» look "кринжово и непрофессионально"; GGUF-style bit
+  arithmetic is unreadable ("такое в жизни не запомнишь"). Cause: the sub-note brief said "go deeper:
+  formulas, internals". Moved into structure: note-writer skill (no meta labels, no implementation-level
+  detail, escape `\$`), reviewer (cut formulas as must-fix), validate (meta labels, unescaped `$`).
+- Words glued on the site ("0.001:разборзапроса≈") came from two `$` on one line rendering as LaTeX.
+- AI notes "слишком большие": length matches Programming (~1250 words); the fix is density, plus merging
+  Quantization and Model Serving into Model Adaptation, BM25 into Full-Text Search, Constrained Decoding
+  into Prompt Engineering.
 
 ### 2026-12-06
 

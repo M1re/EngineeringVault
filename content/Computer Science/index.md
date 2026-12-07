@@ -3,13 +3,14 @@ publish: true
 title: Computer Science
 description: Algorithms, data structures, and foundations.
 created: 2026-11-09T11:45:57.506Z
-modified: 2026-11-09T11:45:57.506Z
-published: 2026-11-09T11:45:57.506Z
+modified: 2026-12-07T16:08:27.891Z
+published: 2026-12-07T16:08:27.891Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 icon: flask-round
 color: "#0ea5e9"
+order: 20
 ---
 
 The theoretical foundations that make you reason about correctness and cost, not just make things work.

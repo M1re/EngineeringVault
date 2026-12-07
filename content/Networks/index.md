@@ -3,13 +3,14 @@ publish: true
 title: Networks
 description: Protocols, TCP/IP, and how packets move.
 created: 2026-11-09T11:45:57.507Z
-modified: 2026-11-09T11:45:57.507Z
-published: 2026-11-09T11:45:57.507Z
+modified: 2026-12-07T16:08:27.892Z
+published: 2026-12-07T16:08:27.892Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 icon: network
 color: "#10b981"
+order: 40
 ---
 
 How bytes actually travel between machines — the layer most engineers treat as magic until it breaks.

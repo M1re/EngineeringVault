@@ -4,6 +4,7 @@ summary: "Контракт Equals и GetHashCode, полная реализац�
 tags: [equality, hashing, collections, csharp]
 status: done
 publish: true
+order: 15
 created: 2026-12-06
 ---
 

@@ -3,6 +3,7 @@ title: "Middleware Pipeline"
 tags: []
 status: new
 publish: true
+order: 1
 created: 2026-07-09
 ---
 

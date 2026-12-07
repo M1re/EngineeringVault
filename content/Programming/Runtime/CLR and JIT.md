@@ -2,8 +2,8 @@
 publish: true
 title: CLR and JIT
 created: 2026-07-09
-modified: 2026-12-06T15:20:06.962Z
-published: 2026-12-06T15:20:06.962Z
+modified: 2026-12-07T16:10:00.513Z
+published: 2026-12-07T16:10:00.513Z
 tags:
   - clr
   - jit
@@ -11,6 +11,7 @@ tags:
   - trimming
 summary: Что происходит до Main (host, runtimeconfig.json, roll-forward), как JIT встраивает и девиртуализирует вызовы, какие настройки tiering трогают в проде, почему ReadyToRun-код медленнее и как подготовить код к trimming и Native AOT.
 status: done
+order: 9
 ---
 
 > [!summary]
@@ -112,7 +113,7 @@ public static class Checkout
 
 `sealed` ещё удешевляет проверки типа: `is` и cast сравнивают только сам тип, без иерархии, а запись в массив не требует проверки ковариантности. С .NET 8 `is T[]` для sealed `T` JIT проверяет без вызова helper-функции. Кандидатов находит analyzer CA1852 «Seal internal types» (с .NET 7): `internal`-типы без наследников, не помеченные `sealed`. По умолчанию он выключен.
 
-Senior-деталь: если тип статически неизвестен (вызов через `DiscountPolicy`), Dynamic PGO (profile-guided optimization: Tier 0 код считает, какие типы реально приходят, и Tier 1 компилируется по этому профилю) даёт guarded devirtualization (GDV). JIT вставляет проверку на самый частый тип, внутри неё прямой встроенный вызов, а для остальных типов оставляет обычный virtual-вызов.
+Если тип статически неизвестен (вызов через `DiscountPolicy`), Dynamic PGO (profile-guided optimization: Tier 0 код считает, какие типы реально приходят, и Tier 1 компилируется по этому профилю) даёт guarded devirtualization (GDV). JIT вставляет проверку на самый частый тип, внутри неё прямой встроенный вызов, а для остальных типов оставляет обычный virtual-вызов.
 
 ## Tiering Settings
 

@@ -4,13 +4,14 @@ summary: "Как правильно реализовать IDisposable и IAsync
 tags: [idisposable, memory-management, garbage-collection]
 status: done
 publish: true
+order: 5
 created: 2026-12-06
 ---
 
 > [!summary]
 > `Dispose` освобождает ресурс в известный момент, а финализатор освобождает его когда-нибудь потом, если `Dispose` забыли.
 > Правильный `Dispose` идемпотентен и не бросает исключений, а вместо своего финализатора в современном .NET используют `SafeHandle`.
-> Senior должен уметь написать Dispose pattern без ошибок и объяснить, почему объект с финализатором живёт дольше и почему GC не видит native-память.
+> Главное — написать Dispose pattern без ошибок и понимать, почему объект с финализатором живёт дольше и почему GC не видит native-память.
 
 Основы (`using`, зачем `Dispose`, почему финализатор дорогой) — в [[Memory Management]].
 ## The Dispose Pattern

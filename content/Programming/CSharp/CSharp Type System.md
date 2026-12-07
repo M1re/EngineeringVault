@@ -2,8 +2,8 @@
 publish: true
 title: C# Type System
 created: 2026-12-06
-modified: 2026-12-06T18:35:21.163Z
-published: 2026-12-06T18:35:21.163Z
+modified: 2026-12-07T16:08:27.903Z
+published: 2026-12-07T16:08:27.903Z
 tags:
   - csharp
   - oop
@@ -11,6 +11,7 @@ tags:
   - nullable-reference-types
 summary: "Классы и struct, наследование и полиморфизм, interface против abstract class, records, generics с variance и nullable reference types: как устроены типы C# и что о них спрашивают на собеседовании."
 status: done
+order: 11
 ---
 
 > [!summary]

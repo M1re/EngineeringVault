@@ -35,6 +35,9 @@ const DONE_SECTIONS = [
   { label: "## References", re: /^##\s+references\s*$/i },
 ]
 
+// Labels that talk about the note instead of the topic (author feedback 2026-12-07).
+const META_LABEL = /senior[- ]детал|на собеседовании|senior (объясняет|должен|знает|выбирает|провер|предлагает)|предлагает senior|для senior|интервьюер/i
+
 const problems = []
 const report = (level, file, line, msg) =>
   problems.push({ level, where: `${path.relative(ROOT, file)}${line ? `:${line}` : ""}`, msg })
@@ -99,6 +102,11 @@ function checkConcept(file, fm, body, bodyStart) {
       report("error", file, n, "no top-level `# Title` in the body (Quartz renders `title`)")
     if (/^>\s*\[!question\]/i.test(line))
       report("error", file, n, "self-test questions are Qard cards: use `> [!qard]-`")
+    if (META_LABEL.test(line))
+      report("error", file, n, "meta label («Senior-деталь», «На собеседовании…»): state the fact plainly")
+    const dollars = line.replace(/`[^`]*`/g, "").match(/(?<!\\)\$/g)
+    if (dollars && dollars.length >= 2)
+      report("error", file, n, "two unescaped `$` on one line render as LaTeX on the site: write `\\$`")
   }
 
   const related = body.find((b) => /^##\s+related\s*$/i.test(b.line))

@@ -2,10 +2,11 @@
 publish: true
 title: Design Patterns
 created: 2026-07-09
-modified: 2026-11-09T11:45:57.517Z
-published: 2026-11-09T11:45:57.517Z
+modified: 2026-12-07T16:08:27.907Z
+published: 2026-12-07T16:08:27.907Z
 tags: []
 status: new
+order: 4
 ---
 
 > [!warning] Stub

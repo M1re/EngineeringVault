@@ -2,8 +2,8 @@
 publish: true
 title: Equality and Hashing
 created: 2026-12-06
-modified: 2026-12-06T17:49:14.705Z
-published: 2026-12-06T17:49:14.705Z
+modified: 2026-12-07T16:08:27.904Z
+published: 2026-12-07T16:08:27.904Z
 tags:
   - equality
   - hashing
@@ -11,6 +11,7 @@ tags:
   - csharp
 summary: "Контракт Equals и GetHashCode, полная реализация равенства, устройство Dictionary внутри и IEqualityComparer<T>: что спрашивают о равенстве после основ."
 status: done
+order: 15
 ---
 
 > [!summary]

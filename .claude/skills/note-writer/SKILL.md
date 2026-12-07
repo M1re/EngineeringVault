@@ -30,6 +30,12 @@ how the thing works, where it breaks, and how to answer questions about it.
 - A sub-topic that needs real depth (`ValueTask`, `ConfigureAwait`) gets **its own note**. The hub
   gives a short overview of it and links to it; the sub-note links back to the hub.
 - Every note follows `Vault/Templates/Concept Note.md`.
+- **Title style (one for the whole vault):** the term itself in 1–2 words, Title Case (`Vector Search`,
+  `Query Rewriting`). No "and"-pairs, "in …", "at Scale", "How …"; no tool names (pgvector, .NET) unless the
+  note is about that tool. Prefix "LLM" only when the bare word is too broad (`LLM Security`).
+- **Order: from simple to complex.** Each note and folder-note has `order` (integer); Explorer and the
+  dashboards sort by it. The hub gets the lowest number in its folder, then its sub-notes from basic to
+  advanced.
 
 ## Length budget
 
@@ -64,7 +70,9 @@ Use, where they fit:
 - **Numbered rules** ("ValueTask: rules of use").
 - **A real-life scenario** ("the user reloads the page 5 times").
 - **Senior-level details** — the facts that separate a senior from a junior (`const` is inlined into
-  the calling assembly, so changing it needs a rebuild of the caller).
+  the calling assembly, so changing it needs a rebuild of the caller). Write them as plain text, never
+  behind a label: no «Senior-деталь:», «На собеседовании…», «senior объясняет…» (`npm run validate`
+  rejects them).
 - **Mermaid** diagrams for flows and sequences.
 - **Version notes as text** — "(.NET 8+)", never emoji markers.
 
@@ -77,6 +85,13 @@ Use, where they fit:
 - **Name the object.** "the worker thread", not "it"; "runs two threads", not "runs two".
 - **Cut:** filler, hedges ("generally", "in normal use"), decorative labels ("context-switch tax"),
   sentences that only restate the previous one, forward pointers ("more on this later").
+- **No implementation-level detail the reader would not remember.** No derivations, bit/byte layouts,
+  multi-step arithmetic or formulas with many symbols, unless an interviewer would ask for exactly
+  that. Give the mechanism in words and one memorable number ("≈4.5 бита на вес вместо 4"), not how
+  the number is computed. Density matters more than length: a short note full of formulas is worse
+  than a longer plain one.
+- **Escape money signs:** write `\$10`, never `$10` — two `$` on one line render as a LaTeX formula
+  on the site and glue the words together (`npm run validate` rejects it).
 
 ## Fixed tail sections
 

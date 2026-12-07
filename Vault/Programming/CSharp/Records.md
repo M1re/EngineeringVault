@@ -4,6 +4,7 @@ summary: "Как records устроены внутри: скрытые член�
 tags: [csharp, immutability, equality, serialization]
 status: done
 publish: true
+order: 14
 created: 2026-07-09
 ---
 

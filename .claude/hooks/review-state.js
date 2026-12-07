@@ -43,7 +43,7 @@ export function noteHash(root, repoPath) {
   const text = readFileSync(abs, "utf8").replace(/\r\n/g, "\n");
   const fm = /^---\n[\s\S]*?\n---\n/.exec(text);
   const stable = fm
-    ? fm[0].replace(/^(status|publish):.*\n/gm, "") + text.slice(fm[0].length)
+    ? fm[0].replace(/^(status|publish|order):.*\n/gm, "") + text.slice(fm[0].length)
     : text;
   return createHash("sha256").update(stable).digest("hex");
 }

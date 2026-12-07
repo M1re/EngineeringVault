@@ -3,13 +3,14 @@ publish: true
 title: Security
 description: Cryptography, auth, and defensive engineering.
 created: 2026-11-09T11:45:57.522Z
-modified: 2026-11-09T11:45:57.523Z
-published: 2026-11-09T11:45:57.523Z
+modified: 2026-12-07T16:08:27.893Z
+published: 2026-12-07T16:08:27.893Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 icon: lock
 color: "#ef4444"
+order: 70
 ---
 
 Thinking like an attacker so you can build like a defender — a baseline every senior+ engineer is expected to own.

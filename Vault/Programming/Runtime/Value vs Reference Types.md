@@ -4,13 +4,14 @@ summary: "Как семантика копирования value и reference ty
 tags: [value-types, reference-types, equality, memory-management]
 status: done
 publish: true
+order: 2
 created: 2026-07-09
 ---
 
 > [!summary]
 > Присваивание value type копирует все поля, а присваивание reference type копирует только ссылку на объект.
 > Из этого следует, что видит вызывающий код после вызова метода, как сравниваются struct, почему `default` обходит конструктор и почему mutable struct теряет изменения.
-> Senior должен уметь найти баг, где метод изменил копию, и обосновать выбор между struct и class.
+> Главное — найти баг, где метод изменил копию, и обосновать выбор между struct и class.
 
 ## Copy Semantics
 
@@ -61,7 +62,7 @@ public readonly record struct Money(decimal Amount, string Currency);
 
 `default` — значение «все биты в нуле». У переменной class это `null`. У struct каждое поле value type получает свой default (`0`, `false`), а каждое поле-ссылка — `null`. Value type не может быть `null`, если это не `Nullable<T>` (`int?`).
 
-Senior-деталь: `default(Money)` и элементы `new Money[3]` создаются без конструктора. Даже parameterless constructor, разрешённый для struct с C# 10, они пропускают; его вызывает только `new Money()`. Инвариант «валюта всегда задана», который проверял бы конструктор, здесь не работает. Спецификация советует проектировать struct так, чтобы нулевое состояние было допустимым.
+`default(Money)` и элементы `new Money[3]` создаются без конструктора. Даже parameterless constructor, разрешённый для struct с C# 10, они пропускают; его вызывает только `new Money()`. Инвариант «валюта всегда задана», который проверял бы конструктор, здесь не работает. Спецификация советует проектировать struct так, чтобы нулевое состояние было допустимым.
 
 ```csharp
 var prices = new Money[3];

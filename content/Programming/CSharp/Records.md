@@ -2,8 +2,8 @@
 publish: true
 title: Records
 created: 2026-07-09
-modified: 2026-12-06T20:18:10.376Z
-published: 2026-12-06T20:18:10.376Z
+modified: 2026-12-07T16:08:27.904Z
+published: 2026-12-07T16:08:27.904Z
 tags:
   - csharp
   - immutability
@@ -11,6 +11,7 @@ tags:
   - serialization
 summary: "Как records устроены внутри: скрытые члены EqualityContract, PrintMembers, clone-метод и copy constructor, равенство при наследовании и с коллекциями, механика with, что можно переопределить и где records ломаются в JSON, EF Core и логах."
 status: done
+order: 14
 ---
 
 > [!summary]

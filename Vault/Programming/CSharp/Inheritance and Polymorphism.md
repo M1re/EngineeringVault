@@ -4,12 +4,13 @@ summary: "Как runtime находит override через vtable, почему
 tags: [csharp, oop, polymorphism, api-design]
 status: done
 publish: true
+order: 12
 created: 2026-12-06
 ---
 
 > [!summary]
 > Основы (`virtual` / `override` / `new` на примере `p.Fee()`, `sealed`, порядок конструкторов, виртуальный вызов в конструкторе) — в hub [[CSharp Type System|C# Type System]]. Эта заметка идёт глубже: как runtime находит override, правила override, зачем нужен `new`, когда наследование — плохой выбор.
-> На собеседовании за этим стоят два вопроса: что реально выполнится и почему изменение базы ломает чужой код.
+> Главные вопросы здесь два: что реально выполнится и почему изменение базы ломает чужой код.
 
 ## Virtual Dispatch
 

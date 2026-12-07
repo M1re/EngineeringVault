@@ -2,13 +2,14 @@
 publish: true
 title: Recommendations
 created: 2026-12-07T00:38:44.513Z
-modified: 2026-12-07T00:42:25.070Z
-published: 2026-12-07T00:42:25.070Z
+modified: 2026-12-07T16:08:27.921Z
+published: 2026-12-07T16:08:27.921Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 color: "#a855f7"
 icon: folder
+order: 3
 ---
 
 > [!abstract] Scope
@@ -16,7 +17,7 @@ icon: folder
 
 ## Contents
 
-<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>4/4 done</span><span>100%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 100%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">4 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">0 new</span></div></div><ul class="fd-list"><li class="fd-item"><a aria-label="Collaborative Filtering" data-tooltip-position="top" href="AI and ML/Recommendations/Collaborative Filtering.md" class="internal-link">Collaborative Filtering</a><span class="fd-pill done">Done</span></li><li class="fd-item"><a aria-label="Diversity and Re-ranking" data-tooltip-position="top" href="AI and ML/Recommendations/Diversity and Re-ranking.md" class="internal-link">Diversity and Re-ranking</a><span class="fd-pill done">Done</span></li><li class="fd-item"><a aria-label="Recommendation Pipeline at Scale" data-tooltip-position="top" href="AI and ML/Recommendations/Recommendation Pipeline at Scale.md" class="internal-link">Recommendation Pipeline at Scale</a><span class="fd-pill done">Done</span></li><li class="fd-item"><a aria-label="Recommender Systems" data-tooltip-position="top" href="AI and ML/Recommendations/Recommender Systems.md" class="internal-link">Recommender Systems</a><span class="fd-pill done">Done</span></li></ul><style>
+<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>4/4 done</span><span>100%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 100%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">4 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">0 new</span></div></div><ul class="fd-list"><li class="fd-item"><a aria-label="Recommender Systems" data-tooltip-position="top" href="AI and ML/Recommendations/Recommender Systems.md" class="internal-link">Recommender Systems</a><span class="fd-pill done">Done</span></li><li class="fd-item"><a aria-label="Collaborative Filtering" data-tooltip-position="top" href="AI and ML/Recommendations/Collaborative Filtering.md" class="internal-link">Collaborative Filtering</a><span class="fd-pill done">Done</span></li><li class="fd-item"><a aria-label="Recommendation Pipeline" data-tooltip-position="top" href="AI and ML/Recommendations/Recommendation Pipeline.md" class="internal-link">Recommendation Pipeline</a><span class="fd-pill done">Done</span></li><li class="fd-item"><a aria-label="Diversity" data-tooltip-position="top" href="AI and ML/Recommendations/Diversity.md" class="internal-link">Diversity</a><span class="fd-pill done">Done</span></li></ul><style>
 .fd { margin: 0.5rem 0 1rem; }
 .fd-total { margin-bottom: 1rem; }
 .fd-cap { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted, #9ca3af); margin-bottom: 6px; }

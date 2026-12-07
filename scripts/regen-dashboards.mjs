@@ -76,6 +76,7 @@ const pages = files.map((abs) => {
     tags: fm.tags || [],
     status: (fm.status || "").toString(),
     title: (fm.title || "").toString(),
+    order: Number.isFinite(Number(fm.order)) && fm.order !== undefined && fm.order !== "" ? Number(fm.order) : 1e9,
     color: (fm.color || "").toString(),
     icon: (fm.icon || "").toString(),
     description: (fm.description || "").toString(),
@@ -205,14 +206,16 @@ function renderFolderDashboard(self) {
     const childDir = prefix + fn.path.slice(prefix.length).split("/")[0];
     return {
       title: fn.title || childDir.split("/").pop(),
+      order: fn.order,
       rgb: hexToRgbTriple(fn.color) || "125, 125, 125",
       iconSvg: iconFor(fn.icon),
       href: fn.path,
       ...progressUnder(childDir),
     };
-  }).sort((a, b) => String(a.title).localeCompare(String(b.title)));
+  }).sort((a, b) => a.order - b.order || String(a.title).localeCompare(String(b.title)));
 
-  const notes = [...directNotes].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  // From simple to complex: frontmatter `order`, then name.
+  const notes = [...directNotes].sort((a, b) => a.order - b.order || String(a.name).localeCompare(String(b.name)));
 
   let oTotal = 0, oDone = 0, oWip = 0;
   for (const p of under) {

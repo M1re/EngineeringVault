@@ -3,13 +3,14 @@ publish: true
 title: Architecture
 description: Distributed systems, patterns, and scalability.
 created: 2026-11-09T11:45:57.505Z
-modified: 2026-11-11T15:11:55.888Z
-published: 2026-11-11T15:11:55.888Z
+modified: 2026-12-07T16:08:27.892Z
+published: 2026-12-07T16:08:27.892Z
 tags:
   - FolderNote
 banner: attachments/banners/aurora.svg
 icon: building-2
 color: "#f59e0b"
+order: 50
 banner_y: 0.175
 ---
 
