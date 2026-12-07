@@ -211,7 +211,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Constrained Decoding — DONE
 - **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — DONE
   - Model Context Protocol — NEW
-  - Agent Workflow Patterns — NEW
+  - Agent Workflow Patterns — DONE
   - Agent Frameworks in .NET — NEW
 - **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — DONE
   - Semantic Caching — NEW
