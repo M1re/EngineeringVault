@@ -214,7 +214,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Agent Workflow Patterns — DONE
   - Agent Frameworks in .NET — NEW
 - **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — DONE
-  - Semantic Caching — NEW
+  - Semantic Caching — DONE
   - LLM Observability — NEW
 - **Hub: LLM Security** (PII, prompt injection, synthetic data) — DONE
   - Prompt Injection — NEW
