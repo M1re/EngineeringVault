@@ -208,7 +208,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - LLM Serving — NEW
 - **Hub: Prompt Engineering and Structured Output** (prompt versioning, JSON schema, validation + retry) — DONE
   - Prompt Techniques — DONE
-  - Constrained Decoding — NEW
+  - Constrained Decoding — DONE
 - **Hub: AI Agents and Tool Calling** (agent loop, human-in-the-loop writes, rule-based router) — DONE
   - Model Context Protocol — NEW
   - Agent Workflow Patterns — NEW
