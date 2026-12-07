@@ -213,7 +213,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Model Context Protocol — NEW
   - Agent Workflow Patterns — NEW
   - Agent Frameworks in .NET — NEW
-- **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — NEW
+- **Hub: LLM in Production** (caching, observability, cost, graceful degradation) — DONE
   - Semantic Caching — NEW
   - LLM Observability — NEW
 - **Hub: LLM Security** (PII, prompt injection, synthetic data) — DONE
