@@ -201,7 +201,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   reasoning mode, model choice, LLM gateway) — DONE
   - Tokenization (BPE, vocabularies, counting tokens in .NET) — DONE
   - Sampling Parameters (top_k, penalties, seed, logprobs, stop sequences) — NEW
-- **Hub: How LLMs Work** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — NEW
+- **Hub: How LLMs Work** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
 - **Hub: Model Adaptation and Self-Hosting** (prompting vs RAG vs fine-tuning, local / self-hosted models) — NEW
   - Fine-Tuning — NEW
   - LLM Quantization — NEW
