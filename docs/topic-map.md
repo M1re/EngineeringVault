@@ -221,7 +221,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - PII Redaction — NEW
 
 ### Retrieval — folder `Retrieval`
-- **Hub: Embeddings and Vector Search** (embeddings, pgvector / HNSW, chunking) — NEW
+- **Hub: Embeddings and Vector Search** (embeddings, pgvector / HNSW, chunking) — DONE
   - Embedding Models — NEW
   - pgvector Indexes — NEW
   - Chunking Strategies — NEW
