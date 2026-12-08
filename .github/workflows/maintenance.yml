@@ -1,0 +1,77 @@
+name: Weekly maintenance
+
+# Two weekly checks that catch breakage nobody pushed:
+#  - plugin updates: try the latest Quartz community plugins; open a PR only if the site still builds
+#    and passes the link check and the sub-path smoke test (a failing run means "don't update yet").
+#  - references: primary-source links in published notes that now 404; reported as one issue.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  plugin-updates:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx quartz plugin restore
+      - name: Update plugins to their latest versions
+        run: npx quartz plugin update
+      - name: Anything new?
+        id: diff
+        run: |
+          if git diff --quiet quartz.lock.json; then echo "changed=false" >> "$GITHUB_OUTPUT"
+          else echo "changed=true" >> "$GITHUB_OUTPUT"; git diff --stat quartz.lock.json; fi
+      - name: Build and test with the updated plugins
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          node scripts/regen-dashboards.mjs
+          npx quartz build
+          npm run check:links
+          npx playwright install --with-deps chromium
+          npm run smoke
+      - name: Open a PR with the update
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/plugin-updates
+          add-paths: quartz.lock.json
+          commit-message: Update Quartz plugins
+          title: Update Quartz plugins
+          body: |
+            Weekly plugin update. The site built with these versions and passed the link check and
+            the sub-path smoke test (graph, explorer, search, navigation) in this run.
+
+  references:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check References links
+        id: refs
+        continue-on-error: true
+        run: node scripts/check-references.mjs --report refs-report.md
+      - name: Open or update the issue
+        if: steps.refs.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Broken links in References"
+          num=$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" --body-file refs-report.md
+          else gh issue create --title "$title" --body-file refs-report.md; fi

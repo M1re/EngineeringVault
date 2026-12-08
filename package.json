@@ -24,7 +24,11 @@
     "setup": "node scripts/setup.mjs",
     "export": "node scripts/sync-quartz.mjs",
     "validate": "node scripts/validate-vault.mjs && node scripts/gen-explorer-order.mjs --check",
-    "order": "node scripts/gen-explorer-order.mjs"
+    "order": "node scripts/gen-explorer-order.mjs",
+    "check:links": "node scripts/check-site-links.mjs",
+    "smoke": "node scripts/smoke-test.mjs",
+    "check:site": "npx quartz build && node scripts/check-site-links.mjs && node scripts/smoke-test.mjs",
+    "check:refs": "node scripts/check-references.mjs"
   },
   "engines": {
     "npm": ">=10.9.2",
@@ -111,6 +115,7 @@
     "@types/ws": "^8.18.1",
     "@types/yargs": "^17.0.35",
     "esbuild": "^0.27.2",
+    "playwright": "^1.65.2",
     "prettier": "^3.8.1",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"

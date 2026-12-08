@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Quartz reads git history for dates
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -21,3 +23,15 @@ jobs:
       - run: npm ci
       - name: Check notes against the vault conventions
         run: npm run validate
+      - name: Install Quartz plugins (pinned in quartz.lock.json)
+        run: npx quartz plugin restore
+      - name: Regenerate folder dashboards
+        run: node scripts/regen-dashboards.mjs
+      - name: Build the site
+        run: npx quartz build
+      - name: Every internal link and asset resolves
+        run: npm run check:links
+      - name: Install Chromium for the smoke test
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test under the /EngineeringVault sub-path (graph, explorer, search, navigation)
+        run: npm run smoke

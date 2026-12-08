@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main # rebuild the site on every push to main
+  workflow_dispatch: # redeploy by hand when a push did not trigger a run
 
 permissions:
   contents: read
@@ -24,14 +25,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Check notes against the vault conventions
+        run: npm run validate
       - name: Install Quartz plugins (pinned in quartz.lock.json)
         run: npx quartz plugin restore
       - name: Regenerate folder dashboards
         run: node scripts/regen-dashboards.mjs
       - name: Build Quartz
         run: npx quartz build
+      # A broken build never replaces the live site: these gate the upload.
+      - name: Every internal link and asset resolves
+        run: npm run check:links
+      - name: Install Chromium for the smoke test
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test under the /EngineeringVault sub-path
+        run: npm run smoke
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -47,3 +58,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Pages' CDN caches for up to 10 minutes; retry before calling the live site broken.
+      - name: Smoke test the live site
+        run: |
+          for i in 1 2 3 4; do
+            npm run smoke -- --url https://m1re.github.io/EngineeringVault && exit 0
+            echo "attempt $i failed, waiting for the CDN"; sleep 90
+          done
+          exit 1
