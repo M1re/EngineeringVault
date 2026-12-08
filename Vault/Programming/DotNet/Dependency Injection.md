@@ -26,6 +26,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Shop")));   // Scoped
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<InventoryService>();
 builder.Services.AddSingleton<PriceCache>();
 builder.Services.AddHttpClient<PaymentGatewayClient>();                // typed client: Transient
 builder.Services.AddHostedService<OutboxPublisher>();                  // Singleton
@@ -33,7 +34,7 @@ builder.Services.AddHostedService<OutboxPublisher>();                  // Single
 var app = builder.Build();   // здесь из IServiceCollection строится IServiceProvider
 ```
 
-Чтобы создать `OrderService(AppDbContext db, PriceCache prices, PaymentGatewayClient payments)`, контейнер берёт конструктор и разрешает параметры по очереди. У каждого параметра свои зависимости, и контейнер разрешает их так же, рекурсивно, пока не соберёт весь граф. Запомнить готовый экземпляр или нет, решает lifetime.
+Чтобы создать `OrderService(AppDbContext db, InventoryService inventory, PaymentGatewayClient payments)`, контейнер берёт конструктор и разрешает параметры по очереди. У каждого параметра свои зависимости, и контейнер разрешает их так же, рекурсивно, пока не соберёт весь граф. Запомнить готовый экземпляр или нет, решает lifetime.
 
 Если один интерфейс зарегистрирован дважды, параметр конструктора получает **последнюю** регистрацию, а `IEnumerable<T>` — все, в порядке регистрации. `TryAdd*` из `Microsoft.Extensions.DependencyInjection.Extensions` добавляет регистрацию, только если для типа ещё ничего нет. Так библиотека ставит реализацию по умолчанию и не затирает регистрацию приложения. `TryAddEnumerable` добавляет реализацию в список `IEnumerable<T>`, только если такой же реализации там ещё нет. Так `AddHostedService` не регистрирует один `OutboxPublisher` дважды.
 
@@ -41,8 +42,8 @@ var app = builder.Build();   // здесь из IServiceCollection строит�
 services.AddSingleton<IOrderNotifier, EmailOrderNotifier>();
 services.AddSingleton<IOrderNotifier, SmsOrderNotifier>();
 services.TryAddSingleton<IOrderNotifier, PushOrderNotifier>();   // ничего не делает: тип уже зарегистрирован
-// OrderService(IOrderNotifier notifier)               → SmsOrderNotifier
-// OrderService(IEnumerable<IOrderNotifier> notifiers) → EmailOrderNotifier, SmsOrderNotifier
+// OrderNotificationHandler(IOrderNotifier notifier)               → SmsOrderNotifier
+// OrderNotificationHandler(IEnumerable<IOrderNotifier> notifiers) → EmailOrderNotifier, SmsOrderNotifier
 ```
 
 Две реализации, которые нужны одновременно, различают keyed services (.NET 8+): `AddKeyedScoped<IPaymentGateway, StripeGateway>("stripe")` и `[FromKeyedServices("stripe")]` на параметре конструктора.
@@ -60,7 +61,8 @@ services.TryAddSingleton<IOrderNotifier, PushOrderNotifier>();   // ничего
 | Singleton | один на приложение | при первом разрешении или готовым экземпляром при регистрации | при остановке приложения | `PriceCache`, hosted service |
 
 ```csharp
-public sealed class OrderService(AppDbContext db, InventoryService inventory) : IOrderService
+public sealed class OrderService(AppDbContext db, InventoryService inventory, PaymentGatewayClient payments)
+    : IOrderService   // payments используется при оплате; этот метод здесь не показан
 {
     public async Task PlaceAsync(Order order, CancellationToken ct)
     {

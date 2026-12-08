@@ -2,15 +2,15 @@
 publish: true
 title: Full-Text Search
 created: 2026-12-07
-modified: 2026-12-08T14:13:58.363Z
-published: 2026-12-08T14:13:58.363Z
+modified: 2026-12-08T15:29:43.226Z
+published: 2026-12-08T15:29:43.226Z
 tags:
   - full-text-search
   - postgresql
   - information-retrieval
 summary: "Full-text в PostgreSQL глубже основ: цепочка словарей, безопасный разбор ввода, цена ранжирования, GIN и pending list, опечатки через pg_trgm и ранжирование BM25."
 status: done
-order: 7
+order: 8
 prereqs:
   - "[[Hybrid Search]]"
 ---

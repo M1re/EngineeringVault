@@ -4,7 +4,7 @@ summary: "Классы и struct, наследование и полиморфи
 tags: [csharp, oop, generics, nullable-reference-types]
 status: done
 publish: true
-order: 11
+order: 8
 prereqs:
   - "[[CSharp Fundamentals]]"
   - "[[Value vs Reference Types]]"

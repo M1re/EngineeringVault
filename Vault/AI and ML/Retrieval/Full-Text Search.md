@@ -4,7 +4,7 @@ summary: "Full-text в PostgreSQL глубже основ: цепочка сло
 tags: [full-text-search, postgresql, information-retrieval]
 status: done
 publish: true
-order: 7
+order: 8
 prereqs:
   - "[[Hybrid Search]]"
 created: 2026-12-07

@@ -4,7 +4,7 @@ summary: "Как объявлять типы в C#: sealed и static class, вл
 tags: [csharp, oop, value-types, api-design]
 status: done
 publish: true
-order: 8
+order: 9
 prereqs:
   - "[[CSharp Type System]]"
   - "[[Value vs Reference Types]]"

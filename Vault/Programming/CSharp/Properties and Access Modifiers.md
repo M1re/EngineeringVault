@@ -4,7 +4,7 @@ summary: "Что компилятор генерирует для auto-property,
 tags: [csharp, properties, encapsulation, api-design]
 status: done
 publish: true
-order: 9
+order: 10
 prereqs:
   - "[[CSharp Fundamentals]]"
 created: 2026-12-06

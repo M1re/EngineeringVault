@@ -4,7 +4,7 @@ summary: "Hybrid search запускает keyword и vector search вместе
 tags: [hybrid-search, full-text-search, information-retrieval, postgresql]
 status: done
 publish: true
-order: 8
+order: 7
 prereqs:
   - "[[Vector Search]]"
 created: 2026-12-07
