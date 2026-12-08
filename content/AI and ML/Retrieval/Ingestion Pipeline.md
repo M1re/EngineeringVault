@@ -2,8 +2,8 @@
 publish: true
 title: Ingestion Pipeline
 created: 2026-12-07
-modified: 2026-12-08T14:13:58.362Z
-published: 2026-12-08T14:13:58.362Z
+modified: 2026-12-08T15:18:55.457Z
+published: 2026-12-08T15:18:55.457Z
 tags:
   - rag
   - embeddings
