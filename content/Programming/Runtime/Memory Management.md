@@ -2,8 +2,8 @@
 publish: true
 title: Memory Management
 created: 2026-12-02
-modified: 2026-12-07T16:10:12.104Z
-published: 2026-12-07T16:10:12.104Z
+modified: 2026-12-08T11:11:25.723Z
+published: 2026-12-08T11:11:25.723Z
 tags:
   - memory-management
   - garbage-collection

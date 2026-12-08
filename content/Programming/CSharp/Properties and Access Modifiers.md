@@ -2,8 +2,8 @@
 publish: true
 title: Properties and Access Modifiers
 created: 2026-12-06
-modified: 2026-12-07T16:14:47.402Z
-published: 2026-12-07T16:14:47.402Z
+modified: 2026-12-08T11:11:25.712Z
+published: 2026-12-08T11:11:25.712Z
 tags:
   - csharp
   - properties
@@ -173,7 +173,7 @@ public sealed class Order
 
 View ничего не стоит, но вызывающий держит живой список (Pitfall 5). Copy даёт неизменный snapshot, но платите аллокацией на каждое чтение. Guideline советует отдавать такую копию методом, а не property: вызывающий считает property дешёвой, как поле.
 
-EF Core находит backing field по соглашению об именах. Шаблонов пять, по приоритету: `<camelCase>`, `_<camelCase>`, `_<PropertyName>`, `m_<camelCase>`, `m_<PropertyName>`. `_lines` для `Lines` подходит под второй. Collection navigation не нужен setter: EF по умолчанию работает с коллекцией через backing field. Подробнее — в [[EF Core]].
+EF Core находит backing field по соглашению об именах. Шаблонов пять, по приоритету: `<camelCase>`, `_<camelCase>`, `_<PropertyName>`, `m_<camelCase>`, `m_<PropertyName>`. `_lines` для `Lines` подходит под второй. Collection navigation не нужен setter: EF по умолчанию работает с коллекцией через backing field. Подробнее — в [[Entity Framework Core|EF Core]].
 
 ## Pitfalls & Trade-offs
 
@@ -262,8 +262,8 @@ Assert.Equal("Completed", message.Status); // упадёт на private set
 - [[Value vs Reference Types]] — struct, возвращённый property, — это копия.
 - [[Inheritance and Polymorphism]] — virtual и abstract properties, `override`.
 - [[Interfaces vs Abstract Classes]] — модификаторы членов интерфейса.
-- [[Collections]] — `ImmutableArray<T>`, `FrozenSet<T>` как тип наружу.
-- [[EF Core]] — backing fields и режимы доступа к полям.
+- [[Collections Internals|Collections]] — `ImmutableArray<T>`, `FrozenSet<T>` как тип наружу.
+- [[Entity Framework Core|EF Core]] — backing fields и режимы доступа к полям.
 - [[Arrays and Iterators]] — enumerator и `MoveNext`.
 
 ## References

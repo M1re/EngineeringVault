@@ -3,8 +3,10 @@ import { PageTypes } from "./quartz/plugins"
 import { componentRegistry } from "./quartz/components/registry"
 import type { QuartzComponent, QuartzComponentConstructor } from "./quartz/components/types"
 import Banner from "./custom/components/banner"
+import BasePath from "./custom/components/base-path"
 import { sortSections } from "./custom/explorer-order"
 import { SummaryDescription } from "./custom/transformers/summary-description"
+import { BrokenLinks } from "./custom/transformers/broken-links"
 
 // Engineering Vault customizations. This file is Quartz's sanctioned override entrypoint;
 // our code lives here and under ./custom so `npx quartz upgrade` never touches it.
@@ -20,6 +22,9 @@ config.plugins.transformers.splice(
   SummaryDescription(),
 )
 
+// Links to notes that are not on the site render as dimmed text, not 404 links (after crawl-links).
+config.plugins.transformers.push(BrokenLinks())
+
 const layout = await loadQuartzLayout()
 
 // Explorer: open folders and curriculum order. sortFn is a function, which YAML cannot hold, so
@@ -34,8 +39,10 @@ const explorer = componentRegistry.instantiate(
 
 // Cover banner sits above the breadcrumbs/title on folder-notes (it renders nothing elsewhere).
 const banner = Banner()
+// Renders nothing; sets <body data-basepath> so plugin links work under /EngineeringVault.
+const basePath = BasePath(config.configuration.baseUrl ?? "")
 
-const withBanner = (items: QuartzComponent[] | undefined) => [banner, ...(items ?? [])]
+const withBanner = (items: QuartzComponent[] | undefined) => [basePath, banner, ...(items ?? [])]
 const withExplorer = (items: QuartzComponent[] | undefined) => [...(items ?? []), explorer]
 
 layout.defaults.beforeBody = withBanner(layout.defaults.beforeBody)
@@ -43,7 +50,7 @@ layout.defaults.left = withExplorer(layout.defaults.left)
 for (const [type, page] of Object.entries(layout.byPageType)) {
   if (type === "404") continue
   if (page.beforeBody === undefined || page.beforeBody.length > 0) {
-    page.beforeBody = withBanner(page.beforeBody ?? layout.defaults.beforeBody?.slice(1))
+    page.beforeBody = withBanner(page.beforeBody ?? layout.defaults.beforeBody?.slice(2))
   }
   if (page.left === undefined || page.left.length > 0) {
     page.left = withExplorer(page.left ?? layout.defaults.left?.slice(0, -1))

@@ -2,8 +2,8 @@
 publish: true
 title: const vs readonly
 created: 2026-07-19
-modified: 2026-12-07T16:08:27.903Z
-published: 2026-12-07T16:08:27.903Z
+modified: 2026-12-08T11:10:04.871Z
+published: 2026-12-08T11:10:04.871Z
 tags:
   - constants
   - immutability
@@ -128,7 +128,7 @@ decimal fee = order.IsPromo ? 0m : FeeByCurrency[order.Currency];
 
 ## Related
 
-- [[C# Type System]] — хаб: типы C# и их модификаторы.
+- [[CSharp Type System|C# Type System]] — хаб: типы C# и их модификаторы.
 - [[Value vs Reference Types]] — почему `readonly` на reference type фиксирует ссылку, а не объект.
 - [[Classes and Structs]] — `readonly struct`, `readonly`-члены, `ref readonly` и `in`.
 - [[Records]] — `init`-accessors и неизменяемые данные.

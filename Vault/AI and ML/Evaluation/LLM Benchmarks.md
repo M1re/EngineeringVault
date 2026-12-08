@@ -55,7 +55,6 @@ Arena отвечает на вопрос «какой ответ людям бо
 
 Для поиска по каталогу нужна embedding-модель. Как читать MTEB, чтобы shortlist был полезным?
 
-
 MTEB (Massive Text Embedding Benchmark) — 8 типов задач (retrieval, reranking, classification, clustering и другие) на десятках датасетов и языков. Ни один метод не лидирует во всех задачах. Расширенная версия MMTEB — 500+ задач. В retrieval главная метрика — nDCG@10 ([[Retrieval Metrics]]).
 
 Правила чтения:
@@ -146,7 +145,7 @@ public static async Task<CandidateReport> CompareAsync(
 
 ## In Production
 
-Типичная ошибка, не код проекта.
+Типичная ошибка.
 
 Команда переключает модель разбора запросов на новую: она выше в Arena и на графиках вендора. Ответы становятся длиннее. Модель оборачивает JSON в markdown-блок и дописывает пояснения. Растёт доля невалидного JSON, токены на запрос и p95 latency.
 

@@ -2,8 +2,8 @@
 publish: true
 title: Static Members and Type Initialization
 created: 2026-12-06
-modified: 2026-12-07T16:08:27.912Z
-published: 2026-12-07T16:08:27.912Z
+modified: 2026-12-08T11:10:04.824Z
+published: 2026-12-08T11:10:04.824Z
 tags:
   - clr
   - type-initialization
@@ -263,7 +263,7 @@ app.Run();
 - [[Multithreading]] — синхронизация общего состояния, `Lazy<T>` в `ConcurrentDictionary`.
 - [[Threads and the Thread Pool]] — как пул переиспользует потоки.
 - [[SynchronizationContext and ConfigureAwait]] — продолжения после `await`, `AsyncLocal<T>`.
-- [[const vs readonly]] — `static readonly` против `const`.
+- [[Const vs Readonly|const vs readonly]] — `static readonly` против `const`.
 - [[Memory Leaks]] — static-поля как GC roots.
 
 ## References

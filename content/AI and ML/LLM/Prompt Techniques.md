@@ -1,11 +1,17 @@
 ---
-title: "Prompt Techniques"
-summary: "Приёмы, которые меняют то, как модель рассуждает: chain-of-thought, self-consistency, prompt chaining, роль в system prompt и размещение длинных документов, плюс где каждый из них перестаёт работать и сколько стоит."
-tags: [llm, ai-engineering, prompt-engineering, chain-of-thought]
-status: done
 publish: true
-order: 6
+title: Prompt Techniques
 created: 2026-12-07
+modified: 2026-12-08T11:11:25.679Z
+published: 2026-12-08T11:11:25.679Z
+tags:
+  - llm
+  - ai-engineering
+  - prompt-engineering
+  - chain-of-thought
+summary: "Приёмы, которые меняют то, как модель рассуждает: chain-of-thought, self-consistency, prompt chaining, роль в system prompt и размещение длинных документов, плюс где каждый из них перестаёт работать и сколько стоит."
+status: done
+order: 6
 ---
 
 > [!summary]
@@ -145,7 +151,7 @@ public sealed record TourDocument(string TourCode, string Blurb);
 
 ## In Production
 
-Типичная ошибка, не код проекта. LLM-rerank туров возвращает JSON: оценку релевантности и поле `reasoning`, добавленное, «чтобы модель думала».
+Типичная ошибка. LLM-rerank туров возвращает JSON: оценку релевантности и поле `reasoning`, добавленное, «чтобы модель думала».
 
 Симптом первый: output-токены выросли, качество на eval не изменилось. Оценка генерируется раньше обоснования.
 

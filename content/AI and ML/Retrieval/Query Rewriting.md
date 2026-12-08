@@ -2,8 +2,8 @@
 publish: true
 title: Query Rewriting
 created: 2026-12-07
-modified: 2026-12-07T17:12:57.085Z
-published: 2026-12-07T17:12:57.085Z
+modified: 2026-12-08T11:11:25.687Z
+published: 2026-12-08T11:11:25.687Z
 tags:
   - query-understanding
   - information-retrieval
@@ -149,7 +149,7 @@ Step-back меняет **уровень абстракции**, multi-query — 
 
 ## In Production
 
-Типичная ошибка, не код проекта. Чат над каталогом туров: первый ход «coastal towns in Portugal, no cruises», второй — «а подешевле?».
+Типичная ошибка. Чат над каталогом туров: первый ход «coastal towns in Portugal, no cruises», второй — «а подешевле?».
 
 Версия 1 отправляла реплику в поиск как есть: дешёвые туры по всему каталогу, Португалия пропала. Версия 2 добавила переписчик без правил. Он вернул «cheap tours in Portugal coastal towns»: страна на месте, исключение потеряно, круизы вернулись.
 

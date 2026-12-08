@@ -2,8 +2,8 @@
 publish: true
 title: C# Fundamentals
 created: 2026-12-06
-modified: 2026-12-07T16:10:00.505Z
-published: 2026-12-07T16:10:00.505Z
+modified: 2026-12-08T11:10:04.796Z
+published: 2026-12-08T11:10:04.796Z
 tags:
   - csharp
   - strings
@@ -174,7 +174,7 @@ public Order? FindOrder(string id)
 
 `async` методы и итераторы не могут иметь параметры `ref`, `out` и `in` (CS1988, CS1623). Их выполнение приостанавливается и продолжается позже, и компилятор не может гарантировать, что переменная по ссылке ещё жива. См. [[Async and Await|Asynchronous Execution]].
 
-Значение по умолчанию у optional параметра компилятор вписывает в место вызова. Поменяли default в библиотеке — вызывающий код увидит его только после перекомпиляции, как с `const` (см. [[const vs readonly]]).
+Значение по умолчанию у optional параметра компилятор вписывает в место вызова. Поменяли default в библиотеке — вызывающий код увидит его только после перекомпиляции, как с `const` (см. [[Const vs Readonly|const vs readonly]]).
 
 ## Properties and Access Modifiers
 
@@ -331,7 +331,7 @@ price = decimal.Parse(columns[2], CultureInfo.InvariantCulture);
 - [[Value vs Reference Types]] — передача по значению, равенство struct, `IEquatable<T>` у struct, `in` и `readonly struct`.
 - [[Memory Management]] — boxing и unboxing как аллокация.
 - [[CLR Execution]] — как runtime выполняет этот код.
-- [[const vs readonly]] — inlining констант и default значений.
+- [[Const vs Readonly|const vs readonly]] — inlining констант и default значений.
 - [[Records]], [[Pattern Matching]], [[LINQ]], [[Async and Await|Asynchronous Execution]].
 
 ## References

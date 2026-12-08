@@ -123,7 +123,7 @@ decimal fee = order.IsPromo ? 0m : FeeByCurrency[order.Currency];
 
 ## Related
 
-- [[C# Type System]] — хаб: типы C# и их модификаторы.
+- [[CSharp Type System|C# Type System]] — хаб: типы C# и их модификаторы.
 - [[Value vs Reference Types]] — почему `readonly` на reference type фиксирует ссылку, а не объект.
 - [[Classes and Structs]] — `readonly struct`, `readonly`-члены, `ref readonly` и `in`.
 - [[Records]] — `init`-accessors и неизменяемые данные.

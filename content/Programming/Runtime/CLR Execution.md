@@ -2,8 +2,8 @@
 publish: true
 title: CLR Execution
 created: 2026-12-06
-modified: 2026-12-07T16:10:12.087Z
-published: 2026-12-07T16:10:12.087Z
+modified: 2026-12-08T11:10:04.813Z
+published: 2026-12-08T11:10:04.813Z
 tags:
   - clr
   - jit
@@ -323,7 +323,7 @@ public sealed class PaymentGateway(IOptions<PaymentOptions> options)
 - [[Assemblies|Assemblies and Loading]] — identity сборки, `.deps.json` и probing, конфликты версий, `AssemblyLoadContext`, плагины и выгрузка.
 - [[Reflection]] — `Type`, `MemberInfo`, атрибуты, цена reflection, кэшированные делегаты, `UnsafeAccessor`, source generators.
 - [[Static Members and Type Initialization]] — static-конструкторы, `beforefieldinit`, порядок инициализации, `TypeInitializationException`, `[ThreadStatic]`.
-- [[const vs readonly]] — `static readonly` против `const`.
+- [[Const vs Readonly|const vs readonly]] — `static readonly` против `const`.
 - [[Multithreading]] — синхронизация общего состояния.
 
 ## References

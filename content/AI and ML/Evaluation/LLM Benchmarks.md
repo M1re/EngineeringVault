@@ -2,8 +2,8 @@
 publish: true
 title: LLM Benchmarks
 created: 2026-12-07
-modified: 2026-12-07T17:14:45.494Z
-published: 2026-12-07T17:14:45.494Z
+modified: 2026-12-08T11:13:16.973Z
+published: 2026-12-08T11:13:16.973Z
 tags:
   - llm
   - evaluation
@@ -157,7 +157,7 @@ public static async Task<CandidateReport> CompareAsync(
 
 ## In Production
 
-Типичная ошибка, не код проекта.
+Типичная ошибка.
 
 Команда переключает модель разбора запросов на новую: она выше в Arena и на графиках вендора. Ответы становятся длиннее. Модель оборачивает JSON в markdown-блок и дописывает пояснения. Растёт доля невалидного JSON, токены на запрос и p95 latency.
 

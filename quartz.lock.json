@@ -112,7 +112,7 @@
     "explorer": {
       "source": "github:quartz-community/explorer",
       "resolved": "https://github.com/quartz-community/explorer.git",
-      "commit": "def459f31b02fdebdc22579cbeec2907829ff20f",
+      "commit": "69389c917af8f8c74372c70b600ef4652f20c8f2",
       "installedAt": "2026-03-12T19:33:30.998Z"
     },
     "favicon": {
@@ -142,7 +142,7 @@
     "graph": {
       "source": "github:quartz-community/graph",
       "resolved": "https://github.com/quartz-community/graph.git",
-      "commit": "701bda442cf08f521e88ec326b12a7559320eef4",
+      "commit": "c54226d895061d8dd2cd191df2d6492a2254f96c",
       "installedAt": "2026-03-12T19:33:34.250Z"
     },
     "hard-line-breaks": {
@@ -214,7 +214,7 @@
     "search": {
       "source": "github:quartz-community/search",
       "resolved": "https://github.com/quartz-community/search.git",
-      "commit": "e9c10e521b95a14a512739b62a4159ab5afd5edf",
+      "commit": "eb8be82f19a0633a1d3c89fb006b089f6b62b473",
       "installedAt": "2026-03-12T19:33:41.367Z"
     },
     "spacer": {

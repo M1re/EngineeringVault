@@ -75,7 +75,6 @@ decimal price = 19.90;       // ❌ CS0664: 19.90 — литерал double
 decimal fixedPrice = 19.90m; // ✅ суффикс m
 ```
 
-
 Арифметика на `byte` и `short` идёт в `int`. `byte + byte` имеет тип `int`. `byte total = a + b;` без cast — ошибка CS0266. А `a += b` компилируется: compound assignment сам вставляет cast к `byte`, и `200 + 100` молча даёт `44` (в checked — `OverflowException`).
 
 Целочисленное деление отбрасывает дробь к нулю: `7 / 2 == 3`, `-7 / 2 == -3`. Целочисленное деление на ноль всегда бросает `DivideByZeroException`.

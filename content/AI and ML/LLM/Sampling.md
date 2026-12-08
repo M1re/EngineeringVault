@@ -1,11 +1,16 @@
 ---
-title: "Sampling"
-summary: "top_k, frequency и presence penalties, stop sequences, seed и logprobs: что делает каждая ручка sampling, что поддерживает каждый провайдер и почему неподдерживаемый параметр часто пропадает молча."
-tags: [llm, ai-engineering, sampling]
-status: done
 publish: true
-order: 4
+title: Sampling
 created: 2026-12-07
+modified: 2026-12-08T11:11:33.049Z
+published: 2026-12-08T11:11:33.049Z
+tags:
+  - llm
+  - ai-engineering
+  - sampling
+summary: "top_k, frequency и presence penalties, stop sequences, seed и logprobs: что делает каждая ручка sampling, что поддерживает каждый провайдер и почему неподдерживаемый параметр часто пропадает молча."
+status: done
+order: 4
 ---
 
 > [!summary]
@@ -107,7 +112,7 @@ Stop sequence — строка, на которой провайдер прек�
 Пределы. Logprob — вероятность токена, а не правильности ответа. У метки из нескольких токенов смотрят первый токен, поэтому метки делают различимыми по первому токену. Порог подбирают на своём eval и заново при смене модели. У Anthropic и на новейших моделях OpenAI logprobs нет.
 
 ```csharp
-// Иллюстрация, не код проекта: классификатор «search / chat» на OpenAI-модели
+// Иллюстрация: классификатор «search / chat» на OpenAI-модели
 var options = new ChatOptions
 {
     MaxOutputTokens = 1, // нужен только первый токен метки
@@ -129,7 +134,7 @@ string intent = p >= 0.9 ? first.Token.Trim() : "clarify"; // порог илл�
 
 ## In Production
 
-Типичная ошибка, не код проекта. Разборщик запросов возвращает JSON фильтров. Разработчик добавил `StopSequences = ["}"]`, чтобы модель не дописывала пояснения после JSON, а код дописывает `}` обратно.
+Типичная ошибка. Разборщик запросов возвращает JSON фильтров. Разработчик добавил `StopSequences = ["}"]`, чтобы модель не дописывала пояснения после JSON, а код дописывает `}` обратно.
 
 Как это ломается:
 

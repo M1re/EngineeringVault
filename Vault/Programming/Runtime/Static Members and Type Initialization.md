@@ -257,7 +257,7 @@ app.Run();
 - [[Multithreading]] — синхронизация общего состояния, `Lazy<T>` в `ConcurrentDictionary`.
 - [[Threads and the Thread Pool]] — как пул переиспользует потоки.
 - [[SynchronizationContext and ConfigureAwait]] — продолжения после `await`, `AsyncLocal<T>`.
-- [[const vs readonly]] — `static readonly` против `const`.
+- [[Const vs Readonly|const vs readonly]] — `static readonly` против `const`.
 - [[Memory Leaks]] — static-поля как GC roots.
 
 ## References

@@ -2,8 +2,8 @@
 publish: true
 title: Parameters
 created: 2026-12-06
-modified: 2026-12-07T16:08:27.901Z
-published: 2026-12-07T16:08:27.901Z
+modified: 2026-12-08T11:11:25.710Z
+published: 2026-12-08T11:11:25.710Z
 tags:
   - csharp
   - parameters

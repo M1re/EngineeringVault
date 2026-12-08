@@ -88,7 +88,6 @@ var (found, promo) = await customers.TryGetPromoCodeAsync(customerId, ct); // з
 - литерал, property, аргумент с неявным преобразованием — компилятор создаёт временную переменную и передаёт ссылку на неё;
 - результат вызова метода — тоже не переменная, поэтому тоже временная копия.
 
-
 ```csharp
 decimal Total(in PriceQuote quote) => quote.Net + quote.Tax;
 
@@ -106,7 +105,6 @@ Total(LoadQuote()); // компилятор скопировал результ�
 1. аргумент передают с `in` или с `ref`; без модификатора — предупреждение, не ошибка;
 2. не переменная (константа, результат метода, property) — предупреждение;
 3. `readonly` переменную передают только с `in`, `ref` на ней — ошибка.
-
 
 ```csharp
 decimal Total(ref readonly PriceQuote quote) => quote.Net + quote.Tax;

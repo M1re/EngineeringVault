@@ -2,8 +2,8 @@
 publish: true
 title: Variables and Built-in Types
 created: 2026-12-06
-modified: 2026-12-07T16:08:27.896Z
-published: 2026-12-07T16:08:27.896Z
+modified: 2026-12-08T11:11:25.715Z
+published: 2026-12-08T11:11:25.715Z
 tags:
   - csharp
   - numeric-types

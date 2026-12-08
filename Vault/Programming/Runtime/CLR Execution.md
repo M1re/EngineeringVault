@@ -316,7 +316,7 @@ public sealed class PaymentGateway(IOptions<PaymentOptions> options)
 - [[Assemblies|Assemblies and Loading]] — identity сборки, `.deps.json` и probing, конфликты версий, `AssemblyLoadContext`, плагины и выгрузка.
 - [[Reflection]] — `Type`, `MemberInfo`, атрибуты, цена reflection, кэшированные делегаты, `UnsafeAccessor`, source generators.
 - [[Static Members and Type Initialization]] — static-конструкторы, `beforefieldinit`, порядок инициализации, `TypeInitializationException`, `[ThreadStatic]`.
-- [[const vs readonly]] — `static readonly` против `const`.
+- [[Const vs Readonly|const vs readonly]] — `static readonly` против `const`.
 - [[Multithreading]] — синхронизация общего состояния.
 
 ## References

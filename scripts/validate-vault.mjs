@@ -36,7 +36,12 @@ const DONE_SECTIONS = [
 ]
 
 // Labels that talk about the note instead of the topic (author feedback 2026-12-07).
-const META_LABEL = /senior[- ]детал|на собеседовании|senior (объясняет|должен|знает|выбирает|провер|предлагает)|предлагает senior|для senior|интервьюер/i
+const META_LABEL = /senior[- ]детал|на собеседовании|senior (объясняет|должен|знает|выбирает|провер|предлагает)|предлагает senior|для senior|интервьюер|не код проекта/i
+
+// Note names for wikilink checks. Obsidian resolves `[[name]]` case-insensitively, Quartz does not:
+// a link whose case differs from the file name works in Obsidian and 404s on the site.
+const NOTE_NAMES = new Map() // lower-case name or vault-relative path -> exact spelling
+const WIKILINK = /!?\[\[([^\]|]*?)(?:\|[^\]]*)?\]\]/g
 
 const problems = []
 const report = (level, file, line, msg) =>
@@ -107,6 +112,7 @@ function checkConcept(file, fm, body, bodyStart) {
     const dollars = line.replace(/`[^`]*`/g, "").match(/(?<!\\)\$/g)
     if (dollars && dollars.length >= 2)
       report("error", file, n, "two unescaped `$` on one line render as LaTeX on the site: write `\\$`")
+    checkWikilinks(file, n, line)
   }
 
   const related = body.find((b) => /^##\s+related\s*$/i.test(b.line))
@@ -153,6 +159,21 @@ function checkConcept(file, fm, body, bodyStart) {
   }
 }
 
+function checkWikilinks(file, n, line) {
+  for (const m of line.replace(/`[^`]*`/g, "").matchAll(WIKILINK)) {
+    const raw = m[1]
+    const hash = raw.indexOf("#")
+    const name = (hash === -1 ? raw : raw.slice(0, hash)).trim().replace(/\.md$/i, "")
+    // `[[C# Type System]]` parses as note "C" + heading " Type System": `#` cannot be in a link name.
+    if (hash > 0 && /^#\s/.test(raw.slice(hash)))
+      report("error", file, n, `"#" inside a link name: [[${raw}]] (link the file name, alias the title)`)
+    if (!name || /\.(png|jpe?g|gif|svg|webp|pdf|canvas|base)$/i.test(name)) continue
+    const exact = NOTE_NAMES.get(name.toLowerCase())
+    if (exact && exact !== name && !exact.endsWith("/" + name))
+      report("error", file, n, `[[${name}]] differs in case from "${exact}": breaks on the site`)
+  }
+}
+
 function checkFolderNote(file, fm) {
   const tags = Array.isArray(fm.tags) ? fm.tags.map(String) : []
   if (!tags.includes("FolderNote"))
@@ -163,8 +184,15 @@ function checkFolderNote(file, fm) {
   if (!fm.banner) report("warn", file, null, "folder-note has no `banner` cover")
 }
 
+const files = [...walk(VAULT)]
+for (const file of files) {
+  const rel = path.relative(VAULT, file).replace(/\\/g, "/").replace(/\.md$/, "")
+  NOTE_NAMES.set(rel.toLowerCase(), rel)
+  NOTE_NAMES.set(path.basename(rel).toLowerCase(), path.basename(rel))
+}
+
 let count = 0
-for (const file of walk(VAULT)) {
+for (const file of files) {
   count++
   const text = readFileSync(file, "utf8")
   if (!text.startsWith("---")) {
