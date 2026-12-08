@@ -3,7 +3,7 @@ title: "Multithreading"
 summary: "Несколько потоков одного процесса работают над общей памятью: это даёт concurrency и parallelism, но требует защиты общего состояния от race conditions и deadlock-ов."
 tags: [concurrency, multithreading, parallelism, thread-safety]
 status: done
-publish: false
+publish: true
 order: 1
 created: 2026-11-12
 ---

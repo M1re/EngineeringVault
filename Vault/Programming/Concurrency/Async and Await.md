@@ -3,7 +3,7 @@ title: "Asynchronous Execution"
 summary: "Асинхронный метод запускает медленную I/O-операцию и отпускает поток вместо ожидания: на await он встаёт на паузу и продолжается, когда результат готов."
 tags: [async, concurrency, task, io-bound]
 status: done
-publish: false
+publish: true
 order: 6
 created: 2026-07-11
 ---
