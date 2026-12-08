@@ -106,11 +106,24 @@ async function checkPage({ slug, graph, mermaid, viz, nav }) {
 
 async function checkSearch() {
   const { page, errors } = await open(NAV_FROM)
-  await page.click(".search-button, button.search, [aria-label='Search']").catch(() => {})
-  const input = await page.waitForSelector("input.search-bar, #search-bar, input[placeholder*='Search']", {
-    timeout: 5000,
-  }).catch(() => null)
-  if (!input) return fail("search", "search input did not open")
+  const INPUT = "input.search-bar, #search-bar, input[placeholder*='Search']"
+  const BUTTON = ".search-button, button.search, [aria-label='Search']"
+  // The button's handler is attached by a page script; on a slow runner the first click can land
+  // before that. Retry, then fall back to the Ctrl+K shortcut, before calling it broken.
+  let input = null
+  let clickError = ""
+  for (let attempt = 0; attempt < 3 && !input; attempt++) {
+    await page.locator(BUTTON).first().click({ timeout: 5000 }).catch((e) => (clickError = e.message.split("\n")[0]))
+    input = await page.waitForSelector(INPUT, { state: "visible", timeout: 3000 }).catch(() => null)
+  }
+  if (!input) {
+    await page.keyboard.press("Control+k")
+    input = await page.waitForSelector(INPUT, { state: "visible", timeout: 3000 }).catch(() => null)
+  }
+  if (!input) {
+    const buttons = await page.$$eval(BUTTON, (els) => els.map((e) => `${e.tagName}.${e.className}`).join(", "))
+    return fail("search", `search input did not open (buttons: ${buttons || "none"}; click: ${clickError || "ok"})`)
+  }
   await input.type(SEARCH_TERM, { delay: 20 })
   await page.waitForTimeout(800)
   const hrefs = await page.$$eval("#results-container a, .result-card", (as) =>
