@@ -5,6 +5,9 @@ tags: [csharp, oop, generics, nullable-reference-types]
 status: done
 publish: true
 order: 11
+prereqs:
+  - "[[CSharp Fundamentals]]"
+  - "[[Value vs Reference Types]]"
 created: 2026-12-06
 ---
 

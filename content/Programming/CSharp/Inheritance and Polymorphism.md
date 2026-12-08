@@ -2,8 +2,8 @@
 publish: true
 title: Inheritance and Polymorphism
 created: 2026-12-06
-modified: 2026-12-07T16:10:00.507Z
-published: 2026-12-07T16:10:00.507Z
+modified: 2026-12-08T14:13:58.367Z
+published: 2026-12-08T14:13:58.367Z
 tags:
   - csharp
   - oop
@@ -12,6 +12,8 @@ tags:
 summary: Как runtime находит override через vtable, почему base-вызов не уходит в рекурсию, правила override и covariant returns, зачем существует new, fragile base class, Liskov Substitution и composition вместо наследования.
 status: done
 order: 12
+prereqs:
+  - "[[CSharp Type System]]"
 ---
 
 > [!summary]

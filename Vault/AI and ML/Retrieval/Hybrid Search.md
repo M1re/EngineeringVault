@@ -5,6 +5,8 @@ tags: [hybrid-search, full-text-search, information-retrieval, postgresql]
 status: done
 publish: true
 order: 8
+prereqs:
+  - "[[Vector Search]]"
 created: 2026-12-07
 ---
 

@@ -5,6 +5,8 @@ tags: [clr, jit, native-aot, trimming]
 status: done
 publish: true
 order: 9
+prereqs:
+  - "[[CLR Execution]]"
 created: 2026-07-09
 ---
 

@@ -1,17 +1,14 @@
 ---
-publish: true
-title: RAG
-created: 2026-12-07
-modified: 2026-12-07T17:12:45.983Z
-published: 2026-12-07T17:12:45.983Z
-tags:
-  - rag
-  - grounding
-  - llm
-  - ai-engineering
-summary: RAG кладёт найденные факты в промпт, grounding требует, чтобы каждое утверждение ответа опиралось на эти факты, а проверки в коде решают, можно ли показать ответ пользователю.
+title: "RAG"
+summary: "RAG кладёт найденные факты в промпт, grounding требует, чтобы каждое утверждение ответа опиралось на эти факты, а проверки в коде решают, можно ли показать ответ пользователю."
+tags: [rag, grounding, llm, ai-engineering]
 status: done
+publish: true
 order: 1
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[Prompt Engineering]]"
+created: 2026-12-07
 ---
 
 > [!summary]
@@ -38,6 +35,12 @@ flowchart LR
 Retrieve разобран в [[Vector Search]] и [[Hybrid Search]]. Здесь — что происходит после.
 
 RAG не чинит две вещи: промах поиска и ответ, который игнорирует контекст.
+
+Весь путь от запроса до ответа — в интерактивной схеме. Переключите нарезку, hybrid, reranker и top-K и посмотрите, когда нужный факт не доходит до контекста.
+
+```viz
+scenario: rag
+```
 
 ## Hallucination and Grounding
 

@@ -2,8 +2,8 @@
 publish: true
 title: Records
 created: 2026-07-09
-modified: 2026-12-07T16:08:27.904Z
-published: 2026-12-07T16:08:27.904Z
+modified: 2026-12-08T14:13:58.368Z
+published: 2026-12-08T14:13:58.368Z
 tags:
   - csharp
   - immutability
@@ -12,6 +12,9 @@ tags:
 summary: "Как records устроены внутри: скрытые члены EqualityContract, PrintMembers, clone-метод и copy constructor, равенство при наследовании и с коллекциями, механика with, что можно переопределить и где records ломаются в JSON, EF Core и логах."
 status: done
 order: 14
+prereqs:
+  - "[[CSharp Type System]]"
+  - "[[Classes and Structs]]"
 ---
 
 > [!summary]

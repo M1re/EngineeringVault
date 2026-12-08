@@ -2,8 +2,8 @@
 publish: true
 title: Agent Frameworks
 created: 2026-12-07
-modified: 2026-12-08T11:11:25.667Z
-published: 2026-12-08T11:11:25.667Z
+modified: 2026-12-08T14:13:58.357Z
+published: 2026-12-08T14:13:58.357Z
 tags:
   - llm
   - ai-engineering
@@ -11,6 +11,9 @@ tags:
 summary: Что можно перехватить внутри FunctionInvokingChatClient, что добавляет Microsoft Agent Framework (агенты, сессии, workflows), где сейчас Semantic Kernel и как выбрать уровень абстракции для агента на .NET.
 status: done
 order: 9
+prereqs:
+  - "[[AI Agents]]"
+  - "[[Agent Patterns]]"
 ---
 
 > [!summary]

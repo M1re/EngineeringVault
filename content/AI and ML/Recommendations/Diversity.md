@@ -2,8 +2,8 @@
 publish: true
 title: Diversity
 created: 2026-12-07
-modified: 2026-12-07T16:17:23.069Z
-published: 2026-12-07T16:17:23.069Z
+modified: 2026-12-08T14:13:58.365Z
+published: 2026-12-08T14:13:58.365Z
 tags:
   - recommender-systems
   - diversity
@@ -11,6 +11,9 @@ tags:
 summary: "Финальная стадия рекомендаций как оптимизация списка: метрики ILD, novelty, serendipity и coverage, MMR в деталях, calibrated recommendations (Steck), DPP и порядок бизнес-правил."
 status: done
 order: 4
+prereqs:
+  - "[[Recommender Systems]]"
+  - "[[Recommendation Pipeline]]"
 ---
 
 > [!summary]

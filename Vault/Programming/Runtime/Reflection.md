@@ -5,6 +5,8 @@ tags: [reflection, clr, native-aot]
 status: done
 publish: true
 order: 12
+prereqs:
+  - "[[CLR Execution]]"
 created: 2026-07-09
 ---
 

@@ -2,8 +2,8 @@
 publish: true
 title: Vector Indexes
 created: 2026-12-07
-modified: 2026-12-07T17:12:56.739Z
-published: 2026-12-07T17:12:56.739Z
+modified: 2026-12-08T14:13:58.362Z
+published: 2026-12-08T14:13:58.362Z
 tags:
   - pgvector
   - vector-search
@@ -12,6 +12,8 @@ tags:
 summary: Как устроены HNSW и IVFFlat в pgvector, как строить индекс в проде без блокировки записи, как сжать индекс через halfvec и binary quantization и как измерить и настроить recall.
 status: done
 order: 6
+prereqs:
+  - "[[Vector Search]]"
 ---
 
 > [!summary]

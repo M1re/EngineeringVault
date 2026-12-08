@@ -2,8 +2,8 @@
 publish: true
 title: Reranking
 created: 2026-12-07
-modified: 2026-12-07T17:12:56.961Z
-published: 2026-12-07T17:12:56.961Z
+modified: 2026-12-08T14:13:58.363Z
+published: 2026-12-08T14:13:58.363Z
 tags:
   - reranking
   - information-retrieval
@@ -12,6 +12,8 @@ tags:
 summary: "Двухэтапный поиск: быстрый retrieval находит кандидатов, точная модель (cross-encoder или LLM) переставляет их. Как выбрать модель и число кандидатов, защититься от ответа LLM и оправдать лишние секунды."
 status: done
 order: 10
+prereqs:
+  - "[[Vector Search]]"
 ---
 
 > [!summary]

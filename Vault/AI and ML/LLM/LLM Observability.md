@@ -5,6 +5,8 @@ tags: [llm, observability, opentelemetry, tracing]
 status: done
 publish: true
 order: 17
+prereqs:
+  - "[[LLM Operations]]"
 created: 2026-12-07
 ---
 

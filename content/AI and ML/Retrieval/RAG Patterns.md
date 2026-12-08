@@ -2,8 +2,8 @@
 publish: true
 title: RAG Patterns
 created: 2026-12-07
-modified: 2026-12-07T17:13:57.176Z
-published: 2026-12-07T17:13:57.176Z
+modified: 2026-12-08T14:13:58.364Z
+published: 2026-12-08T14:13:58.364Z
 tags:
   - rag
   - ai-engineering
@@ -12,6 +12,10 @@ tags:
 summary: "Что делать, когда одного прохода RAG мало: multi-hop decomposition, agentic RAG с search tool, проверка выдачи в духе Self-RAG и CRAG, GraphRAG для вопросов обо всём корпусе — и сколько стоит каждый паттерн."
 status: done
 order: 13
+prereqs:
+  - "[[RAG]]"
+  - "[[AI Agents]]"
+  - "[[Query Rewriting]]"
 ---
 
 > [!summary]

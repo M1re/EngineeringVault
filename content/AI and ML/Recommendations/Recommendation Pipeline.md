@@ -2,8 +2,8 @@
 publish: true
 title: Recommendation Pipeline
 created: 2026-12-07
-modified: 2026-12-07T16:17:23.068Z
-published: 2026-12-07T16:17:23.068Z
+modified: 2026-12-08T14:13:58.364Z
+published: 2026-12-08T14:13:58.364Z
 tags:
   - recommender-systems
   - ml-serving
@@ -12,6 +12,9 @@ tags:
 summary: "Как устроен рекомендатель на миллионах товаров: воронка candidate generation → ranking → re-ranking, two-tower и ANN, цель ranking-модели, feature store и training-serving skew, бюджет задержки ленты."
 status: done
 order: 3
+prereqs:
+  - "[[Recommender Systems]]"
+  - "[[Vector Search]]"
 ---
 
 > [!summary]

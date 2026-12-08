@@ -24,6 +24,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Cache built Quartz plugins (key = quartz.lock.json)
+        uses: actions/cache/restore@v4
+        with:
+          path: .quartz/plugins
+          key: quartz-plugins-${{ runner.os }}-${{ hashFiles('quartz.lock.json') }}
       - run: npx quartz plugin restore
       - name: Update plugins to their latest versions
         run: npx quartz plugin update

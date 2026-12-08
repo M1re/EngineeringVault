@@ -5,6 +5,9 @@ tags: [llm, ai-engineering, ai-agents]
 status: done
 publish: true
 order: 9
+prereqs:
+  - "[[AI Agents]]"
+  - "[[Agent Patterns]]"
 created: 2026-12-07
 ---
 

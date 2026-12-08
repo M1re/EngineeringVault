@@ -2,8 +2,8 @@
 publish: true
 title: const vs readonly
 created: 2026-07-19
-modified: 2026-12-08T11:10:04.871Z
-published: 2026-12-08T11:10:04.871Z
+modified: 2026-12-08T14:13:58.367Z
+published: 2026-12-08T14:13:58.367Z
 tags:
   - constants
   - immutability
@@ -11,6 +11,8 @@ tags:
 summary: const — значение, которое компилятор записывает в код каждого места, где его читают; readonly — поле, которое читают при выполнении и не переприсваивают после конструктора.
 status: done
 order: 10
+prereqs:
+  - "[[CSharp Type System]]"
 ---
 
 > [!summary]

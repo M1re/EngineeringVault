@@ -2,8 +2,8 @@
 publish: true
 title: LLM Operations
 created: 2026-12-07
-modified: 2026-12-07T17:12:57.332Z
-published: 2026-12-07T17:12:57.332Z
+modified: 2026-12-08T14:13:58.359Z
+published: 2026-12-08T14:13:58.359Z
 tags:
   - llm
   - llm-cost
@@ -12,6 +12,9 @@ tags:
 summary: "Что работает вокруг вызова LLM в проде: трассы и метрики, разнесение затрат и бюджеты, кэш ответов и prompt caching, 429 и ретраи, timeouts и streaming, деградация при сбое провайдера."
 status: done
 order: 15
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[LLM Internals]]"
 ---
 
 > [!summary]
@@ -169,6 +172,22 @@ Graceful degradation: фича работает хуже, но работает.
 2. Ответ из кэша.
 3. Путь без LLM: классический поиск или [[Hybrid Search]].
 4. Шаблонный ответ.
+
+```mermaid
+flowchart TD
+    Q[Запрос] --> CB{Circuit breaker открыт после серии сбоев?}
+    CB -->|нет| P[Основная модель]
+    P -->|ответ| OK[Обычный ответ]
+    P -->|сбой после ретраев| F1[Другая модель или провайдер]
+    CB -->|да| F1
+    F1 -->|не вышло| F2[Ответ из кэша]
+    F2 -->|не вышло| F3[Путь без LLM: классический поиск]
+    F3 -->|не вышло| F4[Шаблонный ответ]
+    F1 -->|ответ| DG[Ответ с флагом Degraded и метрикой]
+    F2 -->|ответ| DG
+    F3 -->|ответ| DG
+    F4 --> DG
+```
 
 ```csharp
 public async Task<SearchResult> SearchAsync(string query, CancellationToken ct)

@@ -5,6 +5,8 @@ tags: [reranking, information-retrieval, llm, search]
 status: done
 publish: true
 order: 10
+prereqs:
+  - "[[Vector Search]]"
 created: 2026-12-07
 ---
 

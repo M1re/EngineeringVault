@@ -5,6 +5,9 @@ tags: [recommender-systems, diversity, re-ranking]
 status: done
 publish: true
 order: 4
+prereqs:
+  - "[[Recommender Systems]]"
+  - "[[Recommendation Pipeline]]"
 created: 2026-12-07
 ---
 

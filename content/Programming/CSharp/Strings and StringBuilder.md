@@ -2,8 +2,8 @@
 publish: true
 title: Strings and StringBuilder
 created: 2026-12-06
-modified: 2026-12-07T16:10:12.086Z
-published: 2026-12-07T16:10:12.086Z
+modified: 2026-12-08T14:13:58.366Z
+published: 2026-12-08T14:13:58.366Z
 tags:
   - csharp
   - strings
@@ -12,6 +12,8 @@ tags:
 summary: Как строка лежит в памяти, когда помогает interning, какой StringComparison выбрать, что компилятор делает из $"..." и как собрать строку за одну аллокацию через string.Create.
 status: done
 order: 4
+prereqs:
+  - "[[CSharp Fundamentals]]"
 ---
 
 > [!summary]

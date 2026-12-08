@@ -5,6 +5,8 @@ tags: [llm, ai-engineering, ai-agents]
 status: done
 publish: true
 order: 7
+prereqs:
+  - "[[LLM Fundamentals]]"
 created: 2026-12-07
 ---
 
@@ -79,6 +81,18 @@ public sealed class TourCatalog
 Агент — LLM, которая вызывает tools в цикле и выбирает следующий шаг по результатам. Тот же цикл описан в статье ReAct: подумать → вызвать tool → прочитать результат.
 
 В коде агент — это цикл вокруг `GetResponseAsync`. Шаг — один вызов модели плюс выполнение её tools.
+
+```mermaid
+flowchart TD
+    M[Вызов модели: GetResponseAsync] --> H[Ответ модели в историю]
+    H --> Q{Есть вызовы tools?}
+    Q -->|нет| R[Нормальный выход: ответ текстом]
+    Q -->|да| T[Выполнить tools, ошибка — текстом]
+    T --> A[Результаты в историю с тем же id]
+    A --> L{Лимит шагов исчерпан?}
+    L -->|нет| M
+    L -->|да| F[Запасной ответ из результатов tools, событие limit]
+```
 
 ```csharp
 // Тело цикла агента: chat, history, options, MaxSteps — поля класса агента

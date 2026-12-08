@@ -5,6 +5,9 @@ tags: [csharp, oop, api-design, interfaces]
 status: done
 publish: true
 order: 13
+prereqs:
+  - "[[CSharp Type System]]"
+  - "[[Inheritance and Polymorphism]]"
 created: 2026-12-06
 ---
 

@@ -2,8 +2,8 @@
 publish: true
 title: Sampling
 created: 2026-12-07
-modified: 2026-12-08T11:11:33.049Z
-published: 2026-12-08T11:11:33.049Z
+modified: 2026-12-08T14:13:58.356Z
+published: 2026-12-08T14:13:58.356Z
 tags:
   - llm
   - ai-engineering
@@ -11,6 +11,9 @@ tags:
 summary: "top_k, frequency и presence penalties, stop sequences, seed и logprobs: что делает каждая ручка sampling, что поддерживает каждый провайдер и почему неподдерживаемый параметр часто пропадает молча."
 status: done
 order: 4
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[Tokenization]]"
 ---
 
 > [!summary]

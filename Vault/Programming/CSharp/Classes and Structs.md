@@ -5,6 +5,9 @@ tags: [csharp, oop, value-types, api-design]
 status: done
 publish: true
 order: 8
+prereqs:
+  - "[[CSharp Type System]]"
+  - "[[Value vs Reference Types]]"
 created: 2026-07-09
 ---
 

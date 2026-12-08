@@ -5,6 +5,8 @@ tags: [full-text-search, postgresql, information-retrieval]
 status: done
 publish: true
 order: 7
+prereqs:
+  - "[[Hybrid Search]]"
 created: 2026-12-07
 ---
 

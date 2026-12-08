@@ -5,6 +5,8 @@ tags: [llm, ai-engineering, prompt-engineering, structured-output]
 status: done
 publish: true
 order: 5
+prereqs:
+  - "[[LLM Fundamentals]]"
 created: 2026-12-07
 ---
 

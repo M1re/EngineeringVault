@@ -2,8 +2,8 @@
 publish: true
 title: LLM Internals
 created: 2026-12-07
-modified: 2026-12-07T16:16:14.801Z
-published: 2026-12-07T16:16:14.801Z
+modified: 2026-12-08T14:13:58.356Z
+published: 2026-12-08T14:13:58.356Z
 tags:
   - llm
   - llm-inference
@@ -11,6 +11,9 @@ tags:
 summary: "Что происходит внутри LLM между промптом и ответом: next-token loop, attention, prefill и decode, KV cache и prompt caching, и как из этого следуют задержка, цена и поведение на длинном контексте."
 status: done
 order: 3
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[Tokenization]]"
 ---
 
 > [!summary]

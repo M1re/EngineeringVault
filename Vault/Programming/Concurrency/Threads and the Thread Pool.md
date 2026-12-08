@@ -9,6 +9,8 @@ tags:
 status: done
 publish: true
 order: 2
+prereqs:
+  - "[[Multithreading]]"
 created: 2026-07-09
 ---
 

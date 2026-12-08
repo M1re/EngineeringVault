@@ -89,7 +89,7 @@ public sealed class OrderService(AppDbContext db, InventoryService inventory) : 
 **Captive dependency** — долгоживущий сервис держит короткоживущий. Захваченный сервис живёт столько же, сколько владелец, и его lifetime перестаёт работать.
 
 ```csharp
-// ❌ BAD: singleton навсегда держит AppDbContext, созданный для первого запроса
+// ❌ BAD: singleton навсегда держит AppDbContext, созданный при первом разрешении из root scope
 public sealed class PriceCache(AppDbContext db)
 {
     public Task<decimal> GetPriceAsync(int productId, CancellationToken ct) =>
@@ -97,8 +97,27 @@ public sealed class PriceCache(AppDbContext db)
 }
 ```
 
+Scoped, singleton и захват на одной схеме; пунктир — captive dependency.
+
+```mermaid
+flowchart TD
+    subgraph ROOT ["Root provider: до остановки приложения"]
+        PC["PriceCache: singleton"]
+        DR["AppDbContext из root scope"]
+    end
+    subgraph SA ["Scope A: HTTP-запрос 1"]
+        OA[OrderService A] --> DA[AppDbContext A]
+        OA --> IA[InventoryService A] --> DA
+    end
+    subgraph SB ["Scope B: HTTP-запрос 2"]
+        OB[OrderService B] --> DBB[AppDbContext B]
+        OB --> IB[InventoryService B] --> DBB
+    end
+    PC -.->|captive: держит до остановки приложения| DR
+```
+
 Что происходит по шагам:
-1. Первый запрос разрешает `PriceCache`. Контейнер создаёт его один раз и для конструктора создаёт `AppDbContext`.
+1. Первый запрос разрешает `PriceCache`. Контейнер создаёт его один раз в root-провайдере, и `AppDbContext` для конструктора тоже берётся из root scope, а не из scope запроса.
 2. Singleton хранит этот контекст до остановки приложения: scoped-сервис ведёт себя как singleton.
 3. Два параллельных запроса вызывают `GetPriceAsync` на одном контексте, а `DbContext` не thread-safe.
 4. Если EF Core заметит гонку, он бросит `InvalidOperationException`: "A second operation was started on this context instance before a previous operation completed.". Если не заметит — undefined behaviour, падения и порча данных.

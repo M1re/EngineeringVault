@@ -5,6 +5,8 @@ tags: [llm, tokenization, llm-cost]
 status: done
 publish: true
 order: 2
+prereqs:
+  - "[[LLM Fundamentals]]"
 created: 2026-12-07
 ---
 

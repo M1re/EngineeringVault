@@ -2,8 +2,8 @@
 publish: true
 title: LLM Benchmarks
 created: 2026-12-07
-modified: 2026-12-08T11:13:16.973Z
-published: 2026-12-08T11:13:16.973Z
+modified: 2026-12-08T14:13:58.361Z
+published: 2026-12-08T14:13:58.361Z
 tags:
   - llm
   - evaluation
@@ -11,6 +11,9 @@ tags:
 summary: Что на самом деле меряют публичные бенчмарки, как Arena и MTEB ранжируют модели, что такое contamination и почему лидер лидерборда может проиграть на вашем продукте.
 status: done
 order: 4
+prereqs:
+  - "[[LLM Evaluation]]"
+  - "[[Retrieval Metrics]]"
 ---
 
 > [!summary]

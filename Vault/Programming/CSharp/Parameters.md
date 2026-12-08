@@ -5,6 +5,9 @@ tags: [csharp, parameters, api-design, performance]
 status: done
 publish: true
 order: 6
+prereqs:
+  - "[[CSharp Fundamentals]]"
+  - "[[Value vs Reference Types]]"
 created: 2026-12-06
 ---
 

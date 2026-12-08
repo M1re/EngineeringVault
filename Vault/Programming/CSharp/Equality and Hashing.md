@@ -5,6 +5,9 @@ tags: [equality, hashing, collections, csharp]
 status: done
 publish: true
 order: 15
+prereqs:
+  - "[[CSharp Fundamentals]]"
+  - "[[Value vs Reference Types]]"
 created: 2026-12-06
 ---
 

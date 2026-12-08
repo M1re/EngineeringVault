@@ -2,8 +2,8 @@
 publish: true
 title: Semantic Caching
 created: 2026-12-07
-modified: 2026-12-07T17:12:57.385Z
-published: 2026-12-07T17:12:57.385Z
+modified: 2026-12-08T14:13:58.360Z
+published: 2026-12-08T14:13:58.360Z
 tags:
   - llm
   - caching
@@ -12,6 +12,9 @@ tags:
 summary: "Semantic cache изнутри: как работает lookup по embedding, как выбрать и доказать порог похожести, как изолировать и инвалидировать записи, на чём строить в .NET и как безопасно включить."
 status: done
 order: 16
+prereqs:
+  - "[[LLM Operations]]"
+  - "[[Vector Search]]"
 ---
 
 > [!summary]

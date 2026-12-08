@@ -5,6 +5,9 @@ tags: [llm, evaluation, llm-as-a-judge]
 status: done
 publish: true
 order: 3
+prereqs:
+  - "[[LLM Evaluation]]"
+  - "[[Prompt Engineering]]"
 created: 2026-12-07
 ---
 

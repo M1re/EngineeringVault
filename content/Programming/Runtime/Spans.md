@@ -2,8 +2,8 @@
 publish: true
 title: Span and Memory
 created: 2026-07-09
-modified: 2026-12-07T16:14:47.402Z
-published: 2026-12-07T16:14:47.402Z
+modified: 2026-12-08T14:13:58.370Z
+published: 2026-12-08T14:13:58.370Z
 tags:
   - span
   - memory-management
@@ -11,6 +11,9 @@ tags:
 summary: "Срезы без копий, правила ref struct и scoped, stackalloc, Memory<T> для async-кода, ArrayPool и MemoryPool: как убрать аллокации с горячего пути и не получить чужие данные в ответе."
 status: done
 order: 7
+prereqs:
+  - "[[Memory Management]]"
+  - "[[Stack vs Heap]]"
 ---
 
 > [!summary]

@@ -5,6 +5,8 @@ tags: [csharp, properties, encapsulation, api-design]
 status: done
 publish: true
 order: 9
+prereqs:
+  - "[[CSharp Fundamentals]]"
 created: 2026-12-06
 ---
 

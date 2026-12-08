@@ -2,8 +2,8 @@
 publish: true
 title: Value vs Reference Types
 created: 2026-07-09
-modified: 2026-12-07T16:10:12.105Z
-published: 2026-12-07T16:10:12.105Z
+modified: 2026-12-08T14:13:58.369Z
+published: 2026-12-08T14:13:58.369Z
 tags:
   - value-types
   - reference-types
@@ -12,6 +12,8 @@ tags:
 summary: Как семантика копирования value и reference types влияет на аргументы методов, равенство, default, ловушки mutable struct, in и readonly struct и выбор между struct и class.
 status: done
 order: 2
+prereqs:
+  - "[[Memory Management]]"
 ---
 
 > [!summary]

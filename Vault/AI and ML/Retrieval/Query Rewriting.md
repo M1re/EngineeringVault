@@ -5,6 +5,9 @@ tags: [query-understanding, information-retrieval, query-expansion]
 status: done
 publish: true
 order: 12
+prereqs:
+  - "[[Query Understanding]]"
+  - "[[Rank Fusion]]"
 created: 2026-12-07
 ---
 

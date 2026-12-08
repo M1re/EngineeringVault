@@ -2,8 +2,8 @@
 publish: true
 title: LLM Security
 created: 2026-12-07
-modified: 2026-12-07T17:12:57.149Z
-published: 2026-12-07T17:12:57.149Z
+modified: 2026-12-08T14:13:58.359Z
+published: 2026-12-08T14:13:58.359Z
 tags:
   - llm
   - ai-security
@@ -12,6 +12,9 @@ tags:
 summary: "Prompt injection, ограничение прав агента, утечки через вывод модели, PII до провайдера, хранение данных у провайдеров и synthetic data: модель угроз LLM-фичи на .NET."
 status: done
 order: 12
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[AI Agents]]"
 ---
 
 > [!summary]

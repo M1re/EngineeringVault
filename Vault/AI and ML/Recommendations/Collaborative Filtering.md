@@ -5,6 +5,8 @@ tags: [recommender-systems, collaborative-filtering, matrix-factorization]
 status: done
 publish: true
 order: 2
+prereqs:
+  - "[[Recommender Systems]]"
 created: 2026-12-07
 ---
 

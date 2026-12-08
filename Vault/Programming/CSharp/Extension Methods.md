@@ -5,6 +5,8 @@ tags: [csharp, extension-methods, linq, api-design]
 status: done
 publish: true
 order: 20
+prereqs:
+  - "[[CSharp Fundamentals]]"
 created: 2026-12-06
 ---
 

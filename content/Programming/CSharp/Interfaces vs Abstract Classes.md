@@ -2,8 +2,8 @@
 publish: true
 title: Interfaces vs Abstract Classes
 created: 2026-12-06
-modified: 2026-12-07T16:10:00.512Z
-published: 2026-12-07T16:10:00.512Z
+modified: 2026-12-08T14:13:58.367Z
+published: 2026-12-08T14:13:58.367Z
 tags:
   - csharp
   - oop
@@ -12,6 +12,9 @@ tags:
 summary: Explicit implementation и interface mapping, как CoreCLR вызывает метод интерфейса через stubs, как DIM выбирает реализацию и почему diamond — ошибка компиляции, static abstract members и generic math, что ломает версия 2 у интерфейса и у abstract class.
 status: done
 order: 13
+prereqs:
+  - "[[CSharp Type System]]"
+  - "[[Inheritance and Polymorphism]]"
 ---
 
 > [!summary]

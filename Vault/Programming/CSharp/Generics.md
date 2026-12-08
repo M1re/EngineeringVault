@@ -5,6 +5,9 @@ tags: [csharp, generics, equality]
 status: done
 publish: true
 order: 18
+prereqs:
+  - "[[CSharp Type System]]"
+  - "[[Interfaces vs Abstract Classes]]"
 created: 2026-07-09
 ---
 

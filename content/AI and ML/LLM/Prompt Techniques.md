@@ -2,8 +2,8 @@
 publish: true
 title: Prompt Techniques
 created: 2026-12-07
-modified: 2026-12-08T11:11:25.679Z
-published: 2026-12-08T11:11:25.679Z
+modified: 2026-12-08T14:13:58.357Z
+published: 2026-12-08T14:13:58.357Z
 tags:
   - llm
   - ai-engineering
@@ -12,6 +12,8 @@ tags:
 summary: "Приёмы, которые меняют то, как модель рассуждает: chain-of-thought, self-consistency, prompt chaining, роль в system prompt и размещение длинных документов, плюс где каждый из них перестаёт работать и сколько стоит."
 status: done
 order: 6
+prereqs:
+  - "[[Prompt Engineering]]"
 ---
 
 > [!summary]

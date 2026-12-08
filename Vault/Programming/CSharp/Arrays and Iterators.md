@@ -5,6 +5,9 @@ tags: [csharp, iterators, collections, deferred-execution]
 status: done
 publish: true
 order: 5
+prereqs:
+  - "[[CSharp Fundamentals]]"
+  - "[[Value vs Reference Types]]"
 created: 2026-12-06
 ---
 

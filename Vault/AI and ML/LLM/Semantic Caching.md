@@ -5,6 +5,9 @@ tags: [llm, caching, llm-cost, vector-search]
 status: done
 publish: true
 order: 16
+prereqs:
+  - "[[LLM Operations]]"
+  - "[[Vector Search]]"
 created: 2026-12-07
 ---
 

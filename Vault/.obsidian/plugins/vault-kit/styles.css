@@ -1,0 +1,98 @@
+/* Widget styles for both hosts. Each local variable falls back from Quartz's theme variables to
+   Obsidian's, then to a neutral value, so the widget follows dark/light in either place. */
+.vk-viz {
+  --vk-bg: var(--light, var(--background-primary, #fff));
+  --vk-bg2: var(--highlight, var(--background-secondary, rgba(127, 127, 127, 0.08)));
+  --vk-border: var(--lightgray, var(--background-modifier-border, rgba(127, 127, 127, 0.3)));
+  --vk-text: var(--darkgray, var(--text-normal, #333));
+  --vk-muted: var(--gray, var(--text-muted, #888));
+  --vk-accent: var(--secondary, var(--interactive-accent, #7c3aed));
+  --vk-ok: #16a34a;
+  --vk-warn: #d97706;
+  --vk-bad: #dc2626;
+  border: 1px solid var(--vk-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 1.2em 0;
+  background: var(--vk-bg);
+  color: var(--vk-text);
+  font-size: 0.92em;
+  line-height: 1.45;
+  outline: none;
+}
+.vk-viz:focus-visible { box-shadow: 0 0 0 2px var(--vk-accent); }
+.vk-title { font-weight: 700; font-size: 1.08em; }
+.vk-intro { color: var(--vk-muted); margin-top: 2px; }
+.vk-disclaimer { color: var(--vk-muted); font-size: 0.85em; font-style: italic; margin-top: 4px; }
+.vk-params { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 8px; }
+.vk-param { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.vk-param select, .vk-param input[type="range"] { accent-color: var(--vk-accent); }
+.vk-param input[type="checkbox"] { accent-color: var(--vk-accent); margin: 0; }
+.vk-param-value { font-variant-numeric: tabular-nums; color: var(--vk-muted); min-width: 3ch; }
+.vk-nav { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; flex-wrap: wrap; }
+.vk-btn {
+  border: 1px solid var(--vk-border); background: var(--vk-bg2); color: var(--vk-text);
+  border-radius: 6px; padding: 3px 10px; cursor: pointer; font: inherit; line-height: 1.4;
+}
+.vk-btn:hover:not(:disabled) { border-color: var(--vk-accent); }
+.vk-btn:disabled { opacity: 0.4; cursor: default; }
+.vk-counter { color: var(--vk-muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.vk-step {
+  border-left: 3px solid var(--vk-accent); background: var(--vk-bg2);
+  padding: 8px 12px; border-radius: 0 6px 6px 0; margin-bottom: 10px; min-height: 3.6em;
+}
+.vk-step-title { font-weight: 600; }
+.vk-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* Code beside the panels only when the widget itself is wide (the note column usually is not). */
+.vk-viz { container-type: inline-size; }
+@container (min-width: 1000px) {
+  .vk-body:has(.vk-code) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+}
+.vk-code {
+  margin: 0; padding: 8px 0; border: 1px solid var(--vk-border); border-radius: 8px;
+  background: var(--vk-bg2); overflow-x: auto; font-size: 0.88em;
+  font-family: var(--codeFont, var(--font-monospace, ui-monospace, monospace));
+}
+.vk-line { display: flex; padding: 0 10px; white-space: pre; }
+.vk-line-active { background: color-mix(in srgb, var(--vk-accent) 22%, transparent); }
+.vk-ln { color: var(--vk-muted); width: 2.2ch; flex: none; text-align: right; margin-right: 1.2ch; user-select: none; }
+.vk-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; align-content: start; }
+.vk-panel { border: 1px solid var(--vk-border); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.vk-panel-label {
+  font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--vk-muted); margin-bottom: 4px;
+}
+.vk-cell {
+  font-family: var(--codeFont, var(--font-monospace, ui-monospace, monospace)); font-size: 0.85em;
+  padding: 2px 6px; border-radius: 4px; margin: 2px 0; overflow-wrap: anywhere;
+  transition: background-color 0.3s;
+}
+.vk-empty { color: var(--vk-muted); }
+.vk-muted { color: var(--vk-muted); }
+.vk-accent { color: var(--vk-accent); font-weight: 600; }
+.vk-ok { color: var(--vk-ok); }
+.vk-warn { color: var(--vk-warn); }
+.vk-bad { color: var(--vk-bad); }
+.vk-changed { background: color-mix(in srgb, var(--vk-accent) 16%, transparent); }
+.vk-error { color: var(--vk-bad); border: 1px dashed var(--vk-bad); padding: 8px; border-radius: 8px; }
+
+/* Obsidian only (vault-kit plugin): "Сначала прочитай" and previous / next bars around a note,
+   mirroring custom/components/styles/note-nav.scss on the site. */
+.vk-note-head {
+  padding: 6px 16px; font-size: 0.9em; border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+.vk-note-label { color: var(--text-muted); margin-right: 6px; }
+.vk-note-sep { color: var(--text-faint); }
+.vk-note-foot {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px 16px;
+  border-top: 1px solid var(--background-modifier-border); background: var(--background-secondary);
+}
+.vk-note-foot a {
+  display: flex; flex-direction: column; padding: 4px 10px; border-radius: 6px; text-decoration: none;
+  border: 1px solid var(--background-modifier-border);
+}
+.vk-note-foot a:hover { border-color: var(--interactive-accent); }
+.vk-note-next { text-align: right; }
+.vk-note-hint { font-size: 0.78em; color: var(--text-muted); }
+.vk-note-title { font-weight: 600; }

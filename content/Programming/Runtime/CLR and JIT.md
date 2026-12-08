@@ -2,8 +2,8 @@
 publish: true
 title: CLR and JIT
 created: 2026-07-09
-modified: 2026-12-07T16:10:00.513Z
-published: 2026-12-07T16:10:00.513Z
+modified: 2026-12-08T14:13:58.370Z
+published: 2026-12-08T14:13:58.370Z
 tags:
   - clr
   - jit
@@ -12,6 +12,8 @@ tags:
 summary: Что происходит до Main (host, runtimeconfig.json, roll-forward), как JIT встраивает и девиртуализирует вызовы, какие настройки tiering трогают в проде, почему ReadyToRun-код медленнее и как подготовить код к trimming и Native AOT.
 status: done
 order: 9
+prereqs:
+  - "[[CLR Execution]]"
 ---
 
 > [!summary]

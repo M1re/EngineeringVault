@@ -5,6 +5,8 @@ tags: [hybrid-search, information-retrieval, rank-fusion]
 status: done
 publish: true
 order: 9
+prereqs:
+  - "[[Hybrid Search]]"
 created: 2026-12-07
 ---
 

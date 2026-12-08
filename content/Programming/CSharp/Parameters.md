@@ -2,8 +2,8 @@
 publish: true
 title: Parameters
 created: 2026-12-06
-modified: 2026-12-08T11:11:25.710Z
-published: 2026-12-08T11:11:25.710Z
+modified: 2026-12-08T14:13:58.366Z
+published: 2026-12-08T14:13:58.366Z
 tags:
   - csharp
   - parameters
@@ -12,6 +12,9 @@ tags:
 summary: Что компилятор проверяет у ref и out, чем in отличается от ref readonly, что он пишет на месте вызова params и optional аргументов, и почему новый optional параметр ломает уже собранных потребителей библиотеки.
 status: done
 order: 6
+prereqs:
+  - "[[CSharp Fundamentals]]"
+  - "[[Value vs Reference Types]]"
 ---
 
 > [!summary]

@@ -5,6 +5,8 @@ tags: [constants, immutability, versioning]
 status: done
 publish: true
 order: 10
+prereqs:
+  - "[[CSharp Type System]]"
 created: 2026-07-19
 ---
 

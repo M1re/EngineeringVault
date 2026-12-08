@@ -5,6 +5,10 @@ tags: [rag, ai-engineering, ai-agents, information-retrieval]
 status: done
 publish: true
 order: 13
+prereqs:
+  - "[[RAG]]"
+  - "[[AI Agents]]"
+  - "[[Query Rewriting]]"
 created: 2026-12-07
 ---
 

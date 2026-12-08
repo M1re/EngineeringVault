@@ -2,8 +2,8 @@
 publish: true
 title: Fine-Tuning
 created: 2026-12-07
-modified: 2026-12-07T17:12:57.576Z
-published: 2026-12-07T17:12:57.576Z
+modified: 2026-12-08T14:13:58.360Z
+published: 2026-12-08T14:13:58.360Z
 tags:
   - llm
   - fine-tuning
@@ -12,6 +12,9 @@ tags:
 summary: Как собрать датасет для дообучения LLM, какие гиперпараметры крутить, чем SFT отличается от DPO и RFT и как доказать, что дообученная модель лучше базовой.
 status: done
 order: 20
+prereqs:
+  - "[[Model Adaptation]]"
+  - "[[LLM Evaluation]]"
 ---
 
 > [!summary]

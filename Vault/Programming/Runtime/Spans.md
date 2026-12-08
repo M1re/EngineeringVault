@@ -5,6 +5,9 @@ tags: [span, memory-management, performance]
 status: done
 publish: true
 order: 7
+prereqs:
+  - "[[Memory Management]]"
+  - "[[Stack vs Heap]]"
 created: 2026-07-09
 ---
 

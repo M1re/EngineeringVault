@@ -2,8 +2,8 @@
 publish: true
 title: Model Context Protocol
 created: 2026-12-07
-modified: 2026-12-08T11:11:25.675Z
-published: 2026-12-08T11:11:25.675Z
+modified: 2026-12-08T14:13:58.358Z
+published: 2026-12-08T14:13:58.358Z
 tags:
   - llm
   - ai-agents
@@ -11,6 +11,8 @@ tags:
 summary: "Как устроен MCP изнутри: stateless JSON-RPC запросы, кто управляет tools, resources и prompts, stdio против Streamable HTTP, свой MCP-сервер на C#, OAuth для удалённых серверов и угрозы, специфичные для MCP."
 status: done
 order: 10
+prereqs:
+  - "[[AI Agents]]"
 ---
 
 > [!summary]

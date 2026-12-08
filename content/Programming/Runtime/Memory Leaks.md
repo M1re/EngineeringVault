@@ -2,8 +2,8 @@
 publish: true
 title: Memory Leaks
 created: 2026-07-09
-modified: 2026-12-07T16:10:12.104Z
-published: 2026-12-07T16:10:12.104Z
+modified: 2026-12-08T14:13:58.370Z
+published: 2026-12-08T14:13:58.370Z
 tags:
   - memory-leaks
   - memory-management
@@ -12,6 +12,9 @@ tags:
 summary: Как отличить утечку памяти в .NET от нормального роста кучи, какие ссылки держат ненужные объекты, когда помогают weak references и как найти виновника через dotnet-counters, dotnet-gcdump, dotnet-dump и gcroot.
 status: done
 order: 6
+prereqs:
+  - "[[Garbage Collection]]"
+  - "[[IDisposable and Finalizers]]"
 ---
 
 > [!summary]

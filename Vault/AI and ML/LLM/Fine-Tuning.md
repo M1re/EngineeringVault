@@ -5,6 +5,9 @@ tags: [llm, fine-tuning, ai-engineering, evaluation]
 status: done
 publish: true
 order: 20
+prereqs:
+  - "[[Model Adaptation]]"
+  - "[[LLM Evaluation]]"
 created: 2026-12-07
 ---
 

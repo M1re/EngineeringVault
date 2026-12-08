@@ -2,8 +2,8 @@
 publish: true
 title: Properties and Access Modifiers
 created: 2026-12-06
-modified: 2026-12-08T11:11:25.712Z
-published: 2026-12-08T11:11:25.712Z
+modified: 2026-12-08T14:13:58.366Z
+published: 2026-12-08T14:13:58.366Z
 tags:
   - csharp
   - properties
@@ -12,6 +12,8 @@ tags:
 summary: Что компилятор генерирует для auto-property, что гарантируют init и required и чего не гарантируют, ключевое слово field из C# 14, правила уровней доступа и как отдать коллекцию наружу, не сломав инвариант.
 status: done
 order: 9
+prereqs:
+  - "[[CSharp Fundamentals]]"
 ---
 
 > [!summary]

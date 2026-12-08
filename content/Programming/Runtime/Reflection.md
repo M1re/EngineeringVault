@@ -2,8 +2,8 @@
 publish: true
 title: Reflection
 created: 2026-07-09
-modified: 2026-12-07T16:08:27.912Z
-published: 2026-12-07T16:08:27.912Z
+modified: 2026-12-08T14:13:58.371Z
+published: 2026-12-08T14:13:58.371Z
 tags:
   - reflection
   - clr
@@ -11,6 +11,8 @@ tags:
 summary: "Reflection в .NET после основ: BindingFlags, атрибуты, generic-типы и сканирование сборок, быстрый вызов через кэшированные делегаты, trimming, Native AOT, source generators и UnsafeAccessor."
 status: done
 order: 12
+prereqs:
+  - "[[CLR Execution]]"
 ---
 
 > [!summary]

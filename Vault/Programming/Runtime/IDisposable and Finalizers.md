@@ -5,6 +5,9 @@ tags: [idisposable, memory-management, garbage-collection]
 status: done
 publish: true
 order: 5
+prereqs:
+  - "[[Memory Management]]"
+  - "[[Garbage Collection]]"
 created: 2026-12-06
 ---
 

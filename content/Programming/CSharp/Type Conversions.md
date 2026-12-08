@@ -2,8 +2,8 @@
 publish: true
 title: Type Conversions
 created: 2026-12-06
-modified: 2026-12-07T16:08:27.898Z
-published: 2026-12-07T16:08:27.898Z
+modified: 2026-12-08T14:13:58.365Z
+published: 2026-12-08T14:13:58.365Z
 tags:
   - csharp
   - type-conversions
@@ -12,6 +12,9 @@ tags:
 summary: Что на самом деле делают числовые приведения, cast, as и is, unboxing значений из БД и JSON, Parse, TryParse и Convert и пользовательские операторы преобразования, и где каждый из них ломается.
 status: done
 order: 3
+prereqs:
+  - "[[CSharp Fundamentals]]"
+  - "[[Variables and Built-in Types]]"
 ---
 
 > [!summary]

@@ -5,6 +5,8 @@ tags: [llm, ai-agents, mcp]
 status: done
 publish: true
 order: 10
+prereqs:
+  - "[[AI Agents]]"
 created: 2026-12-07
 ---
 

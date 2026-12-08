@@ -5,6 +5,9 @@ tags: [query-understanding, ai-engineering, structured-output]
 status: done
 publish: true
 order: 11
+prereqs:
+  - "[[Vector Search]]"
+  - "[[Prompt Engineering]]"
 created: 2026-12-07
 ---
 

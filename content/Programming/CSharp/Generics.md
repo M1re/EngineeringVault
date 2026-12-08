@@ -2,8 +2,8 @@
 publish: true
 title: Generics
 created: 2026-07-09
-modified: 2026-12-07T16:10:00.506Z
-published: 2026-12-07T16:10:00.506Z
+modified: 2026-12-08T14:13:58.368Z
+published: 2026-12-08T14:13:58.368Z
 tags:
   - csharp
   - generics
@@ -11,6 +11,9 @@ tags:
 summary: "Что спрашивают о generics после основ: как компилятор выводит аргументы типа, что разрешает каждый constraint, как сравнивать значения T, как объявить свой variant интерфейс и как на статике per closed type строят кэш."
 status: done
 order: 18
+prereqs:
+  - "[[CSharp Type System]]"
+  - "[[Interfaces vs Abstract Classes]]"
 ---
 
 > [!summary]

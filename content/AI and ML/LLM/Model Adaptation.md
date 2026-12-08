@@ -2,8 +2,8 @@
 publish: true
 title: Model Adaptation
 created: 2026-12-07
-modified: 2026-12-07T17:12:57.517Z
-published: 2026-12-07T17:12:57.517Z
+modified: 2026-12-08T14:13:58.360Z
+published: 2026-12-08T14:13:58.360Z
 tags:
   - llm
   - ai-engineering
@@ -12,6 +12,9 @@ tags:
 summary: "Prompting, RAG или fine-tuning; LoRA, лицензии open-weight моделей, квантование, vLLM и локальные runtimes в .NET: когда менять саму модель и когда запускать её у себя."
 status: done
 order: 19
+prereqs:
+  - "[[Prompt Engineering]]"
+  - "[[RAG]]"
 ---
 
 > [!summary]
@@ -258,7 +261,7 @@ if (response.Usage?.InputTokenCount is long tokens && tokens >= ContextLength * 
 - vLLM — Optimization and tuning: https://docs.vllm.ai/en/latest/configuration/optimization/
 - vLLM — Automatic prefix caching: https://docs.vllm.ai/en/latest/features/automatic\_prefix\_caching/
 - vLLM — LoRA adapters: https://docs.vllm.ai/en/latest/features/lora/
-- Ollama — FAQ: https://github.com/ollama/ollama/blob/main/docs/faq.md
+- Ollama — FAQ: https://docs.ollama.com/faq
 - Ollama — Context length: https://docs.ollama.com/context-length
 - Ollama — server/prompt.go: https://github.com/ollama/ollama/blob/main/server/prompt.go
 - llama.cpp — llama-server README: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md

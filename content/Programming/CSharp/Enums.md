@@ -2,8 +2,8 @@
 publish: true
 title: Enums
 created: 2026-12-06
-modified: 2026-12-07T16:10:00.506Z
-published: 2026-12-07T16:10:00.506Z
+modified: 2026-12-08T14:13:58.366Z
+published: 2026-12-08T14:13:58.366Z
 tags:
   - csharp
   - enums
@@ -12,6 +12,8 @@ tags:
 summary: Что на самом деле хранится в enum, почему его номера — контракт, где TryParse, JSON и EF Core пропускают неопределённые значения, как устроены [Flags] и как хранить enum в JSON и базе данных.
 status: done
 order: 7
+prereqs:
+  - "[[CSharp Fundamentals]]"
 ---
 
 > [!summary]

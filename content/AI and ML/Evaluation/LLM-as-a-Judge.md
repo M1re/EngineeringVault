@@ -2,8 +2,8 @@
 publish: true
 title: LLM-as-a-Judge
 created: 2026-12-07
-modified: 2026-12-07T16:17:23.070Z
-published: 2026-12-07T16:17:23.070Z
+modified: 2026-12-08T14:13:58.361Z
+published: 2026-12-08T14:13:58.361Z
 tags:
   - llm
   - evaluation
@@ -11,6 +11,9 @@ tags:
 summary: "Как сделать LLM-судью измерительным прибором: rubric с якорями и цитатами, выбор формата и win rate, цена борьбы с bias, Cohen's kappa и сверка с людьми, стоимость и quality evaluators в .NET."
 status: done
 order: 3
+prereqs:
+  - "[[LLM Evaluation]]"
+  - "[[Prompt Engineering]]"
 ---
 
 > [!summary]

@@ -5,6 +5,8 @@ tags: [llm, ai-security, prompt-injection]
 status: done
 publish: true
 order: 13
+prereqs:
+  - "[[LLM Security]]"
 created: 2026-12-07
 ---
 

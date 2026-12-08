@@ -2,8 +2,8 @@
 publish: true
 title: LLM Evaluation
 created: 2026-12-07
-modified: 2026-12-07T16:17:23.069Z
-published: 2026-12-07T16:17:23.069Z
+modified: 2026-12-08T14:13:58.361Z
+published: 2026-12-08T14:13:58.361Z
 tags:
   - llm
   - evaluation
@@ -11,6 +11,8 @@ tags:
 summary: "Как мерить качество LLM-фичи числом: golden set, метрики поиска, проверки кодом, LLM-as-a-judge, запросы без ответа, шум в цифрах и регрессионный gate."
 status: done
 order: 1
+prereqs:
+  - "[[LLM Fundamentals]]"
 ---
 
 > [!summary]

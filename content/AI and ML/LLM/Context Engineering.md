@@ -1,17 +1,15 @@
 ---
-publish: true
-title: Context Engineering
-created: 2026-12-07
-modified: 2026-12-07T17:13:40.116Z
-published: 2026-12-07T17:13:40.116Z
-tags:
-  - llm
-  - ai-engineering
-  - ai-agents
-  - context-engineering
+title: "Context Engineering"
 summary: "Что класть в контекстное окно на каждом вызове модели: бюджеты частей, компактные результаты tools, сжатие истории, долговременная память агента и harness вокруг модели."
+tags: [llm, ai-engineering, ai-agents, context-engineering]
 status: done
+publish: true
 order: 11
+prereqs:
+  - "[[LLM Internals]]"
+  - "[[Prompt Engineering]]"
+  - "[[AI Agents]]"
+created: 2026-12-07
 ---
 
 > [!summary]
@@ -29,6 +27,27 @@ Context engineering — решение, какие токены попадут �
 Принцип Anthropic: наименьший набор токенов с наибольшим сигналом, который даёт нужный результат. Каждый лишний токен стоит денег и времени. Кроме того, с ростом входа модель отвечает всё менее надёжно — context rot (подробно в [[LLM Fundamentals]]).
 
 Отсюда правило: контекст собирает код, он не «накапливается» сам. У каждой части свой бюджет, и сборка живёт в одном месте.
+
+```mermaid
+flowchart LR
+    B["Код сборки: бюджет на каждую часть"]
+    subgraph stable ["Почти не меняются"]
+        SP[System prompt]
+        T[Определения tools]
+    end
+    subgraph growing ["Растут быстрее всего"]
+        H[История]
+        TR[Результаты tools]
+    end
+    SP --> B
+    T --> B
+    H --> B
+    TR --> B
+    M[Записи памяти] --> B
+    D[Найденные документы] --> B
+    Q[Вопрос пользователя] --> B
+    B --> W["Окно: статика первой, вопрос последним, резерв под ответ"]
+```
 
 ```csharp
 public interface IHistoryTrimmer
@@ -95,7 +114,7 @@ public async Task<object> FindToursAsync(string query, CancellationToken ct)
 
 | Стратегия | Что сохраняет | Что теряет | Цена |
 |---|---|---|---|
-| Sliding window (последние N) | недавние ходы дословно | всё старое целиком | почти ничего |
+| Sliding window (последние N) | недавние ходы дословно | всё старое целиком | без вызова LLM; сдвиг сбрасывает кэш истории |
 | Summarization (compaction) | суть старых ходов | детали вне пересказа | лишний вызов LLM, сброс кэша |
 | Memory / retrieval | отобранные факты между sessions | всё, что не записали | хранилище, поиск, риски записи |
 
@@ -185,6 +204,12 @@ public sealed class MemoryTools(UserMemoryStore store, ChatSession session, Time
 **Наблюдаемость контекста.** На каждом шаге логируйте токены по частям: system, tools, history, tool results, memory. Без этого не видно, какая часть растёт ([[LLM Observability]]).
 
 Любое изменение harness — новый reducer, другой формат результата tool, новая память — проверяется eval-ом, как правка промпта ([[LLM Evaluation]]).
+
+Как эти рычаги работают вместе, видно на 40 ходах одного разговора. Меняйте окно, формат результатов tools, стратегию сжатия, context editing и память и смотрите, что агент ещё видит.
+
+```viz
+scenario: harness
+```
 
 ## Pitfalls & Trade-offs
 

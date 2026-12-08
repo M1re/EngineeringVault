@@ -5,6 +5,9 @@ tags: [csharp, type-conversions, parsing, boxing]
 status: done
 publish: true
 order: 3
+prereqs:
+  - "[[CSharp Fundamentals]]"
+  - "[[Variables and Built-in Types]]"
 created: 2026-12-06
 ---
 

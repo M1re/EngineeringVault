@@ -2,8 +2,8 @@
 publish: true
 title: Retrieval Metrics
 created: 2026-12-07
-modified: 2026-12-07T16:17:23.070Z
-published: 2026-12-07T16:17:23.070Z
+modified: 2026-12-08T14:13:58.361Z
+published: 2026-12-08T14:13:58.361Z
 tags:
   - evaluation
   - search-quality
@@ -11,6 +11,8 @@ tags:
 summary: "Метрики поиска глубже таблицы: порог релевантности, Success@k против recall, AP и MAP, варианты gain и IDCG в nDCG, ничьи, trec_eval и проверка значимости на маленьком golden set."
 status: done
 order: 2
+prereqs:
+  - "[[LLM Evaluation]]"
 ---
 
 > [!summary]

@@ -5,6 +5,9 @@ tags: [llm, ai-engineering, fine-tuning, self-hosting]
 status: done
 publish: true
 order: 19
+prereqs:
+  - "[[Prompt Engineering]]"
+  - "[[RAG]]"
 created: 2026-12-07
 ---
 
@@ -252,7 +255,7 @@ if (response.Usage?.InputTokenCount is long tokens && tokens >= ContextLength * 
 - vLLM — Optimization and tuning: https://docs.vllm.ai/en/latest/configuration/optimization/
 - vLLM — Automatic prefix caching: https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/
 - vLLM — LoRA adapters: https://docs.vllm.ai/en/latest/features/lora/
-- Ollama — FAQ: https://github.com/ollama/ollama/blob/main/docs/faq.md
+- Ollama — FAQ: https://docs.ollama.com/faq
 - Ollama — Context length: https://docs.ollama.com/context-length
 - Ollama — server/prompt.go: https://github.com/ollama/ollama/blob/main/server/prompt.go
 - llama.cpp — llama-server README: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md

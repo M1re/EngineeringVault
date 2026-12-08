@@ -2,8 +2,8 @@
 publish: true
 title: Agent Patterns
 created: 2026-12-07
-modified: 2026-12-08T11:11:25.668Z
-published: 2026-12-08T11:11:25.668Z
+modified: 2026-12-08T14:13:58.357Z
+published: 2026-12-08T14:13:58.357Z
 tags:
   - llm
   - ai-engineering
@@ -11,6 +11,9 @@ tags:
 summary: Как в коде устроены prompt chaining, parallelization, evaluator-optimizer и orchestrator-workers, где каждый ломается, чем ReAct отличается от plan-and-execute и когда multi-agent окупает свои токены.
 status: done
 order: 8
+prereqs:
+  - "[[AI Agents]]"
+  - "[[Prompt Techniques]]"
 ---
 
 > [!summary]

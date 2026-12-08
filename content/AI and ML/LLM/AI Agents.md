@@ -2,8 +2,8 @@
 publish: true
 title: AI Agents
 created: 2026-12-07
-modified: 2026-12-07T16:18:41.320Z
-published: 2026-12-07T16:18:41.320Z
+modified: 2026-12-08T14:13:58.357Z
+published: 2026-12-08T14:13:58.357Z
 tags:
   - llm
   - ai-engineering
@@ -11,6 +11,8 @@ tags:
 summary: Как модель вызывает ваш код через tools, как устроен agent loop и что его останавливает, как безопасно разрешить агенту запись, когда хватит workflow, зачем router и что даёт MCP.
 status: done
 order: 7
+prereqs:
+  - "[[LLM Fundamentals]]"
 ---
 
 > [!summary]
@@ -84,6 +86,18 @@ public sealed class TourCatalog
 Агент — LLM, которая вызывает tools в цикле и выбирает следующий шаг по результатам. Тот же цикл описан в статье ReAct: подумать → вызвать tool → прочитать результат.
 
 В коде агент — это цикл вокруг `GetResponseAsync`. Шаг — один вызов модели плюс выполнение её tools.
+
+```mermaid
+flowchart TD
+    M[Вызов модели: GetResponseAsync] --> H[Ответ модели в историю]
+    H --> Q{Есть вызовы tools?}
+    Q -->|нет| R[Нормальный выход: ответ текстом]
+    Q -->|да| T[Выполнить tools, ошибка — текстом]
+    T --> A[Результаты в историю с тем же id]
+    A --> L{Лимит шагов исчерпан?}
+    L -->|нет| M
+    L -->|да| F[Запасной ответ из результатов tools, событие limit]
+```
 
 ```csharp
 // Тело цикла агента: chat, history, options, MaxSteps — поля класса агента

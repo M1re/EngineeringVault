@@ -5,6 +5,8 @@ tags: [csharp, oop, polymorphism, api-design]
 status: done
 publish: true
 order: 12
+prereqs:
+  - "[[CSharp Type System]]"
 created: 2026-12-06
 ---
 

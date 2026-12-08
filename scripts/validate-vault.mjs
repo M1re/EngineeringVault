@@ -55,6 +55,14 @@ function* walk(dir) {
   }
 }
 
+// Scenario ids a ```viz block may name (vault-kit/src/viz/scenarios/*.ts, `id: "..."` at the top).
+const SCENARIO_DIR = path.join(ROOT, "vault-kit/src/viz/scenarios")
+const VIZ_SCENARIOS = new Set(
+  readdirSync(SCENARIO_DIR)
+    .filter((f) => f.endsWith(".ts"))
+    .flatMap((f) => [...readFileSync(path.join(SCENARIO_DIR, f), "utf8").matchAll(/^  id: "([\w-]+)",$/gm)].map((m) => m[1])),
+)
+
 const isDate = (v) =>
   (v instanceof Date && !isNaN(v)) || (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v))
 
@@ -63,18 +71,30 @@ function scanBody(text, bodyStart, file) {
   const lines = text.split(/\r?\n/)
   const out = []
   let fence = null
+  let viz = null // line number of an open ```viz block that has not named its scenario yet
   for (let i = bodyStart; i < lines.length; i++) {
     const line = lines[i]
     const m = line.match(/^\s{0,3}(`{3,}|~{3,})(.*)$/)
+    if (fence && viz !== null) {
+      const s = line.match(/^\s*scenario\s*:\s*([\w-]+)/)
+      if (s) {
+        if (!VIZ_SCENARIOS.has(s[1]))
+          report("error", file, i + 1, `viz: unknown scenario "${s[1]}" (have: ${[...VIZ_SCENARIOS].join(", ")})`)
+        viz = -1
+      }
+    }
     if (m) {
       if (!fence) {
         fence = m[1]
         if (!m[2].trim())
           report("error", file, i + 1, "code fence without a language (use `text` if nothing fits)")
+        viz = m[2].trim() === "viz" ? i + 1 : null
         continue
       }
       if (m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) {
+        if (viz > 0) report("error", file, viz, "viz block without a `scenario:` line")
         fence = null
+        viz = null
         continue
       }
     }
@@ -84,7 +104,27 @@ function scanBody(text, bodyStart, file) {
   return out
 }
 
+// `prereqs` ("Сначала прочитай"): a list of up to 3 wikilinks to existing notes, spelled exactly.
+function checkPrereqs(file, fm) {
+  if (fm.prereqs === undefined) return
+  if (!Array.isArray(fm.prereqs)) return report("error", file, null, "`prereqs` must be a list of [[wikilinks]]")
+  if (fm.prereqs.length > 3) report("warn", file, null, `${fm.prereqs.length} prereqs: keep at most 3`)
+  for (const raw of fm.prereqs) {
+    const m = /^\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]$/.exec(String(raw).trim())
+    if (!m) {
+      report("error", file, null, `prereqs entry "${raw}" is not a [[wikilink]]`)
+      continue
+    }
+    const name = m[1].trim()
+    const exact = NOTE_NAMES.get(name.toLowerCase())
+    if (!exact) report("error", file, null, `prereqs: no note named "${name}"`)
+    else if (exact !== name && !exact.endsWith("/" + name))
+      report("error", file, null, `prereqs: "${name}" differs in case from "${exact}"`)
+  }
+}
+
 function checkConcept(file, fm, body, bodyStart) {
+  checkPrereqs(file, fm)
   if (typeof fm.title !== "string" || !fm.title.trim())
     report("error", file, null, "frontmatter `title` missing")
   if (!Array.isArray(fm.tags)) report("error", file, null, "frontmatter `tags` must be a list")

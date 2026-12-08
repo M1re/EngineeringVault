@@ -5,6 +5,8 @@ tags: [clr, assembly-loading, plugins]
 status: done
 publish: true
 order: 10
+prereqs:
+  - "[[CLR Execution]]"
 created: 2026-07-09
 ---
 

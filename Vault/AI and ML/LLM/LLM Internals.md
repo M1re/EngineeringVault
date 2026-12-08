@@ -5,6 +5,9 @@ tags: [llm, llm-inference, llm-latency]
 status: done
 publish: true
 order: 3
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[Tokenization]]"
 created: 2026-12-07
 ---
 

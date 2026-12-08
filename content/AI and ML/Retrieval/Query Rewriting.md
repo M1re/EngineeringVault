@@ -2,8 +2,8 @@
 publish: true
 title: Query Rewriting
 created: 2026-12-07
-modified: 2026-12-08T11:11:25.687Z
-published: 2026-12-08T11:11:25.687Z
+modified: 2026-12-08T14:13:58.364Z
+published: 2026-12-08T14:13:58.364Z
 tags:
   - query-understanding
   - information-retrieval
@@ -11,6 +11,9 @@ tags:
 summary: "Как превратить реплику пользователя в один или несколько хороших поисковых запросов: переписывание follow-up в чате, multi-query и RAG-Fusion, pseudo-relevance feedback, Query2doc, варианты HyDE и step-back — и как выбрать по eval."
 status: done
 order: 12
+prereqs:
+  - "[[Query Understanding]]"
+  - "[[Rank Fusion]]"
 ---
 
 > [!summary]

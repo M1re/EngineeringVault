@@ -4,8 +4,22 @@
     {
       "name": "quartz",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["quartz", "build", "--serve"],
+      "runtimeArgs": [
+        "quartz",
+        "build",
+        "--serve"
+      ],
       "port": 8080
+    },
+    {
+      "name": "site-subpath",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/site-server.mjs",
+        "8090"
+      ],
+      "port": 8090,
+      "url": "http://localhost:8090"
     }
   ]
 }

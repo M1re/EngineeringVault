@@ -5,6 +5,9 @@ tags: [csharp, immutability, equality, serialization]
 status: done
 publish: true
 order: 14
+prereqs:
+  - "[[CSharp Type System]]"
+  - "[[Classes and Structs]]"
 created: 2026-07-09
 ---
 

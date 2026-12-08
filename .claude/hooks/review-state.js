@@ -5,9 +5,9 @@
  *   receipts: { "<Vault/...md>": { hash, verdict, at } }  — a reviewed version of a note
  *   sessions: { "<session id>": { at, notes: ["Vault/...md"] } } — notes an agent edited
  *
- * A receipt is bound to the note's content hash, so any later edit voids it. The `status:` and
- * `publish:` frontmatter lines are left out of the hash: flipping a reviewed note to `done` or
- * publishing it must not void the review.
+ * A receipt is bound to the note's content hash, so any later edit voids it. The `status:`,
+ * `publish:` and `order:` lines and the `prereqs:` list are left out of the hash: flipping a
+ * reviewed note to `done`, publishing it or placing it in the curriculum must not void the review.
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -43,7 +43,8 @@ export function noteHash(root, repoPath) {
   const text = readFileSync(abs, "utf8").replace(/\r\n/g, "\n");
   const fm = /^---\n[\s\S]*?\n---\n/.exec(text);
   const stable = fm
-    ? fm[0].replace(/^(status|publish|order):.*\n/gm, "") + text.slice(fm[0].length)
+    ? fm[0].replace(/^(status|publish|order):.*\n/gm, "").replace(/^prereqs:.*\n(?:[ \t]+-.*\n)*/m, "") +
+      text.slice(fm[0].length)
     : text;
   return createHash("sha256").update(stable).digest("hex");
 }

@@ -5,6 +5,8 @@ tags: [embeddings, vector-search, ai-engineering]
 status: done
 publish: true
 order: 3
+prereqs:
+  - "[[Vector Search]]"
 created: 2026-12-07
 ---
 

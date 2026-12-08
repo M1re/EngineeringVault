@@ -5,6 +5,8 @@ tags: [memory-management, stack, jit]
 status: done
 publish: true
 order: 3
+prereqs:
+  - "[[Memory Management]]"
 created: 2026-07-09
 ---
 

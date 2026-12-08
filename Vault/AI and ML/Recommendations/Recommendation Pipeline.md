@@ -5,6 +5,9 @@ tags: [recommender-systems, ml-serving, feature-store, two-tower]
 status: done
 publish: true
 order: 3
+prereqs:
+  - "[[Recommender Systems]]"
+  - "[[Vector Search]]"
 created: 2026-12-07
 ---
 

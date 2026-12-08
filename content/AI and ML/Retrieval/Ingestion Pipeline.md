@@ -2,8 +2,8 @@
 publish: true
 title: Ingestion Pipeline
 created: 2026-12-07
-modified: 2026-12-07T17:13:40.217Z
-published: 2026-12-07T17:13:40.217Z
+modified: 2026-12-08T14:13:58.362Z
+published: 2026-12-08T14:13:58.362Z
 tags:
   - rag
   - embeddings
@@ -12,6 +12,10 @@ tags:
 summary: "Путь документа от источника до индекса: parse, clean, chunk, embed, upsert; идемпотентная запись, удаления и свежесть, переиндексация всего pipeline по версии без простоя."
 status: done
 order: 5
+prereqs:
+  - "[[Chunking]]"
+  - "[[Embedding Models]]"
+  - "[[Idempotency]]"
 ---
 
 > [!summary]

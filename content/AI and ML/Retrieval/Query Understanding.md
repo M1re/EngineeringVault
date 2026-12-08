@@ -2,8 +2,8 @@
 publish: true
 title: Query Understanding
 created: 2026-12-07
-modified: 2026-12-07T17:12:57.024Z
-published: 2026-12-07T17:12:57.024Z
+modified: 2026-12-08T14:13:58.363Z
+published: 2026-12-08T14:13:58.363Z
 tags:
   - query-understanding
   - ai-engineering
@@ -11,6 +11,9 @@ tags:
 summary: Как превратить свободный текст поискового запроса в фильтры, смысловую часть и intent с помощью LLM, не отдав модели SQL, не пережав фильтры и не уронив поиск, когда парсер падает.
 status: done
 order: 11
+prereqs:
+  - "[[Vector Search]]"
+  - "[[Prompt Engineering]]"
 ---
 
 > [!summary]

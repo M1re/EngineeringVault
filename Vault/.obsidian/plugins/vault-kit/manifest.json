@@ -1,0 +1,9 @@
+{
+  "id": "vault-kit",
+  "name": "Vault Kit",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Interactive step-by-step widgets (```viz blocks) for this vault; the same renderer runs on the site.",
+  "author": "Engineering Vault",
+  "isDesktopOnly": false
+}

@@ -2,8 +2,8 @@
 publish: true
 title: Tokenization
 created: 2026-12-07
-modified: 2026-12-07T16:16:18.503Z
-published: 2026-12-07T16:16:18.503Z
+modified: 2026-12-08T14:13:58.355Z
+published: 2026-12-08T14:13:58.355Z
 tags:
   - llm
   - tokenization
@@ -11,6 +11,8 @@ tags:
 summary: Как BPE строит словарь модели, почему один текст даёт разное число токенов в разных моделях и языках, откуда лишние input-токены и как считать и обрезать текст по токенам в .NET.
 status: done
 order: 2
+prereqs:
+  - "[[LLM Fundamentals]]"
 ---
 
 > [!summary]

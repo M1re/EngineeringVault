@@ -2,8 +2,8 @@
 publish: true
 title: IDisposable and Finalizers
 created: 2026-12-06
-modified: 2026-12-07T16:10:12.103Z
-published: 2026-12-07T16:10:12.103Z
+modified: 2026-12-08T14:13:58.369Z
+published: 2026-12-08T14:13:58.369Z
 tags:
   - idisposable
   - memory-management
@@ -11,6 +11,9 @@ tags:
 summary: Как правильно реализовать IDisposable и IAsyncDisposable, что runtime делает с объектом, у которого есть финализатор, зачем SafeHandle и когда нужен GC.AddMemoryPressure.
 status: done
 order: 5
+prereqs:
+  - "[[Memory Management]]"
+  - "[[Garbage Collection]]"
 ---
 
 > [!summary]

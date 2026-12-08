@@ -5,6 +5,9 @@ tags: [memory-leaks, memory-management, garbage-collection, diagnostics]
 status: done
 publish: true
 order: 6
+prereqs:
+  - "[[Garbage Collection]]"
+  - "[[IDisposable and Finalizers]]"
 created: 2026-07-09
 ---
 

@@ -30,6 +30,11 @@ jobs:
         run: npm ci
       - name: Check notes against the vault conventions
         run: npm run validate
+      - name: Cache built Quartz plugins (key = quartz.lock.json)
+        uses: actions/cache@v4
+        with:
+          path: .quartz/plugins
+          key: quartz-plugins-${{ runner.os }}-${{ hashFiles('quartz.lock.json') }}
       - name: Install Quartz plugins (pinned in quartz.lock.json)
         run: npx quartz plugin restore
       - name: Regenerate folder dashboards

@@ -4,9 +4,14 @@ import { componentRegistry } from "./quartz/components/registry"
 import type { QuartzComponent, QuartzComponentConstructor } from "./quartz/components/types"
 import Banner from "./custom/components/banner"
 import BasePath from "./custom/components/base-path"
+import { colorGraphBySection, sectionColors } from "./custom/graph-colors"
+import path from "node:path"
 import { sortSections } from "./custom/explorer-order"
 import { SummaryDescription } from "./custom/transformers/summary-description"
 import { BrokenLinks } from "./custom/transformers/broken-links"
+import { Viz } from "./custom/transformers/viz"
+import VizRuntime from "./custom/components/viz-runtime"
+import { NoteNav, Prereqs } from "./custom/components/note-nav"
 
 // Engineering Vault customizations. This file is Quartz's sanctioned override entrypoint;
 // our code lives here and under ./custom so `npx quartz upgrade` never touches it.
@@ -24,6 +29,8 @@ config.plugins.transformers.splice(
 
 // Links to notes that are not on the site render as dimmed text, not 404 links (after crawl-links).
 config.plugins.transformers.push(BrokenLinks())
+// ```viz blocks → widget mount points (vault-kit); VizRuntime below mounts them in the browser.
+config.plugins.transformers.push(Viz())
 
 const layout = await loadQuartzLayout()
 
@@ -42,20 +49,50 @@ const banner = Banner()
 // Renders nothing; sets <body data-basepath> so plugin links work under /EngineeringVault.
 const basePath = BasePath(config.configuration.baseUrl ?? "")
 
-const withBanner = (items: QuartzComponent[] | undefined) => [basePath, banner, ...(items ?? [])]
+// Renders nothing; ships the vault-kit widget runtime and CSS.
+const vizRuntime = VizRuntime()
+
+const withBanner = (items: QuartzComponent[] | undefined) => [basePath, vizRuntime, banner, ...(items ?? [])]
 const withExplorer = (items: QuartzComponent[] | undefined) => [...(items ?? []), explorer]
 
-layout.defaults.beforeBody = withBanner(layout.defaults.beforeBody)
+// "Сначала прочитай" (frontmatter `prereqs`) under the title and tags; previous / next note by
+// `order` at the end of the note. Both render nothing on folder-notes and tag pages.
+const prereqs = Prereqs()
+const noteNav = NoteNav()
+const withPrereqs = (items: QuartzComponent[]) => (items.includes(prereqs) ? items : [...items, prereqs])
+const withNoteNav = (items: QuartzComponent[] | undefined) =>
+  items?.includes(noteNav) ? items : [noteNav, ...(items ?? [])]
+
+layout.defaults.beforeBody = withPrereqs(withBanner(layout.defaults.beforeBody))
+layout.defaults.afterBody = withNoteNav(layout.defaults.afterBody)
 layout.defaults.left = withExplorer(layout.defaults.left)
 for (const [type, page] of Object.entries(layout.byPageType)) {
   if (type === "404") continue
   if (page.beforeBody === undefined || page.beforeBody.length > 0) {
-    page.beforeBody = withBanner(page.beforeBody ?? layout.defaults.beforeBody?.slice(2))
+    page.beforeBody = page.beforeBody
+      ? withPrereqs(withBanner(page.beforeBody))
+      : layout.defaults.beforeBody
   }
+  // Page types resolve afterBody to [] when the config sets none; notes need the nav regardless.
+  if (type === "content") page.afterBody = withNoteNav(page.afterBody)
   if (page.left === undefined || page.left.length > 0) {
     page.left = withExplorer(page.left ?? layout.defaults.left?.slice(0, -1))
   }
 }
+
+// Graph nodes coloured by section (folder-note `color`), as in the Obsidian graph.
+const colors = sectionColors(path.join(process.cwd(), "content"))
+const patched = new Set<QuartzComponent>()
+const allSlots = [layout.defaults, ...Object.values(layout.byPageType)].flatMap((l: any) =>
+  ["left", "right", "beforeBody", "afterBody"].flatMap((k) => (l?.[k] ?? []) as QuartzComponent[]),
+)
+for (const c of allSlots) {
+  if (patched.has(c) || typeof c.afterDOMLoaded !== "string") continue
+  if (!c.afterDOMLoaded.includes("global-graph")) continue
+  colorGraphBySection(c, colors)
+  patched.add(c)
+}
+if (patched.size === 0) throw new Error("quartz.ts: graph component not found in the layout")
 
 // Quartz 5.0.0 bakes the layout into the PageTypeDispatcher emitter while loading the config,
 // so swap that emitter for one built from the customized layout.

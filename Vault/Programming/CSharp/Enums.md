@@ -5,6 +5,8 @@ tags: [csharp, enums, serialization, ef-core]
 status: done
 publish: true
 order: 7
+prereqs:
+  - "[[CSharp Fundamentals]]"
 created: 2026-12-06
 ---
 

@@ -5,6 +5,9 @@ tags: [llm, ai-security, prompt-injection, pii]
 status: done
 publish: true
 order: 12
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[AI Agents]]"
 created: 2026-12-07
 ---
 

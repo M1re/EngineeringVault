@@ -5,6 +5,8 @@ tags: [llm, ai-engineering, prompt-engineering, chain-of-thought]
 status: done
 publish: true
 order: 6
+prereqs:
+  - "[[Prompt Engineering]]"
 created: 2026-12-07
 ---
 

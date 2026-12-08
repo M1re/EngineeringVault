@@ -5,6 +5,10 @@ tags: [rag, embeddings, vector-search, data-pipeline]
 status: done
 publish: true
 order: 5
+prereqs:
+  - "[[Chunking]]"
+  - "[[Embedding Models]]"
+  - "[[Idempotency]]"
 created: 2026-12-07
 ---
 

@@ -5,6 +5,8 @@ tags: [pgvector, vector-search, postgresql, ann-index]
 status: done
 publish: true
 order: 6
+prereqs:
+  - "[[Vector Search]]"
 created: 2026-12-07
 ---
 

@@ -2,8 +2,8 @@
 publish: true
 title: Assemblies and Loading
 created: 2026-07-09
-modified: 2026-12-07T16:10:12.086Z
-published: 2026-12-07T16:10:12.086Z
+modified: 2026-12-08T14:13:58.370Z
+published: 2026-12-08T14:13:58.370Z
 tags:
   - clr
   - assembly-loading
@@ -11,6 +11,8 @@ tags:
 summary: Какие версии есть у сборки и какую видит runtime, зачем .NET Framework нужны binding redirects, как .NET ищет сборки через .deps.json и TPA, как AssemblyLoadContext изолирует плагины и почему выгрузка не происходит сразу.
 status: done
 order: 10
+prereqs:
+  - "[[CLR Execution]]"
 ---
 
 > [!summary]

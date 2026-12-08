@@ -2,8 +2,8 @@
 publish: true
 title: Hybrid Search
 created: 2026-12-07
-modified: 2026-12-07T17:12:56.848Z
-published: 2026-12-07T17:12:56.848Z
+modified: 2026-12-08T14:13:58.363Z
+published: 2026-12-08T14:13:58.363Z
 tags:
   - hybrid-search
   - full-text-search
@@ -12,6 +12,8 @@ tags:
 summary: Hybrid search запускает keyword и vector search вместе и сливает их списки через RRF. Почему нельзя складывать scores, где применять фильтры, как убрать дубли и что показать при пустой выдаче.
 status: done
 order: 8
+prereqs:
+  - "[[Vector Search]]"
 ---
 
 > [!summary]

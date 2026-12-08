@@ -2,8 +2,8 @@
 publish: true
 title: Threads and the Thread Pool
 created: 2026-07-09
-modified: 2026-12-07T16:14:47.393Z
-published: 2026-12-07T16:14:47.393Z
+modified: 2026-12-08T14:13:58.365Z
+published: 2026-12-08T14:13:58.365Z
 tags:
   - threads
   - thread-pool
@@ -12,6 +12,8 @@ tags:
 summary: Thread — то, что OS ставит на ядро CPU; потоки дорогие, поэтому .NET выполняет работу на пуле долгоживущих потоков.
 status: done
 order: 2
+prereqs:
+  - "[[Multithreading]]"
 ---
 
 > [!summary]

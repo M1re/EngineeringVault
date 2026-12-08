@@ -2,8 +2,8 @@
 publish: true
 title: Stack vs Heap
 created: 2026-07-09
-modified: 2026-12-07T16:14:47.401Z
-published: 2026-12-07T16:14:47.401Z
+modified: 2026-12-08T14:13:58.369Z
+published: 2026-12-08T14:13:58.369Z
 tags:
   - memory-management
   - stack
@@ -11,6 +11,8 @@ tags:
 summary: "Кадры стека, цена аллокации в куче, размер стека потока, StackOverflowException и escape analysis в JIT: что важно о стеке в .NET сверх базовой разницы."
 status: done
 order: 3
+prereqs:
+  - "[[Memory Management]]"
 ---
 
 > [!summary]

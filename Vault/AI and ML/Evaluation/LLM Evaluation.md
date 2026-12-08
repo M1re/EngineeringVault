@@ -5,6 +5,8 @@ tags: [llm, evaluation, search-quality]
 status: done
 publish: true
 order: 1
+prereqs:
+  - "[[LLM Fundamentals]]"
 created: 2026-12-07
 ---
 

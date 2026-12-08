@@ -2,8 +2,8 @@
 publish: true
 title: Nullable Reference Types
 created: 2026-07-09
-modified: 2026-12-07T16:08:27.905Z
-published: 2026-12-07T16:08:27.905Z
+modified: 2026-12-08T14:13:58.368Z
+published: 2026-12-08T14:13:58.368Z
 tags:
   - csharp
   - nullable-reference-types
@@ -11,6 +11,8 @@ tags:
 summary: "Что спрашивают о nullable reference types после основ: из чего состоит nullable context, как компилятор считает null-state, какие атрибуты описывают контракт метода, что значит T? в generic коде и как перевести проект на NRT, не испортив данные в EF Core."
 status: done
 order: 17
+prereqs:
+  - "[[CSharp Type System]]"
 ---
 
 > [!summary]

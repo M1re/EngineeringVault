@@ -5,6 +5,9 @@ tags: [chunking, rag, embeddings, ai-engineering]
 status: done
 publish: true
 order: 4
+prereqs:
+  - "[[Vector Search]]"
+  - "[[RAG]]"
 created: 2026-12-07
 ---
 

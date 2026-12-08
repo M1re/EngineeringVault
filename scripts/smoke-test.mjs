@@ -27,6 +27,8 @@ const PAGES = [
   { slug: "", graph: false },
   { slug: "AI-and-ML/", graph: false },
   { slug: "AI-and-ML/Retrieval/Vector-Search", graph: true },
+  { slug: "AI-and-ML/Retrieval/Ingestion-Pipeline", graph: true, mermaid: true, nav: true },
+  { slug: "AI-and-ML/Retrieval/RAG", graph: true, viz: true, nav: true },
 ]
 const NAV_FROM = "AI-and-ML/Retrieval/Vector-Search"
 const SEARCH_TERM = "pgvector"
@@ -51,7 +53,7 @@ async function open(slug) {
   return { page, errors, bad }
 }
 
-async function checkPage({ slug, graph }) {
+async function checkPage({ slug, graph, mermaid, viz, nav }) {
   const { page, errors, bad } = await open(slug)
 
   const bp = await page.evaluate(() => document.body.dataset.basepath)
@@ -69,6 +71,33 @@ async function checkPage({ slug, graph }) {
     const canvas = await page.waitForSelector(".graph canvas", { timeout: 10000 }).catch(() => null)
     if (!canvas) fail(slug, "graph did not render a canvas")
   }
+
+  // Mermaid: the client script replaces each code block with an <svg> diagram.
+  if (mermaid) {
+    const svg = await page.waitForSelector(".mermaid svg, pre.mermaid svg, code.mermaid svg", { timeout: 15000 }).catch(() => null)
+    if (!svg) fail(slug, "mermaid diagram did not render an <svg>")
+  }
+
+  // vault-kit widget: mounted from a ```viz block, and stepping forward changes the step.
+  if (viz) {
+    const ok = await page.waitForSelector(".vk-viz .vk-panel", { timeout: 10000 }).catch(() => null)
+    if (!ok) fail(slug, "viz widget did not mount")
+    else {
+      const before = await page.$eval(".vk-viz .vk-counter", (e) => e.textContent)
+      await page.click(".vk-viz .vk-nav button:nth-child(2)")
+      const after = await page.$eval(".vk-viz .vk-counter", (e) => e.textContent)
+      if (before === after) fail(slug, `viz "next" did not advance (${before})`)
+    }
+  }
+
+  // Previous / next note and "Сначала прочитай": links must stay under the base path.
+  if (nav) {
+    const navLinks = await page.$$eval(".note-nav a", (as) => as.map((a) => a.href))
+    if (!navLinks.length) fail(slug, "no previous/next note links")
+  }
+  const curriculum = await page.$$eval(".note-nav a, .note-prereqs a", (as) => as.map((a) => a.href))
+  const offBase = curriculum.filter((h) => !h.startsWith(root + "/"))
+  if (offBase.length) fail(slug, `prev/next or prereq link leaves the site: ${offBase[0]}`)
 
   if (bad.length) fail(slug, `failed requests: ${bad.slice(0, 3).join("; ")}`)
   if (errors.length) fail(slug, `console errors: ${errors.slice(0, 2).join(" | ").slice(0, 300)}`)

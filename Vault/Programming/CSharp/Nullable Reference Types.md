@@ -5,6 +5,8 @@ tags: [csharp, nullable-reference-types, ef-core]
 status: done
 publish: true
 order: 17
+prereqs:
+  - "[[CSharp Type System]]"
 created: 2026-07-09
 ---
 

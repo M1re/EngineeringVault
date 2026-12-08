@@ -5,6 +5,9 @@ tags: [llm, ai-engineering, sampling]
 status: done
 publish: true
 order: 4
+prereqs:
+  - "[[LLM Fundamentals]]"
+  - "[[Tokenization]]"
 created: 2026-12-07
 ---
 

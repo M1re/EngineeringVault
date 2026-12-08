@@ -5,6 +5,8 @@ tags: [csharp, numeric-types, nullable, overflow]
 status: done
 publish: true
 order: 2
+prereqs:
+  - "[[CSharp Fundamentals]]"
 created: 2026-12-06
 ---
 

@@ -2,8 +2,8 @@
 publish: true
 title: Collaborative Filtering
 created: 2026-12-07
-modified: 2026-12-08T11:11:25.682Z
-published: 2026-12-08T11:11:25.682Z
+modified: 2026-12-08T14:13:58.364Z
+published: 2026-12-08T14:13:58.364Z
 tags:
   - recommender-systems
   - collaborative-filtering
@@ -11,6 +11,8 @@ tags:
 summary: User-item matrix, item-based соседи, matrix factorization (SGD, ALS, WALS), confidence для implicit feedback по Hu et al., ML.NET MatrixFactorization и cold start для факторной модели.
 status: done
 order: 2
+prereqs:
+  - "[[Recommender Systems]]"
 ---
 
 > [!summary]

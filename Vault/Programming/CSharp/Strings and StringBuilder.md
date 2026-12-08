@@ -5,6 +5,8 @@ tags: [csharp, strings, globalization, performance]
 status: done
 publish: true
 order: 4
+prereqs:
+  - "[[CSharp Fundamentals]]"
 created: 2026-12-06
 ---
 
