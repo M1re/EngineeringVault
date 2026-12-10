@@ -7,7 +7,9 @@ Middleware, Static, Const vs Readonly). Only the patterns are kept here, not the
 
 - A .NET backend engineer (C#) moving to **senior / tech lead**.
 - Reads to **understand and remember**, and to **pass interviews**: after the note the reader can
-  explain the topic out loud and answer follow-up questions.
+  explain the topic out loud in 5–7 minutes with an example and answer follow-up questions.
+- Comes back to the notes **at work** as a reference, so the key facts, rules and trade-offs must be
+  easy to find again without rereading the whole note.
 - Native language: **Russian**. Technical terms are read and spoken in **English** (`Thread Pool`,
   `state machine`, `deadlock`), never translated ("пул потоков" only as a one-time gloss).
 - Knows everyday C# and ASP.NET Core. Gaps are in internals, edge cases, and "why it works this way".

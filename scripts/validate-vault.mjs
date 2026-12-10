@@ -8,7 +8,8 @@
 //   - body: no top-level `# Title` (Quartz renders the title), every code fence names a language,
 //     self-test questions are `> [!qard]-` cards (Qard spaced repetition), not `[!question]`
 //   - `done` notes: required sections present, in order; References hold no images
-//   - length: at most MAX_TEACHING_LINES lines before `## Related` (error on `done`, warning on `in-progress`)
+//   - length: at most MAX_TEACHING_LINES lines before `## Related` (error on `done`, warning on `in-progress`);
+//     fenced blocks (code, ```mermaid, ```viz) and the paragraph that introduces each are not counted
 //   - no `banner` (covers belong to folder-notes)
 // Folder-notes (index.md): tags include FolderNote, title, publish: true, banner. Vault/index.md (home) is exempt.
 //
@@ -123,7 +124,36 @@ function checkPrereqs(file, fm) {
   }
 }
 
-function checkConcept(file, fm, body, bodyStart) {
+// Lines that do not count toward the length budget: every fenced block (code, ```mermaid, ```viz),
+// plus the one paragraph right before each that introduces it. `endLine` is 1-based, exclusive.
+function visualLineCount(text, bodyStart, endLine) {
+  const lines = text.split(/\r?\n/)
+  let count = 0
+  let fence = null
+  let visualStart = -1
+  for (let i = bodyStart; i < endLine - 1 && i < lines.length; i++) {
+    const m = lines[i].match(/^\s{0,3}(`{3,}|~{3,})(.*)$/)
+    if (!fence && m) {
+      fence = m[1]
+      {
+        visualStart = i
+        // the lead-in paragraph: contiguous non-blank, non-heading lines just above the fence
+        let j = i - 1
+        while (j >= bodyStart && !lines[j].trim()) j--
+        while (j >= bodyStart && lines[j].trim() && !/^#{1,6}\s/.test(lines[j])) count++, j--
+      }
+      continue
+    }
+    if (fence && m && m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) {
+      if (visualStart >= 0) count += i - visualStart + 1
+      fence = null
+      visualStart = -1
+    }
+  }
+  return count
+}
+
+function checkConcept(file, fm, body, bodyStart, text) {
   checkPrereqs(file, fm)
   if (typeof fm.title !== "string" || !fm.title.trim())
     report("error", file, null, "frontmatter `title` missing")
@@ -157,7 +187,7 @@ function checkConcept(file, fm, body, bodyStart) {
 
   const related = body.find((b) => /^##\s+related\s*$/i.test(b.line))
   if (related && fm.status !== "new") {
-    const teaching = related.n - 1 - bodyStart
+    const teaching = related.n - 1 - bodyStart - visualLineCount(text, bodyStart, related.n)
     if (teaching > MAX_TEACHING_LINES)
       report(
         fm.status === "done" ? "error" : "warn",
@@ -251,7 +281,7 @@ for (const file of files) {
   const body = scanBody(text, bodyStart, file)
   if (file === path.join(VAULT, "index.md")) continue // home page: dashboard, own contract
   if (path.basename(file) === "index.md") checkFolderNote(file, fm)
-  else checkConcept(file, fm, body, bodyStart)
+  else checkConcept(file, fm, body, bodyStart, text)
 }
 
 const errors = problems.filter((p) => p.level === "error")

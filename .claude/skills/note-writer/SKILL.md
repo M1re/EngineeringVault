@@ -15,6 +15,11 @@ how the thing works, where it breaks, and how to answer questions about it.
   advanced**, but keep only what a typical senior / tech lead **knows, uses at work, or gets asked
   in an interview**. Deep internals (spec sections, compiler/runtime plumbing, OS I/O details) go to
   a sub-note or are dropped. A note must be learnable for an interview in one sitting.
+- **Goal of every note:** the vault serves two uses — preparing for senior interviews and coming back
+  to it at work as a reference. After reading a note, the reader can **explain its concept out loud
+  in 5–7 minutes with an example** (a real scenario or a short code snippet) and answer follow-up
+  questions. A hub reaches the same goal at overview level for its whole topic; whatever does not
+  fit into that talk belongs in a sub-note.
 - **Stack:** C# / .NET by default. Use another language only when the topic is not about .NET.
 - **Language:** the note body and `summary` are in **Russian**. Technical terms stay in **English**
   (`Thread Pool`, `state machine`, `deadlock`, `ConfigureAwait`). Frontmatter `title`, all `##`/`###`
@@ -43,6 +48,10 @@ how the thing works, where it breaks, and how to answer questions about it.
 - **Sub-note:** at most 5 topic sections, about 250 lines before `## Related`. That is the ceiling
   for a hard topic: a medium topic is about 180 lines, an easy one about 100.
 - `npm run validate` fails a `done` note longer than 350 lines before `## Related`.
+- **Code, diagrams and interactive elements are outside the budget:** every fenced block (code,
+  ```mermaid, ```viz) and the one paragraph that introduces it count toward neither the line budget
+  nor the 1,000-word talk. They show the mechanism, so keep them when you cut prose; keep code few
+  and short all the same (one idea per snippet). `npm run validate` skips them when it counts.
 - Fit the budget by choosing fewer topics, never by squeezing an explanation or dropping a step of a
   mechanism.
 

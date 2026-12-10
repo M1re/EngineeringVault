@@ -75,6 +75,29 @@ How this stays healthy (so it never bloats and drags down quality):
 
 <!-- Dated history. Newest first. Not required reading; kept for provenance. -->
 
+### 2026-12-10
+
+- The vault's goal, stated by the author: a knowledge base for senior interviews and for reference at
+  work; every note explains its concept so it can be told out loud in 5–7 minutes with an example.
+  Moved straight into structure: `note-writer` skill (Purpose) and `reader-profile.md` (The reader).
+- Topic map extended with the senior topics it was missing (messaging, distributed transactions,
+  caching, delivery, Kubernetes, observability, system design cases, algorithms, and others).
+- Test run (Memory Management hub, Stack vs Heap): the planner set ~200 / ~170 lines but packed in more
+  than fits, the drafter followed the plan and ran 30–50% over, and only the reviewer cut length; the
+  hub stayed ~10 minutes of talk. The author asked to tighten it. Moved into structure: a hard "talk
+  check" in `note-planner` (≤ ~1,000 words of topic-section prose at ~150 words/min, per-element line
+  estimates, priority ranking, no tail that retells the body) and hard limits in `note-drafter`.
+- The author likes the current notes, they are only too long, and does not want a from-scratch
+  rewrite to break the style. Moved into structure: a "Rewriting an existing note" rule in
+  `note-planner` (shorten, not start over; keep / shorten / move / cut per section) and in
+  `note-drafter` (edit the author's text).
+- Code examples, diagrams and interactive elements, with their explanations, must not count toward
+  the limit. Moved into structure: the skill's budget and both agents exclude every fenced block
+  (code, ```mermaid, ```viz) and its intro paragraph; `validate-vault.mjs` skips them when counting.
+- The mentorship MCP may be used as a source of interview questions, never of facts. Moved into
+  structure: `note-planner` may call `interview_questions` / `search`, for sections, opening
+  questions and cards only. The author publishes the questions it suggests; no wording restriction.
+
 ### 2026-12-07
 
 - After the AI notes went live: "хочу чтоб порядок был всегда у всех заметок от простой к сложной"

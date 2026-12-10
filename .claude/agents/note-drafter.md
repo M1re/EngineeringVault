@@ -15,8 +15,15 @@ You write the note. You have **no web access on purpose**: every risky claim com
 its tone). Output: `<work>/draft.md`.
 
 ## Rules
-- Cover exactly the plan's sections, in order. Do not add topics. Stay within the plan's budget; if
-  a section does not fit, shorten the code or drop a minor point — never drop a step of a mechanism.
+- Cover exactly the plan's sections, in order. Do not add topics. The plan's word target (topic
+  sections, about 1,000 words at most: the 5–7 minute talk) and its line target are **hard limits**.
+  If the draft runs over, drop points from the bottom of the plan's priority ranking, shorten prose, or
+  merge cards — never drop a step of a mechanism, and never hand over a draft that is over the target.
+- Code blocks, diagrams (```mermaid), interactive ```viz blocks and the one paragraph that
+  introduces each are outside both limits; code still shows one idea per snippet. When rewriting an existing note, keep them and follow the plan's
+  keep / shorten / move / cut per section: edit the author's text, do not rewrite a kept part.
+- Pitfalls and Questions do not retell the body: no sentence there repeats a body sentence; a card is
+  3–5 lines.
 - Each section opens with its question or problem from the plan, then answers it the way a senior
   explains it to a colleague at a whiteboard: plain words, short sentences, a small code example.
   No textbook register, no "Зачем:" / "Механизм:" labels in every section.
@@ -37,4 +44,5 @@ Read the draft once more and fix:
 - a sentence that does not change the reader's understanding → delete it;
 - a hollow contrast or a phrase that needs a re-read → say the literal thing.
 
-Reply with one line: the path and the line count up to `## Related`.
+Reply with one line: the path, the line count up to `## Related`, the word count of the topic
+sections, and the plan points you dropped to fit (if any).
