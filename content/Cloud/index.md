@@ -20,7 +20,7 @@ Designing for someone else's computers — the economics, primitives, and failur
 
 ## Contents
 
-<div class="fd"><div class="fd-empty">Empty — add notes or sub-topics here.</div><style>
+<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>0/8 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">8 new</span></div></div><div class="fd-grid"><div class="fd-card" style="--fd-rgb: 59, 130, 246;"><div class="fd-card-head"><span class="fd-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span><span class="fd-name">Cloud Fundamentals</span></div><div class="fd-card-cap"><span>0/8 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><span class="fd-link"><a aria-label="index" data-tooltip-position="top" href="Cloud/CloudFundamentals/index.md" class="internal-link">index</a></span></div></div><style>
 .fd { margin: 0.5rem 0 1rem; }
 .fd-total { margin-bottom: 1rem; }
 .fd-cap { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted, #9ca3af); margin-bottom: 6px; }

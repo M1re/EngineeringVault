@@ -20,7 +20,7 @@ Thinking like an attacker so you can build like a defender — a baseline every 
 
 ## Contents
 
-<div class="fd"><div class="fd-empty">Empty — add notes or sub-topics here.</div><style>
+<div class="fd"><div class="fd-total" style="--fd-rgb: 63, 182, 168;"><div class="fd-cap"><span>0/9 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><div class="fd-legend"><span class="fd-lg done">0 done</span><span class="fd-lg wip">0 in progress</span><span class="fd-lg new">9 new</span></div></div><div class="fd-grid"><div class="fd-card" style="--fd-rgb: 239, 68, 68;"><div class="fd-card-head"><span class="fd-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span class="fd-name">Web Application Security</span></div><div class="fd-card-cap"><span>0/9 done</span><span>0%</span></div><div class="fd-bar"><div class="fd-fill" style="width: 0%;"></div><div class="fd-fill-wip" style="width: 0%;"></div></div><span class="fd-link"><a aria-label="index" data-tooltip-position="top" href="Security/WebSecurity/index.md" class="internal-link">index</a></span></div></div><style>
 .fd { margin: 0.5rem 0 1rem; }
 .fd-total { margin-bottom: 1rem; }
 .fd-cap { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted, #9ca3af); margin-bottom: 6px; }

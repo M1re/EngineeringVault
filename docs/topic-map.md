@@ -19,24 +19,24 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
 
 ### Concurrency — P1
 - **Hub: Asynchronous Execution** — DONE (file `Async and Await`)
-  - Async State Machine — NEW
-  - Task and TaskScheduler — NEW
-  - ValueTask — NEW
-  - CancellationToken — NEW
-  - SynchronizationContext and ConfigureAwait — NEW
-  - Async Streams (`IAsyncEnumerable`) — NEW
-  - Thread Pool Starvation (sync over async) — NEW
+  - Async State Machine — STUB
+  - Task and TaskScheduler — STUB
+  - ValueTask — STUB
+  - CancellationToken — STUB
+  - SynchronizationContext and ConfigureAwait — STUB
+  - Async Streams (`IAsyncEnumerable`) — STUB
+  - Thread Pool Starvation (sync over async) — STUB
 - **Hub: Multithreading** — DONE (absorbed `Concurrency vs Parallelism`)
   - Thread Pool — DONE (file `Threads and the Thread Pool`)
   - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — STUB
   - Race Conditions — STUB
   - Deadlocks — STUB
-  - Concurrent Collections — NEW
-  - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — NEW
-  - Channels (producer / consumer, bounded channels, backpressure) — NEW
-  - Memory Model and `volatile` — NEW (advanced)
-  - Timers (`PeriodicTimer`, `System.Threading.Timer`, timers in background services) — NEW (P2)
-  - TPL Dataflow — NEW (P3)
+  - Concurrent Collections — STUB
+  - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — STUB
+  - Channels (producer / consumer, bounded channels, backpressure) — STUB
+  - Memory Model and `volatile` — STUB (advanced)
+  - Timers (`PeriodicTimer`, `System.Threading.Timer`, timers in background services) — STUB (P2)
+  - TPL Dataflow — STUB (P3)
 
 ### Runtime — P1
 - **Hub: Memory Management** — DONE
@@ -46,17 +46,17 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - IDisposable and Finalizers — DONE
   - Memory Leaks — DONE
   - Span and Memory — DONE (file `Runtime/Spans.md`, title "Span and Memory")
-  - Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`, reducing allocations) — NEW
+  - Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`, reducing allocations) — STUB
 - **Hub: CLR Execution** — DONE
   - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
   - Assemblies and Loading — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
   - Reflection — DONE
   - Static Members and Type Initialization — DONE
-- **Hub: Performance Diagnostics** — NEW (P2)
-  - Benchmarking (BenchmarkDotNet, measuring in Release) — NEW
-  - Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — NEW
-  - Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps) — NEW
-  - GC Tuning (server GC in containers, `GCHeapHardLimit`, DATAS) — NEW
+- **Hub: Performance Diagnostics** — STUB (P2)
+  - Benchmarking (BenchmarkDotNet, measuring in Release) — STUB
+  - Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — STUB
+  - Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps) — STUB
+  - GC Tuning (server GC in containers, `GCHeapHardLimit`, DATAS) — STUB
 
 ### C# — P1
 - **Hub: C# Fundamentals** — DONE (file `CSharp/CSharp Fundamentals.md`)
@@ -77,263 +77,263 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Const vs Readonly — DONE
   - Generics (constraints, variance) — DONE
   - Nullable Reference Types — DONE
-- **Hub: C# Language Features** — NEW
+- **Hub: C# Language Features** — STUB (file `CSharp/CSharp Language Features.md`)
   - Delegates and Events — STUB
-  - Lambdas and Closures (captured variables, hidden allocations) — NEW
+  - Lambdas and Closures (captured variables, hidden allocations) — STUB
   - LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — STUB
   - Pattern Matching — STUB
   - Exceptions — STUB
-  - Collections Internals (`List`, `Dictionary`, `HashSet`) — NEW
-  - Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — NEW (P2)
-  - Source Generators — NEW (P3)
+  - Collections Internals (`List`, `Dictionary`, `HashSet`) — STUB
+  - Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — STUB (P2)
+  - Source Generators — STUB (P3)
 
 ### .NET Hosting — P1
-- **Hub: Application Hosting** — NEW (folder `DotNet`)
+- **Hub: Application Hosting** — STUB (folder `DotNet`)
   - Generic Host — STUB
   - Dependency Injection (lifetimes, captive dependencies) — DONE
   - Configuration and Options — STUB
-  - Logging — NEW
-  - Background Services (`IHostedService`, `BackgroundService`) — NEW
-  - Health Checks (liveness vs readiness in ASP.NET Core) — NEW
-  - HttpClient Factory (socket exhaustion, typed clients, resilience handlers) — NEW
-  - Graceful Shutdown (host shutdown, draining requests) — NEW (P2)
+  - Logging — STUB
+  - Background Services (`IHostedService`, `BackgroundService`) — STUB
+  - Health Checks (liveness vs readiness in ASP.NET Core) — STUB
+  - HttpClient Factory (socket exhaustion, typed clients, resilience handlers) — STUB
+  - Graceful Shutdown (host shutdown, draining requests) — STUB (P2)
 
 ### ASP.NET Core — P1
-- **Hub: ASP.NET Core Request Pipeline** — NEW (folder `AspNetWebApi`)
+- **Hub: ASP.NET Core Request Pipeline** — STUB (folder `AspNetWebApi`)
   - Middleware Pipeline — STUB
-  - Routing — NEW
+  - Routing — STUB
   - Model Binding and Validation — STUB
   - Filters — STUB
   - Minimal APIs vs Controllers — STUB
-  - Error Handling (`ProblemDetails`) — NEW
+  - Error Handling (`ProblemDetails`) — STUB
   - Authentication — STUB
   - Authorization — STUB
   - CORS — STUB
-  - Output Caching (output cache, response caching, `HybridCache` in endpoints) — NEW (P2)
-  - Pagination (offset vs keyset / cursor) — NEW (P2)
-  - OpenAPI — NEW (P3)
+  - Output Caching (output cache, response caching, `HybridCache` in endpoints) — STUB (P2)
+  - Pagination (offset vs keyset / cursor) — STUB (P2)
+  - OpenAPI — STUB (P3)
 
 ### Testing — P2
-- **Hub: Testing Strategy** — NEW
+- **Hub: Testing Strategy** — STUB
   - Unit Testing — STUB
   - Integration Testing — STUB
   - Test Doubles — STUB
   - Test-Driven Development — STUB
-  - Testcontainers (real databases and brokers in tests) — NEW
-  - Load Testing (k6, NBomber, what to measure) — NEW
-  - Contract Testing — NEW (P3)
-  - Architecture Tests (NetArchTest, ArchUnitNET) — NEW (P3)
-  - Mutation Testing (Stryker, why coverage lies) — NEW (P3)
+  - Testcontainers (real databases and brokers in tests) — STUB
+  - Load Testing (k6, NBomber, what to measure) — STUB
+  - Contract Testing — STUB (P3)
+  - Architecture Tests (NetArchTest, ArchUnitNET) — STUB (P3)
+  - Mutation Testing (Stryker, why coverage lies) — STUB (P3)
 
 ### Design — P2
-- **Hub: Object-Oriented Design** — NEW (folder `Paradigms`)
+- **Hub: Object-Oriented Design** — STUB (folder `Paradigms`)
   - Object-Oriented Programming — STUB
   - SOLID Principles — STUB
   - Design Patterns — STUB
-  - Creational Patterns (factory, builder, singleton vs DI lifetime) — NEW
-  - Structural Patterns (decorator, adapter, facade) — NEW
-  - Behavioral Patterns (strategy, mediator, chain of responsibility, observer, state) — NEW
-  - Composition over Inheritance — NEW
+  - Creational Patterns (factory, builder, singleton vs DI lifetime) — STUB
+  - Structural Patterns (decorator, adapter, facade) — STUB
+  - Behavioral Patterns (strategy, mediator, chain of responsibility, observer, state) — STUB
+  - Composition over Inheritance — STUB
   - Functional Programming — STUB
-- **Hub: Code Quality** — NEW (folder `CleanCode`)
+- **Hub: Code Quality** — STUB (folder `CleanCode`)
   - Naming — STUB
   - Code Smells — STUB
   - Refactoring — STUB
 
 ## Data Persistence — P1
-- **Hub: Relational Databases** — NEW
-  - Indexes (B-tree, covering, composite) — NEW
-  - Transactions and Isolation Levels — NEW
-  - Locking and MVCC (optimistic vs pessimistic, database deadlocks) — NEW
-  - Query Plans (reading a plan, sargability, statistics, parameter sniffing) — NEW
-  - Normalization — NEW
-  - Window Functions and CTE — NEW (P2)
-  - Schema Changes (zero-downtime migrations, expand-contract) — NEW
-- **Hub: PostgreSQL** — NEW (P2)
-  - VACUUM and Bloat — NEW
-  - JSONB — NEW
-  - PostgreSQL Indexes (GIN, GiST, BRIN) — NEW
-  - Table Partitioning — NEW
-- **Hub: Entity Framework Core** — NEW
-  - Change Tracking — NEW
-  - Loading Strategies and N+1 (incl. cartesian explosion, split queries) — NEW
-  - Migrations — NEW
-  - EF Core Performance — NEW
-  - DbContext Lifetime (thread safety, pooling) — NEW
-  - Concurrency Tokens (optimistic concurrency, `RowVersion`) — NEW
-  - Bulk Operations (raw SQL, `ExecuteUpdate`, `ExecuteDelete`) — NEW (P2)
-  - Interceptors and Query Filters (soft delete, multi-tenancy) — NEW (P2)
-  - Dapper (when it beats EF Core) — NEW (P2)
-- **Hub: Caching** — NEW
-  - Cache Strategies (cache-aside, write-through) and Invalidation — NEW
-  - Distributed Cache (Redis) — NEW
-  - Cache Stampede (locking, request coalescing, early refresh) — NEW
-  - Eviction Policies (LRU, LFU, TTL) — NEW
-  - Hybrid Cache (multi-level cache, `HybridCache`) — NEW
-  - Redis Internals (data structures, persistence RDB / AOF, Cluster, Sentinel) — NEW (P2)
-- **Hub: NoSQL** — NEW (P2)
-  - Document Databases (MongoDB, Cosmos DB, embed vs reference) — NEW
-  - Partition Keys (Cosmos DB RU, hot partitions, DynamoDB) — NEW
-  - Wide-Column and Graph Stores — NEW (P3)
-  - SQL vs NoSQL — NEW
+- **Hub: Relational Databases** — STUB (folder `Data Persistence/RelationalDatabases`)
+  - Indexes (B-tree, covering, composite) — STUB
+  - Transactions and Isolation Levels — STUB
+  - Locking and MVCC (optimistic vs pessimistic, database deadlocks) — STUB
+  - Query Plans (reading a plan, sargability, statistics, parameter sniffing) — STUB
+  - Normalization — STUB
+  - Window Functions and CTE — STUB (P2)
+  - Schema Changes (zero-downtime migrations, expand-contract) — STUB
+- **Hub: PostgreSQL** — STUB (P2) (folder `Data Persistence/Postgres`)
+  - VACUUM and Bloat — STUB
+  - JSONB — STUB
+  - PostgreSQL Indexes (GIN, GiST, BRIN) — STUB
+  - Table Partitioning — STUB
+- **Hub: Entity Framework Core** — STUB (folder `Data Persistence/EFCore`)
+  - Change Tracking — STUB
+  - Loading Strategies and N+1 (incl. cartesian explosion, split queries) — STUB
+  - Migrations — STUB
+  - EF Core Performance — STUB
+  - DbContext Lifetime (thread safety, pooling) — STUB
+  - Concurrency Tokens (optimistic concurrency, `RowVersion`) — STUB
+  - Bulk Operations (raw SQL, `ExecuteUpdate`, `ExecuteDelete`) — STUB (P2)
+  - Interceptors and Query Filters (soft delete, multi-tenancy) — STUB (P2)
+  - Dapper (when it beats EF Core) — STUB (P2)
+- **Hub: Caching** — STUB (folder `Data Persistence/Cache`)
+  - Cache Strategies (cache-aside, write-through) and Invalidation — STUB
+  - Distributed Cache (Redis) — STUB
+  - Cache Stampede (locking, request coalescing, early refresh) — STUB
+  - Eviction Policies (LRU, LFU, TTL) — STUB
+  - Hybrid Cache (multi-level cache, `HybridCache`) — STUB
+  - Redis Internals (data structures, persistence RDB / AOF, Cluster, Sentinel) — STUB (P2)
+- **Hub: NoSQL** — STUB (P2) (folder `Data Persistence/NoSqlDatabases`)
+  - Document Databases (MongoDB, Cosmos DB, embed vs reference) — STUB
+  - Partition Keys (Cosmos DB RU, hot partitions, DynamoDB) — STUB
+  - Wide-Column and Graph Stores — STUB (P3)
+  - SQL vs NoSQL — STUB
 
 ## Networks — P2
-- **Hub: HTTP** — NEW
-  - HTTP Semantics (methods, status codes, safety and idempotency) — NEW
-  - HTTP Versions (1.1, 2, 3) — NEW
-  - HTTP Caching — NEW
+- **Hub: HTTP** — STUB (folder `Networks/HttpProtocol`)
+  - HTTP Semantics (methods, status codes, safety and idempotency) — STUB
+  - HTTP Versions (1.1, 2, 3) — STUB
+  - HTTP Caching — STUB
   - TLS Handshake — STUB
-- **Hub: Network Fundamentals** — NEW
-  - TCP vs UDP — NEW
-  - DNS — NEW
-- **Hub: API Styles** — NEW
-  - REST vs gRPC vs GraphQL — NEW
-  - gRPC (protobuf, HTTP/2, streaming, deadlines) — NEW
-  - API Versioning (additive changes, deprecation, backward / forward compatibility) — NEW
-  - Real-Time (WebSockets, SignalR) — NEW
-  - Webhooks (signing, retries, idempotent receivers) — NEW (P3)
+- **Hub: Network Fundamentals** — STUB (folder `Networks/NetworkFundamentals`)
+  - TCP vs UDP — STUB
+  - DNS — STUB
+- **Hub: API Styles** — STUB (folder `Networks/ApiStyles`)
+  - REST vs gRPC vs GraphQL — STUB
+  - gRPC (protobuf, HTTP/2, streaming, deadlines) — STUB
+  - API Versioning (additive changes, deprecation, backward / forward compatibility) — STUB
+  - Real-Time (WebSockets, SignalR) — STUB
+  - Webhooks (signing, retries, idempotent receivers) — STUB (P3)
 
 ## Architecture — P1
-- **Hub: Distributed Systems** — NEW
-  - CAP and Consistency Models (incl. PACELC, read-your-writes) — NEW
+- **Hub: Distributed Systems** — STUB
+  - CAP and Consistency Models (incl. PACELC, read-your-writes) — STUB
   - Idempotency — REWRITE (folder `Reliability`)
-  - Retries, Timeouts and Circuit Breakers (Polly, `Microsoft.Extensions.Resilience`) — NEW
-  - Bulkheads and Graceful Degradation (cascading failures, fallbacks, load shedding) — NEW
-  - Saga (choreography vs orchestration, compensations) — NEW
-  - Transactional Outbox — NEW
-  - Inbox Pattern (deduplication of incoming messages) — NEW
-  - Two-Phase Commit (and why microservices avoid it) — NEW (P2)
-  - Distributed Locks (Redis locks and their limits, fencing tokens) — NEW (P2)
-  - Leader Election and Consensus (Raft at idea level) — NEW (P3)
-  - Correlation and Ordering (correlation ID, Lamport clocks) — NEW (P3)
-- **Hub: Messaging** — NEW
-  - Queues vs Topics — NEW
-  - Delivery Guarantees — NEW
-  - Message Ordering (partition keys, sessions) — NEW
-  - Dead Letter Queues (retry queues, backoff, poison messages) — NEW
-  - Kafka (partitions, offsets, consumer groups, rebalancing, retention, compaction) — NEW
-  - Kafka Delivery (acks, idempotent producer, transactions, exactly-once) — NEW (P2)
-  - RabbitMQ (exchanges, ack / nack, prefetch, quorum queues) — NEW
-  - Cloud Brokers (Azure Service Bus, Amazon SQS / SNS, Event Hubs) — NEW
-  - MassTransit (consumers, sagas, outbox in .NET) — NEW (P2)
-  - Schema Evolution (Avro / Protobuf, schema registry) — NEW (P3)
-- **Hub: Architecture Styles** — NEW
-  - Monolith, Modular Monolith, Microservices (incl. distributed monolith) — NEW
-  - Strangler Fig (migrating a monolith step by step) — NEW
-  - Clean Architecture — NEW
-  - Vertical Slice Architecture — NEW (P2)
-  - Hexagonal Architecture (ports and adapters, compared with Clean and Onion) — NEW (P3)
-  - Domain-Driven Design — NEW
-  - Bounded Contexts (context mapping, anti-corruption layer) — NEW
-  - Aggregates (entities, value objects, consistency boundaries) — NEW
-  - Domain Events — NEW
-  - CQRS — NEW
-  - Event Sourcing (event store, snapshots, event versioning) — NEW
-- **Hub: System Design** — NEW
-  - Back-of-the-Envelope Estimation (QPS, storage, memory, latency numbers) — NEW
-  - Scaling and Load Balancing (L4 vs L7, algorithms, SSL termination, stateless services) — NEW
-  - Sharding and Replication — NEW
-  - Consistent Hashing — NEW (P2)
-  - Rate Limiting — NEW
-  - API Gateway (YARP, service discovery, BFF) — NEW
-  - Availability (nines, redundancy, single points of failure) — NEW
-  - Multi-Tenancy (database / schema / row per tenant) — NEW (P2)
-  - CDN — NEW (P3)
-- **Hub: System Design Cases** — NEW (P2; each sub-note is one worked design: requirements → estimates → HLD → LLD → trade-offs)
-  - URL Shortener — NEW
-  - Rate Limiter Service — NEW
-  - Notification System — NEW
-  - News Feed — NEW
-  - Chat System — NEW
-  - Payment System — NEW
-  - Search Platform (indexing pipeline, rebuilds, relevance) — NEW
-  - Subscription Platform (hundreds of millions of users) — NEW
-  - File Processing Pipeline (upload, queue, workers) — NEW
-  - Job Scheduler — NEW (P3)
-- **Hub: Technical Leadership** — NEW (placement to confirm)
-  - Architecture Decision Records — NEW
-  - Code Review — NEW
-  - Technical Debt — NEW
-  - Estimation and Planning (spike, options, POC, decomposition) — NEW
-  - Incident Management and Postmortems — NEW
-  - Technical Proposals (RFC, design docs, C4 diagrams) — NEW (P2)
-  - Stakeholder Communication (cost, risk and time language, disagreeing with a decision) — NEW (P2)
-  - Mentoring and Onboarding — NEW (P2)
+  - Retries, Timeouts and Circuit Breakers (Polly, `Microsoft.Extensions.Resilience`) — STUB
+  - Bulkheads and Graceful Degradation (cascading failures, fallbacks, load shedding) — STUB
+  - Saga (choreography vs orchestration, compensations) — STUB
+  - Transactional Outbox — STUB
+  - Inbox Pattern (deduplication of incoming messages) — STUB
+  - Two-Phase Commit (and why microservices avoid it) — STUB (P2)
+  - Distributed Locks (Redis locks and their limits, fencing tokens) — STUB (P2)
+  - Leader Election and Consensus (Raft at idea level) — STUB (P3)
+  - Correlation and Ordering (correlation ID, Lamport clocks) — STUB (P3)
+- **Hub: Messaging** — STUB (folder `Architecture/AsyncMessaging`)
+  - Queues vs Topics — STUB
+  - Delivery Guarantees — STUB
+  - Message Ordering (partition keys, sessions) — STUB
+  - Dead Letter Queues (retry queues, backoff, poison messages) — STUB
+  - Kafka (partitions, offsets, consumer groups, rebalancing, retention, compaction) — STUB
+  - Kafka Delivery (acks, idempotent producer, transactions, exactly-once) — STUB (P2)
+  - RabbitMQ (exchanges, ack / nack, prefetch, quorum queues) — STUB
+  - Cloud Brokers (Azure Service Bus, Amazon SQS / SNS, Event Hubs) — STUB
+  - MassTransit (consumers, sagas, outbox in .NET) — STUB (P2)
+  - Schema Evolution (Avro / Protobuf, schema registry) — STUB (P3)
+- **Hub: Architecture Styles** — STUB (folder `Architecture/ArchitectureStyles`)
+  - Monolith, Modular Monolith, Microservices (incl. distributed monolith) — STUB
+  - Strangler Fig (migrating a monolith step by step) — STUB
+  - Clean Architecture — STUB
+  - Vertical Slice Architecture — STUB (P2)
+  - Hexagonal Architecture (ports and adapters, compared with Clean and Onion) — STUB (P3)
+  - Domain-Driven Design — STUB
+  - Bounded Contexts (context mapping, anti-corruption layer) — STUB
+  - Aggregates (entities, value objects, consistency boundaries) — STUB
+  - Domain Events — STUB
+  - CQRS — STUB
+  - Event Sourcing (event store, snapshots, event versioning) — STUB
+- **Hub: System Design** — STUB (folder `Architecture/SystemDesign`)
+  - Back-of-the-Envelope Estimation (QPS, storage, memory, latency numbers) — STUB
+  - Scaling and Load Balancing (L4 vs L7, algorithms, SSL termination, stateless services) — STUB
+  - Sharding and Replication — STUB
+  - Consistent Hashing — STUB (P2)
+  - Rate Limiting — STUB
+  - API Gateway (YARP, service discovery, BFF) — STUB
+  - Availability (nines, redundancy, single points of failure) — STUB
+  - Multi-Tenancy (database / schema / row per tenant) — STUB (P2)
+  - CDN — STUB (P3)
+- **Hub: System Design Cases** — STUB (P2; each sub-note is one worked design: requirements → estimates → HLD → LLD → trade-offs) (folder `Architecture/SystemDesignCases`)
+  - URL Shortener — STUB
+  - Rate Limiter Service — STUB
+  - Notification System — STUB
+  - News Feed — STUB
+  - Chat System — STUB
+  - Payment System — STUB
+  - Search Platform (indexing pipeline, rebuilds, relevance) — STUB
+  - Subscription Platform (hundreds of millions of users) — STUB
+  - File Processing Pipeline (upload, queue, workers) — STUB
+  - Job Scheduler — STUB (P3)
+- **Hub: Technical Leadership** — STUB (placement to confirm) (folder `Architecture/TechLeadership`)
+  - Architecture Decision Records — STUB
+  - Code Review — STUB
+  - Technical Debt — STUB
+  - Estimation and Planning (spike, options, POC, decomposition) — STUB
+  - Incident Management and Postmortems — STUB
+  - Technical Proposals (RFC, design docs, C4 diagrams) — STUB (P2)
+  - Stakeholder Communication (cost, risk and time language, disagreeing with a decision) — STUB (P2)
+  - Mentoring and Onboarding — STUB (P2)
 
 Behavioral interview stories (STAR) are personal and stay outside this public vault.
 
 ## Security — P2
-- **Hub: Web Application Security** — NEW
-  - OWASP Top 10 — NEW
-  - OAuth 2.0 and OpenID Connect — NEW
-  - JWT — NEW
-  - Password Hashing and Secrets Management — NEW
-  - Service-to-Service Auth (client credentials, mTLS, managed identity) — NEW
-  - RBAC vs ABAC — NEW (P3)
-  - Encryption (at rest, in transit, key management) — NEW (P3)
-  - Personal Data Protection (PII, GDPR basics) — NEW (P3)
+- **Hub: Web Application Security** — STUB (folder `Security/WebSecurity`)
+  - OWASP Top 10 — STUB
+  - OAuth 2.0 and OpenID Connect — STUB
+  - JWT — STUB
+  - Password Hashing and Secrets Management — STUB
+  - Service-to-Service Auth (client credentials, mTLS, managed identity) — STUB
+  - RBAC vs ABAC — STUB (P3)
+  - Encryption (at rest, in transit, key management) — STUB (P3)
+  - Personal Data Protection (PII, GDPR basics) — STUB (P3)
 
 ## DevOps — P2
-- **Hub: Containers** — NEW
-  - Docker — NEW
-  - Container Images (multi-stage builds, chiseled .NET images, non-root, image scanning) — NEW
-  - Kubernetes Basics — NEW
-  - Kubernetes Workloads (Pod, Deployment, Service, Ingress, ConfigMap, Secret) — NEW
-  - Health Probes (liveness, readiness, startup, graceful shutdown on SIGTERM) — NEW
-  - Resource Limits (requests / limits, OOMKilled, CPU throttling, QoS classes) — NEW
-  - Autoscaling (HPA, Cluster Autoscaler, KEDA) — NEW
-  - Helm — NEW
-  - Kubernetes Troubleshooting (CrashLoopBackOff, Pending, ImagePullBackOff) — NEW (P3)
-- **Hub: CI/CD** — NEW
-  - Deployment Strategies (rolling, blue-green, canary, rollback) — NEW
-  - Feature Flags — NEW
-  - Database Migrations in Pipelines — NEW
-  - GitOps (Argo CD, Flux) — NEW (P3)
-  - Branching Strategies (trunk-based vs GitFlow) — NEW (P3)
-  - Supply Chain Security (dependency scanning, SBOM, image signing) — NEW (P3)
-- **Hub: Observability** — NEW
-  - Logs, Metrics, Traces (OpenTelemetry) — NEW
-  - Structured Logging (Serilog, fields, correlation) — NEW
-  - Metrics (RED, USE, golden signals, percentiles) — NEW
-  - Prometheus (pull model, PromQL, Grafana dashboards) — NEW
-  - Distributed Tracing (trace, span, context propagation, `ActivitySource`) — NEW
-  - Service Level Objectives (SLI, SLO, SLA, error budgets) — NEW
-  - Alerting (what to alert on, noise, on-call) — NEW (P3)
-- **Hub: Infrastructure as Code** — NEW (P3)
-  - Terraform (state, modules, plan / apply) — NEW
-  - Bicep — NEW
+- **Hub: Containers** — STUB (folder `DevOps/Kubernetes`)
+  - Docker — STUB
+  - Container Images (multi-stage builds, chiseled .NET images, non-root, image scanning) — STUB
+  - Kubernetes Basics — STUB
+  - Kubernetes Workloads (Pod, Deployment, Service, Ingress, ConfigMap, Secret) — STUB
+  - Health Probes (liveness, readiness, startup, graceful shutdown on SIGTERM) — STUB
+  - Resource Limits (requests / limits, OOMKilled, CPU throttling, QoS classes) — STUB
+  - Autoscaling (HPA, Cluster Autoscaler, KEDA) — STUB
+  - Helm — STUB
+  - Kubernetes Troubleshooting (CrashLoopBackOff, Pending, ImagePullBackOff) — STUB (P3)
+- **Hub: CI/CD** — STUB (folder `DevOps/CiCd`)
+  - Deployment Strategies (rolling, blue-green, canary, rollback) — STUB
+  - Feature Flags — STUB
+  - Database Migrations in Pipelines — STUB
+  - GitOps (Argo CD, Flux) — STUB (P3)
+  - Branching Strategies (trunk-based vs GitFlow) — STUB (P3)
+  - Supply Chain Security (dependency scanning, SBOM, image signing) — STUB (P3)
+- **Hub: Observability** — STUB (folder `DevOps/Monitoring`)
+  - Logs, Metrics, Traces (OpenTelemetry) — STUB
+  - Structured Logging (Serilog, fields, correlation) — STUB
+  - Metrics (RED, USE, golden signals, percentiles) — STUB
+  - Prometheus (pull model, PromQL, Grafana dashboards) — STUB
+  - Distributed Tracing (trace, span, context propagation, `ActivitySource`) — STUB
+  - Service Level Objectives (SLI, SLO, SLA, error budgets) — STUB
+  - Alerting (what to alert on, noise, on-call) — STUB (P3)
+- **Hub: Infrastructure as Code** — STUB (P3) (folder `DevOps/InfrastructureAsCode`)
+  - Terraform (state, modules, plan / apply) — STUB
+  - Bicep — STUB
 
 ## Cloud — P3
-- **Hub: Cloud Fundamentals** — NEW
-  - Core Services (compute, storage, queues) — NEW
-  - Serverless — NEW
-  - Compute Options (VM vs PaaS vs containers vs serverless, cost) — NEW
-  - Cloud Networking (VNet / VPC, subnets, private endpoints, NAT) — NEW
-  - Managed Identity and Secrets (Key Vault, Secrets Manager, rotation) — NEW
-  - Disaster Recovery (RPO, RTO, multi-region) — NEW
-  - Cloud Cost Optimization — NEW
+- **Hub: Cloud Fundamentals** — STUB (folder `Cloud/CloudFundamentals`)
+  - Core Services (compute, storage, queues) — STUB
+  - Serverless — STUB
+  - Compute Options (VM vs PaaS vs containers vs serverless, cost) — STUB
+  - Cloud Networking (VNet / VPC, subnets, private endpoints, NAT) — STUB
+  - Managed Identity and Secrets (Key Vault, Secrets Manager, rotation) — STUB
+  - Disaster Recovery (RPO, RTO, multi-region) — STUB
+  - Cloud Cost Optimization — STUB
 
 ## Computer Science — P2
-- **Hub: Data Structures and Algorithms** — NEW
-  - Big-O — NEW
-  - Hash Tables — NEW
-  - Trees and Graphs — NEW
-  - Heaps (priority queues, `PriorityQueue<TElement, TPriority>`) — NEW
-  - Tries — NEW (P3)
-  - Sorting — NEW
-  - Binary Search (incl. search on the answer) — NEW
-  - LRU Cache (implementing LRU and LFU caches — a common senior coding task) — NEW
-- **Hub: Algorithm Patterns** — NEW (recognizing a pattern from constraints and trigger phrases)
-  - Two Pointers and Sliding Window — NEW
-  - Prefix Sum and Hash Map Counting — NEW
-  - Intervals (merge intervals) — NEW
-  - Linked List Techniques (fast and slow pointers, in-place reversal) — NEW
-  - Tree Traversal (DFS, BFS, backtracking) — NEW
-  - Graph Algorithms (BFS, DFS, Dijkstra, topological sort, union-find) — NEW
-  - Heap Patterns (top-k, two heaps, k-way merge) — NEW
-  - Dynamic Programming (1D, knapsack, 2D strings and grids) — NEW
-  - Greedy — NEW
-  - Bit Manipulation — NEW (P3)
+- **Hub: Data Structures and Algorithms** — STUB (folder `Computer Science/DataStructures`)
+  - Big-O — STUB
+  - Hash Tables — STUB
+  - Trees and Graphs — STUB
+  - Heaps (priority queues, `PriorityQueue<TElement, TPriority>`) — STUB
+  - Tries — STUB (P3)
+  - Sorting — STUB
+  - Binary Search (incl. search on the answer) — STUB
+  - LRU Cache (implementing LRU and LFU caches — a common senior coding task) — STUB
+- **Hub: Algorithm Patterns** — STUB (recognizing a pattern from constraints and trigger phrases) (folder `Computer Science/AlgorithmPatterns`)
+  - Two Pointers and Sliding Window — STUB
+  - Prefix Sum and Hash Map Counting — STUB
+  - Intervals (merge intervals) — STUB
+  - Linked List Techniques (fast and slow pointers, in-place reversal) — STUB
+  - Tree Traversal (DFS, BFS, backtracking) — STUB
+  - Graph Algorithms (BFS, DFS, Dijkstra, topological sort, union-find) — STUB
+  - Heap Patterns (top-k, two heaps, k-way merge) — STUB
+  - Dynamic Programming (1D, knapsack, 2D strings and grids) — STUB
+  - Greedy — STUB
+  - Bit Manipulation — STUB (P3)
 
 ## AI and ML — P3
 
@@ -357,7 +357,7 @@ Running example for all hubs: a learning project, AI search over a small catalog
   - Context Engineering (what goes into the context window, history compaction, agent memory, the harness around the model) — DONE
   - Agent Patterns — DONE
   - Agent Frameworks — DONE
-  - AI-Assisted Development (agent workflow for coding, setting tasks and edge cases, reviewing generated code) — NEW
+  - AI-Assisted Development (agent workflow for coding, setting tasks and edge cases, reviewing generated code) — STUB
 - **Hub: LLM Operations** (caching, observability, cost, graceful degradation) — DONE
   - Semantic Caching — DONE
   - LLM Observability — DONE
