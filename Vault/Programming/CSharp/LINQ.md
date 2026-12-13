@@ -3,7 +3,7 @@ title: "LINQ"
 tags: []
 status: new
 publish: true
-order: 21
+order: 19
 created: 2026-07-09
 ---
 

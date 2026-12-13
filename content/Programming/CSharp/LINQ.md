@@ -2,11 +2,11 @@
 publish: true
 title: LINQ
 created: 2026-07-09
-modified: 2026-12-07T16:08:27.906Z
-published: 2026-12-07T16:08:27.906Z
+modified: 2026-12-13T14:49:53.830Z
+published: 2026-12-13T14:49:53.830Z
 tags: []
 status: new
-order: 21
+order: 19
 ---
 
 > [!warning] Stub

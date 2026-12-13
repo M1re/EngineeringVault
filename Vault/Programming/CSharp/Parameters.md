@@ -1,20 +1,45 @@
 ---
 title: "Parameters"
-summary: "Что компилятор проверяет у ref и out, чем in отличается от ref readonly, что он пишет на месте вызова params и optional аргументов, и почему новый optional параметр ломает уже собранных потребителей библиотеки."
+summary: "Чем по умолчанию передаётся аргумент, что компилятор проверяет у ref и out, чем in отличается от ref readonly, что он пишет на месте вызова params и optional аргументов, и почему новый optional параметр ломает уже собранных потребителей библиотеки."
 tags: [csharp, parameters, api-design, performance]
 status: done
 publish: true
-order: 6
+order: 5
 prereqs:
-  - "[[CSharp Fundamentals]]"
   - "[[Value vs Reference Types]]"
 created: 2026-12-06
 ---
 
 > [!summary]
-> Основы (передача по значению, таблица `ref` / `out` / `in`, `TryXxx`, запрет в `async`, inlining default) — в hub [[CSharp Fundamentals|C# Fundamentals]].
-> Эта заметка идёт глубже: что проверяет компилятор у `ref` и `out`, когда `in` тихо создаёт копию и зачем появился `ref readonly`, что компилятор пишет на месте вызова `params` и optional аргументов.
-> Главная ловушка — версионирование: optional параметр, добавленный в библиотеку, ломает код, собранный против старой версии.
+> По умолчанию C# передаёт в метод копию аргумента. `ref`, `out`, `in` и `ref readonly` передают саму переменную, и компилятор проверяет договор на обоих концах вызова.
+> `params` и optional аргументы компилятор раскрывает на месте вызова, поэтому новый optional параметр ломает уже собранных потребителей библиотеки.
+
+## Argument Passing
+
+Как `Guid.TryParse` возвращает сразу два результата, и чем `out` отличается от `ref`?
+
+По умолчанию аргумент передаётся по значению: метод получает копию, для класса — копию ссылки. Что из этого следует для struct и class, разобрано в [[Value vs Reference Types]].
+
+Модификаторы `ref`, `out` и `in` передают саму переменную вызывающего кода:
+
+| | `ref` | `out` | `in` |
+|---|---|---|---|
+| Вызывающий инициализирует переменную | да | не обязан | да |
+| Метод присваивает значение | может | обязан до возврата | не может |
+| Типичный случай | обновить переменную вызывающего | `TryXxx` | большой readonly struct; для `int` выигрыша нет |
+
+Модификатор пишут и в месте вызова: `ref x` или `out x`. Так видно, что метод может поменять переменную вызывающего.
+
+Паттерн `TryXxx`: метод возвращает `bool`, а значение отдаёт через `out`, и на плохом вводе исключения нет. `out var` объявляет переменную прямо в вызове (C# 7.0).
+
+```csharp
+public Order? FindOrder(string id)
+{
+    if (!Guid.TryParse(id, out var orderId)) // out: второй результат без исключения
+        return null;                         // "abc" или null → просто false
+    return _orders.TryGetValue(orderId, out var order) ? order : null;
+}
+```
 
 ## ref and out
 
@@ -42,17 +67,14 @@ public bool TryReserve(string sku, int qty, out Guid reservationId)
 if (orders.TryReserve("SKU-1", 2, out var id)) { } // id заранее не объявляли
 ```
 
-Модификатор пишут и в месте вызова: `ref x` или `out x`. Так видно, что метод может поменять переменную вызывающего.
-
-Перегрузка по значению против модификатора допустима: `M(int)` + `M(ref int)` или `M(int)` + `M(in int)`. Две перегрузки, которые отличаются только модификатором (`ref`, `out`, `in`, `ref readonly`), не компилируются; для пары `ref` / `out` это ошибка CS0663.
+Перегрузка по значению против модификатора допустима: `M(int)` + `M(ref int)` или `M(int)` + `M(in int)`. Две перегрузки, которые отличаются только модификатором (`ref`, `out`, `in`, `ref readonly`), не компилируются.
 
 Discard `out _` пишут, когда второй результат не нужен: `int.TryParse(text, out _)` проверяет только формат.
 
-`out var` из условия `if` живёт в охватывающем блоке. Код после `if` может его прочитать, даже если `TryParse` вернул `false`.
 
-Lambda, anonymous method, query expression и local function не могут захватить `ref`, `out` или `in` параметр метода: ошибка CS1628, без всяких условий. Learn объясняет так: при захвате семантику ссылки сохранить нельзя.
+Lambda, anonymous method, query expression и local function не могут захватить `ref`, `out` или `in` параметр метода: ошибка CS1628. Переписать lambda в local function тоже не спасает.
 
-Переписать lambda в local function не помогает: спецификация и сообщение компилятора называют local function прямо. Совет «конвертируйте в local function» на странице ошибки неверен. Исправление — копия в локальную переменную:
+Исправление — копия в локальную переменную:
 
 ```csharp
 public void AddLinesTotal(ref decimal total)
@@ -64,7 +86,14 @@ public void AddLinesTotal(ref decimal total)
 }
 ```
 
-Async метод не может иметь `out` параметр (CS1988, причина — в hub). Два значения из него возвращают через value tuple:
+`async` методы и итераторы не могут иметь параметры `ref`, `out` и `in`: ошибки CS1988 и CS1623. Причины:
+
+- async метод может приостановиться на `await` и продолжиться на другом потоке, поэтому компилятор не может гарантировать, что переменная по ссылке ещё действительна;
+- итератор — state machine, которая замирает на каждом `yield return`, и та же гарантия теряется на этих паузах.
+
+C# 13 разрешил в таких методах `ref` locals и `unsafe`, но не через `await` / `yield return`; параметры `ref`, `out`, `in` по-прежнему запрещены.
+
+Два значения из async метода возвращают через value tuple:
 
 ```csharp
 public async Task<(bool Found, string? PromoCode)> TryGetPromoCodeAsync(Guid customerId, CancellationToken ct)
@@ -84,7 +113,7 @@ var (found, promo) = await customers.TryGetPromoCodeAsync(customerId, ct); // з
 
 Почему вызов метода с `in` параметром компилируется без `in`, и зачем в C# 12 добавили ещё и `ref readonly`?
 
-Когда `in` окупается (большой `readonly struct`, defensive copy), — в [[Value vs Reference Types]]. Для одного `int` выигрыша нет: он не больше ссылки.
+Когда `in` окупается (большой `readonly struct`, копия struct перед вызовом не-readonly метода), разобрано в [[Value vs Reference Types]]. Для одного `int` выигрыша нет: он не больше ссылки.
 
 `in` обязателен в объявлении, но в месте вызова его можно не писать. Что передаётся, зависит от аргумента:
 - переменная — ссылка на неё (если нет конкурирующей by-value перегрузки);
@@ -102,7 +131,7 @@ Total(LoadQuote()); // компилятор скопировал результ�
 
 Если рядом есть `Total(PriceQuote)` и `Total(in PriceQuote)`, вызов без модификатора выбирает by-value версию. `in` перегрузку выбирает только явный `in`.
 
-`ref readonly` появился в C# 12 (ноябрь 2023, .NET 8 SDK). Метод так же не может присвоить параметр. Разница — в договоре с вызывающим: API требует ссылку на переменную, а не значение.
+`ref readonly` появился в C# 12 (.NET 8 SDK). Метод так же не может присвоить параметр. Разница — в договоре с вызывающим: API требует ссылку на переменную, а не значение.
 
 Правила на месте вызова:
 1. аргумент передают с `in` или с `ref`; без модификатора — предупреждение, не ошибка;
@@ -121,12 +150,14 @@ Total(LoadQuote()); // warning: аргумент не переменная, сс
 Зачем это нужно. API, который сохраняет или возвращает ссылку из параметра, не должен принимать временные значения. Документация советует: если API требует передачу по ссылке, берите `ref readonly`, а не `in`. Если ссылка нужна только ради скорости, хватает `in`.
 
 Миграция существующего API:
-- `ref` → `ref readonly`: старые вызовы с `ref` компилируются, правила совместимости .NET это разрешают. Но для virtual методов это binary breaking change — уже собранный потребитель перестаёт работать без перекомпиляции: у virtual метода `ref readonly` меняет сигнатуру в IL;
+- `ref` → `ref readonly`: старые вызовы с `ref` компилируются, но для virtual методов это binary breaking change — уже собранный потребитель перестаёт работать без перекомпиляции;
 - `in` → `ref readonly`: правила совместимости .NET это запрещают. Вызовы без `in` получают новое предупреждение, и с warnings-as-errors сборка потребителя падает.
 
 ## params Collections
 
 Что компилятор пишет на месте вызова `order.AddTags("vip", "express")`, и что изменилось в C# 13?
+
+`params` у последнего параметра позволяет передать переменное число аргументов: через запятую или готовой коллекцией. Такой параметр бывает только последним, и в методе он один.
 
 Normal form — вызывающий сам передал коллекцию одним аргументом. Expanded form — перечислил элементы через запятую. Компилятор сначала пробует normal form, и только если она не подходит — expanded.
 
@@ -142,7 +173,7 @@ order.AddTags();                 // пустой массив; сейчас Rosl
 order.AddTags(null);             // normal form: tags == null
 ```
 
-До C# 13 `params` принимал только одномерный массив. C# 13 (ноябрь 2024) разрешил `Span<T>`, `ReadOnlySpan<T>`, интерфейсы `IEnumerable<T>`, `IReadOnlyCollection<T>`, `IReadOnlyList<T>`, `ICollection<T>`, `IList<T>`, типы с атрибутом `[CollectionBuilder]`, который указывает фабричный метод для создания коллекции и классы с конструктором без параметров и методом `Add`, например `List<T>`.
+До C# 13 `params` принимал только одномерный массив. C# 13 разрешил `Span<T>` и `ReadOnlySpan<T>`, интерфейсы коллекций (`IEnumerable<T>`, `IReadOnlyList<T>` и другие), class или struct, который реализует `IEnumerable<T>` и имеет конструктор без параметров и метод `Add`, например `List<T>`, и типы с атрибутом `[CollectionBuilder]`, который указывает фабричный метод коллекции.
 
 `params ReadOnlySpan<T>` позволяет компилятору обойтись без массива в куче на месте вызова. Это разрешение, а не гарантия.
 
@@ -163,7 +194,6 @@ Expression<Func<string, string, string>> fixedName = (first, last) => string.Joi
 // ✅ явный массив: перегрузка Join(string, params string[])
 ```
 
-`params` бывает только у последнего параметра, и в методе он один.
 
 ## Optional and Named Arguments
 
@@ -182,16 +212,13 @@ await queries.GetOrdersAsync(customerId, includeCancelled: true); // ✅
 // компилятор пишет: GetOrdersAsync(customerId, true, false, 50, default)
 ```
 
-Литералы `false`, `50` и `default` лежат в скомпилированном коде вызывающего, а не в библиотеке.
+Литералы `false`, `50` и `default` лежат в скомпилированном коде вызывающего, а не в библиотеке. Поменяли default в библиотеке — уже собранный вызывающий код передаёт старое значение, пока его не перекомпилируют. Так же ведёт себя `const`, см. [[Const vs Readonly]].
 
 Named arguments:
 - порядок любой;
-- можно пропустить средние optional параметры: `GetOrdersAsync(id, pageSize: 20)`. Пустые запятые вместо пропуска не поддерживаются;
-- с C# 7.2 named argument может стоять не в конце, если он на своей позиции. Иначе позиционный аргумент после него — CS1738.
+- можно пропустить средние optional параметры: `GetOrdersAsync(id, pageSize: 20)`. Пустые запятые вместо пропуска не поддерживаются.
 
-Overload resolution с optional параметрами:
-1. конверсии сравниваются только для явно переданных аргументов;
-2. при равенстве побеждает кандидат, где не пришлось подставлять опущенные optional аргументы.
+При выборе перегрузки компилятор сравнивает конверсии только у явно переданных аргументов, а при равенстве побеждает кандидат, где не пришлось подставлять опущенные optional аргументы.
 
 Default берётся из сигнатуры, которую видит компилятор: через класс — из класса, через интерфейс — из интерфейса.
 
@@ -209,7 +236,7 @@ Default берётся из сигнатуры, которую видит ком
    await ((IOrderNotifier)notifier).NotifyAsync(order); // sendSms = true
    await notifier.NotifyAsync(order);                   // notifier типа SmsOrderNotifier: sendSms = false
    ```
-2. **Значение `out` после `false`.** `TryParse` на плохом вводе записывает в `out` ноль, а `out var` из условия `if` виден и после `if`. Результат `bool` проигнорировали — резерв на ноль штук без ошибки. Правило: читать `out` только в ветке `true`.
+2. **Значение `out` после `false`.** `TryParse` на плохом вводе записывает в `out` ноль, а `out var` из условия `if` виден и после `if`. `false` залогировали, но не вышли из метода — резерв на ноль штук без ошибки. Правило: читать `out` только в ветке `true`.
    ```csharp
    if (!int.TryParse(query["qty"], out var qty))
        _logger.LogWarning("Bad qty {Qty}", query["qty"]); // залогировали, но не вышли
@@ -244,19 +271,19 @@ public Task PlaceOrderAsync(Order order, CancellationToken ct) { /* ... */ }
 
 Так советует документация: при смене сигнатуры добавить перегрузку и вызывать из старой новую.
 
-Симптом: исходники компилируются, тесты зелёные, а падает только ранее собранный потребитель на проде. Урок: новый параметр, даже optional, — source compatible, но binary breaking change. Многие библиотеки делают такое только в major версии.
+Симптом: исходники компилируются, тесты зелёные, а падает только ранее собранный потребитель на проде. Урок: новый параметр, даже optional, — source compatible, но binary breaking change.
 
 ## Questions
 
-> [!qard]- Чем `ref` отличается от `out` для компилятора, и можно ли перегрузить метод только по ним?
-> `ref`: вызывающий обязан инициализировать переменную, метод может читать и писать, но писать не обязан. `out`: инициализировать не нужно, метод не читает до присваивания и обязан присвоить на каждом пути (CS0177).
-> Это правила definite assignment, компилятор проверяет их на обоих концах вызова.
-> `M(ref int)` + `M(out int)` — ошибка CS0663; `M(ref int)` + `M(in int)` тоже не компилируется. А `M(int)` + `M(in int)` допустимо.
+> [!qard]- Чем отличаются `ref`, `out` и `in`, и можно ли перегрузить метод только по модификатору?
+> Все три передают переменную вызывающего, а не копию. `ref` требует инициализации, и метод вправе её перезаписать; `out` инициализации не требует, но метод обязан присвоить значение на каждом пути (CS0177); `in` требует инициализации и запрещает запись.
+> Компилятор проверяет эти правила definite assignment и в методе, и в месте вызова. `in` берут ради большого readonly struct.
+> `M(ref int)` + `M(out int)` или `M(ref int)` + `M(in int)` не компилируются, а `M(int)` + `M(in int)` допустимо.
 
-> [!qard]- Почему у `async` метода нельзя `out`, и как вернуть из него два значения?
-> Компилятор запрещает `ref`, `out` и `in` в async методах (CS1988): метод приостанавливается на `await`, может продолжиться на другом потоке, и ссылка на переменную вызывающего может стать недействительной.
-> Два значения возвращают через `Task<(bool Found, string? PromoCode)>` и деконструкцию.
-> Если `null` однозначно значит «не найдено», хватает `Task<Order?>`.
+> [!qard]- Почему у `async` метода и итератора нельзя `out`, и как вернуть из async метода два значения?
+> Это ошибки CS1988 для async и CS1623 для итераторов.
+> Метод с `await` может продолжиться позже и на другом потоке, итератор останавливается на `yield return`. Пока метод стоит на паузе, никто не гарантирует, что переменная вызывающего, на которую указывает ссылка, ещё жива. C# 13 этот запрет для параметров не снял.
+> Два значения возвращают как `Task<(bool Found, string? PromoCode)>` и деконструируют. Если `null` однозначно значит «не найдено», хватает `Task<Order?>`.
 
 > [!qard]- Когда `in` ускоряет код, а когда нет, и зачем в C# 12 появился `ref readonly`?
 > `in` экономит копирование большого `readonly struct`; для `int` выигрыша нет. В месте вызова `in` необязателен: литерал, property или результат метода компилятор молча копирует во временную переменную.
@@ -280,13 +307,16 @@ public Task PlaceOrderAsync(Order order, CancellationToken ct) { /* ... */ }
 
 ## Related
 
-- [[CSharp Fundamentals|C# Fundamentals]] — hub: таблица `ref` / `out` / `in`, `TryXxx`, запрет в `async`.
+- [[Programming/CSharp/index|C#]] — все заметки темы.
 - [[Value vs Reference Types]] — передача по значению, defensive copy, `readonly struct`, когда `in` окупается.
+- [[Classes and Structs]] — `readonly struct` и readonly members.
 - [[Spans|Span and Memory]] — `ref` returns, `ref` locals, `scoped`, `ref struct`.
 - [[Const vs Readonly]] — тот же механизм inlining, что у default значений.
-- [[Extension Methods]] — параметр `this`.
-- [[Type Conversions]] — `Parse` и `TryParse` на плохом вводе.
 - [[Async and Await|Asynchronous Execution]] — почему async методу нельзя `ref` и `out`.
+- [[Arrays and Iterators]] — `yield` и почему итератору нельзя `ref` параметры.
+- [[Lambdas and Closures]] — захват переменных и CS1628.
+- [[Type Conversions]] — `Parse` и `TryParse` на плохом вводе.
+- [[Extension Methods]] — параметр `this`.
 
 ## References
 
@@ -294,10 +324,14 @@ public Task PlaceOrderAsync(Order order, CancellationToken ct) { /* ... */ }
 - Microsoft Learn — C# specification, Variables: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/variables
 - Microsoft Learn — C# specification, Expressions: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/expressions
 - Microsoft Learn — Errors and warnings for ref modifiers: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/ref-modifiers-errors
+- Microsoft Learn — Errors and warnings for async and await: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/async-await-errors
+- Microsoft Learn — yield statement: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/yield
+- Microsoft Learn — The history of C#: https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history
 - Microsoft Learn — Overload resolution errors: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/overload-resolution
 - dotnet/roslyn — CSharpResources.resx (CS1628 message): https://raw.githubusercontent.com/dotnet/roslyn/main/src/Compilers/CSharp/Portable/CSharpResources.resx
 - dotnet/csharplang — ref readonly parameters (C# 12): https://github.com/dotnet/csharplang/blob/main/proposals/csharp-12.0/ref-readonly-parameters.md
 - dotnet/csharplang — params collections (C# 13): https://github.com/dotnet/csharplang/blob/main/proposals/csharp-13.0/params-collections.md
+- dotnet/csharplang — ref and unsafe in iterators and async (C# 13): https://github.com/dotnet/csharplang/blob/main/proposals/csharp-13.0/ref-unsafe-in-iterators-async.md
 - Microsoft Learn — params overloads (.NET 9 compatibility): https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/9.0/params-overloads
 - Microsoft Learn — Named and optional arguments: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/named-and-optional-arguments
 - Microsoft Learn — Change rules for compatibility: https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules

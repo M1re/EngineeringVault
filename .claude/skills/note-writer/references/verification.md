@@ -51,7 +51,7 @@ Completeness & depth (the whole mechanism, not just each sentence)
       individually-true step can still be misplaced or have a step omitted between it and the next.
 - [ ] No important mechanism, nuance, number, or edge case a **senior / tech lead** is expected to
       know is omitted or hand-waved. Naming a concept without explaining how it actually works is a gap.
-- [ ] Nothing beyond that: details few tech leads know or get asked go to a sub-note. The note fits
+- [ ] Nothing beyond that: details few tech leads know or get asked go to a deeper note. The note fits
       the length budget in the `note-writer` skill.
 - [ ] Nothing reads as plausible-but-unconfirmed. Subtly wrong detail erodes trust more than an
       admitted gap — if you cannot confirm it, verify it or cut it.
@@ -70,7 +70,7 @@ Form
 - [ ] Every code fence declares a language; snippets are correct and minimal.
 - [ ] Reads dry and concrete on first read (see the `note-writer` Writing standard). Terms/acronyms
       grounded before use (no ungrounded "L1/L2/L3", "TLB"); no number-dumping. At most one analogy
-      per sub-topic, followed by the exact mechanism; no flavour labels, abstract-category filler, mid-sentence hedges, or off-topic comparisons — state
+      per section, followed by the exact mechanism; no flavour labels, abstract-category filler, mid-sentence hedges, or off-topic comparisons — state
       the literal mechanism. Concrete nouns, not vague pronouns ("the thread", not "it"); every
       sentence carries one concrete step, none only restating, decorating, or forward-pointing.
 - [ ] Required sections present and in order (see `Vault/Templates/Concept Note.md`).

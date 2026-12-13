@@ -259,7 +259,7 @@ function renderFolderDashboard(self) {
     }
     html += `</ul>`;
   }
-  if (!cards.length && !notes.length) html += `<div class="fd-empty">Empty — add notes or sub-topics here.</div>`;
+  if (!cards.length && !notes.length) html += `<div class="fd-empty">Empty — add notes or topics here.</div>`;
   html += `</div>`;
   return html;
 }

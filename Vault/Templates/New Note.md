@@ -1,17 +1,17 @@
 <%*
 /* ── New Note ────────────────────────────────────────────────────────────────
-   Create a concept note inside a sub-topic (notes live only under a sub-topic).
-   Picks the sub-topic, the title, and tags (existing base tags + add new), then
-   scaffolds the vault's concept-note format and links back to the sub-topic.
+   Create a concept note inside a topic (notes live only under a topic).
+   Picks the topic, the title, and tags (existing base tags + add new), then
+   scaffolds the vault's concept-note format and links back to the topic.
    Trigger via a hotkey or the palette ("Templater: Insert New Note").
    ────────────────────────────────────────────────────────────────────────── */
 
-// 1. Collect sub-topic folder-notes: Section/Sub-topic/index.md (exactly 2 levels).
+// 1. Collect topic folder-notes: Section/Topic/index.md (exactly 2 levels).
 const isFolderNote = (f) => {
   const t = app.metadataCache.getFileCache(f)?.frontmatter?.tags ?? [];
   return (Array.isArray(t) ? t : [t]).some((x) => String(x).toLowerCase() === "foldernote");
 };
-const subTopics = app.vault.getMarkdownFiles()
+const topics = app.vault.getMarkdownFiles()
   .filter((f) => f.name === "index.md" && f.path.split("/").length === 3 && isFolderNote(f))
   .map((f) => {
     const parts = f.path.split("/");
@@ -20,13 +20,13 @@ const subTopics = app.vault.getMarkdownFiles()
   })
   .sort((a, b) => a.label.localeCompare(b.label));
 
-if (!subTopics.length) {
-  new Notice("No sub-topics yet. Create a sub-topic first (New Sub-topic).");
+if (!topics.length) {
+  new Notice("No topics yet. Create a topic first (New Topic).");
   return;
 }
 
-// 2. Pick the sub-topic.
-const sub = await tp.system.suggester((s) => s.label, subTopics, false, "Note goes into which sub-topic?");
+// 2. Pick the topic.
+const sub = await tp.system.suggester((s) => s.label, topics, false, "Note goes into which topic?");
 if (!sub) return;
 
 // 3. Title.
@@ -67,7 +67,7 @@ while (true) {
 const tagsYaml = chosen.length ? `\n${chosen.map((t) => `  - ${t}`).join("\n")}` : " []";
 const today = tp.date.now("YYYY-MM-DD");
 
-// 5. Scaffold — the vault's concept-note format, linked back to the sub-topic.
+// 5. Scaffold — the vault's concept-note format, linked back to the topic.
 const body = `---
 title: "${title}"
 summary: ""

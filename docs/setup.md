@@ -21,23 +21,23 @@ Install from **Settings → Community plugins → Browse**. The ones this setup 
 | **Folder Notes** | Lets a section's `index.md` act as the folder's note (icon, color, dashboard). |
 | **Homepage** | Opens `index` on startup. |
 | **Obsidian Git** | Backs up the whole repo to GitHub (separate from publishing). |
-| **Banners** | Renders the Notion-style cover image/GIF on topics & sub-topics (the `banner` field). |
+| **Banners** | Renders the Notion-style cover image/GIF on sections & topics (the `banner` field). |
 | **Excalidraw**, **Advanced Tables**, **Linter**, **Templater** | Diagrams, tables, formatting, templates. |
 
 Also enable the **`notion`** CSS snippet (**Settings → Appearance → CSS snippets**) — it applies the
 Notion-inspired palette + Inter font so the vault matches the site.
 
-## 3. Creating topics, sub-topics, and notes
+## 3. Creating sections, topics, and notes
 
 Everything is scaffolded by three **Templater commands** (Command palette → *Templater: Open insert
-template modal*, or bind hotkeys). Hierarchy: **Topic → Sub-topic → Note**; notes live only inside a
-sub-topic.
+template modal*, or bind hotkeys). Hierarchy: **Section → Topic → Note**; notes live only inside a
+topic. A topic's `index.md` opens with an overview of at most 100 words.
 
 | Command | Makes | Asks for |
 | --- | --- | --- |
-| **New Topic** | a section (Programming, Security…) + a card on the home page | title, folder, description, colour, icon |
-| **New Sub-topic** | a sub-topic under a topic (C#, .NET…) | parent topic, title, folder, colour, icon |
-| **New Note** | a concept note inside a sub-topic | sub-topic, title, tags (thematic; existing + new) |
+| **New Section** | a section (Programming, Security…) + a card on the home page | title, folder, description, colour, icon |
+| **New Topic** | a topic inside a section (C#, .NET…) | parent section, title, folder, colour, icon |
+| **New Note** | a concept note inside a topic | topic, title, tags (thematic; existing + new) |
 
 Each folder-note gets a `banner` cover (default aurora) — change it per note with **Set Cover** (see
 [covers.md](covers.md)). Frontmatter uses **`status`** (`creation` → `done`, fills the progress bar)

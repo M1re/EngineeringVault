@@ -1,33 +1,33 @@
 ---
 title: "Enums"
-summary: "Что на самом деле хранится в enum, почему его номера — контракт, где TryParse, JSON и EF Core пропускают неопределённые значения, как устроены [Flags] и как хранить enum в JSON и базе данных."
+summary: "Enum — именованные константы поверх целого числа: что лежит в поле, почему `0` и номера членов — контракт, где TryParse, JSON и EF Core пропускают неопределённые значения, как устроены [Flags] и как хранить enum в JSON и базе."
 tags: [csharp, enums, serialization, ef-core]
 status: done
 publish: true
-order: 7
+order: 6
 prereqs:
-  - "[[CSharp Fundamentals]]"
+  - "[[Variables and Built-in Types]]"
 created: 2026-12-06
 ---
 
 > [!summary]
-> Основы (именованные константы поверх `int`, `0` по умолчанию, `(OrderStatus)42` без ошибки, `Enum.IsDefined`, `[Flags]` и `ToString()`) — в hub [[CSharp Fundamentals|C# Fundamentals]].
-> Эта заметка идёт глубже: что меняет базовый тип, почему номер члена — контракт, где разбор и валидация пропускают неопределённые значения, как устроены флаги и как enum живёт в JSON и в базе данных.
+> Enum — именованные константы поверх целого типа (по умолчанию `int`). В поле лежит только число: `default` — это `0`, а `(OrderStatus)42` проходит без ошибки.
+> Опасность в том, что номер или имя члена становится контрактом, как только enum покидает процесс: БД, JSON, другая сборка.
 > Ошибки с enum редко падают с исключением: старые данные молча читаются как другой член.
 
-## Underlying Type and Numbering
+## Underlying Type and Default Value
 
 Что на самом деле хранится в поле `OrderStatus`, и когда стоит объявлять `enum OrderStatus : byte`?
 
-В поле лежит только целое число базового типа (underlying type). Имена членов нужны компилятору и `ToString()`. Переменная enum может хранить любое значение базового типа, а не только объявленные.
+`enum` — именованные константы поверх целого типа, по умолчанию `int`. В поле лежит только целое число базового типа (underlying type). Имена членов нужны компилятору и `ToString()`. Переменная enum может хранить любое значение базового типа, а не только объявленные.
 
-Без `: type` базовый тип — `int`. Разрешены восемь целых типов: `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`. `char` запрещён.
+Разрешены восемь целых типов: `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`. `char` запрещён.
 
-Design guidelines советуют оставлять `int`. Исключения: флагов больше 32, interop требует другой размер, или экземпляров очень много — большие массивы, часто создаваемый тип, массовая сериализация. Одно поле `: byte` в классе обычно ничего не экономит: managed объекты выравниваются по `DWORD` (4 байта), и выигрыш появляется, только если рядом лежат несколько маленьких полей.
+Design guidelines советуют оставлять `int`. Меньший тип оправдан, когда экземпляров очень много: большие массивы, часто создаваемый тип, массовая сериализация. Другой размер нужен и для interop. Больший тип — когда флагов больше 32; у `long` 64 бита, значит до 64 флагов.
 
 Без явных значений первый член равен `0`, каждый следующий — предыдущий плюс один, в порядке объявления. Два члена могут иметь одно значение (alias). Тогда `ToString()` вернёт одно из имён, и какое именно, документация не обещает.
 
-Неявно в enum превращается только ноль. Подходит любая целая константа со значением 0: литерал `0`, `0L`, `const int`, равный нулю. Любое другое число требует явного cast.
+Неявно в enum превращается только ноль: литерал `0` и `const`, равный нулю. Любое другое число требует явного cast.
 
 ```csharp
 const int NoStatus = 0;
@@ -36,9 +36,9 @@ OrderStatus b = NoStatus;  // ✅ константа, равная нулю
 OrderStatus c = 1;         // ❌ не компилируется: нужен (OrderStatus)1
 ```
 
-Правило существует из-за значения по умолчанию: у любого struct это все нулевые биты, то есть `(OrderStatus)0`, даже если члена с нулём нет. Зачем поэтому объявлять член `0` — в hub.
+Правило существует из-за значения по умолчанию: у любого struct это все нулевые биты. `default(OrderStatus)` — это `(OrderStatus)0`, даже если члена с нулём нет. Значит, и поле, которому ничего не присвоили, содержит `(OrderStatus)0` (см. [[Value vs Reference Types]]). Поэтому документация советует почти всегда объявлять член со значением `0`. Guidelines предлагают назвать его вроде `None`; в этой заметке это `Unknown`.
 
-Члены enum — константы базового типа. Значение `const` компилятор берёт в момент компиляции, и чужая сборка увидит новое значение только после пересборки. Правила совместимости .NET ставят изменение значения члена enum в одно правило с изменением публичной константы. Вывод из этих правил: номер члена вписывается в код потребителя так же, как `const` (см. [[Const vs Readonly]]). Библиотека перенумеровала enum — непересобранный потребитель продолжает слать старые числа.
+Член enum — константа: компилятор вписывает его число прямо в код потребителя, как `const` (см. [[Const vs Readonly]]). Библиотека перенумеровала enum — непересобранный потребитель продолжает слать старые числа. Поэтому правила совместимости .NET запрещают менять значение члена так же, как значение публичной константы.
 
 Поэтому контракт — число, а не имя. Если enum покидает процесс, то есть сохраняется или отправляется туда, откуда его потом прочитают (БД, JSON, очередь, другая сборка), пишите значения явно и добавляйте члены только в конец. Переименование или удаление члена и смена базового типа — тоже breaking changes по правилам совместимости.
 
@@ -54,29 +54,29 @@ public enum OrderStatus
 
 Почему `Enum.TryParse<OrderStatus>("42", out var status)` возвращает `true`?
 
+Любое число базового типа приводится к enum явным cast без ошибки: `(OrderStatus)dto.Status` или число из БД спокойно дают `(OrderStatus)42`. Разбор строки ведёт себя так же.
+
 `Enum.Parse` и `Enum.TryParse` принимают три формы входа: имя члена, строку с числом и список имён или чисел через запятую. Список объединяется побитовым OR и разбирается без всякой проверки `[Flags]`. `TryParse` ведёт себя как `Parse`, только вместо исключения возвращает `false`.
 
 Неизвестное имя даёт `false`. А строка с числом проходит, даже если члена с таким значением нет: `"42"` превращается в `(OrderStatus)42`.
 
 Регистр по умолчанию важен: `"paid"` не найдёт `Paid`. Для этого есть перегрузка с `ignoreCase`.
 
-Валидация поэтому идёт в два шага: `TryParse`, затем `Enum.IsDefined`. Generic-перегрузка `Enum.IsDefined<TEnum>(TEnum)` есть с .NET 5.
+Запятая опасна и без `[Flags]`: `"Pending,Paid"` даёт `1 | 2 = 3`, то есть `Shipped`, и `IsDefined` отвечает `true`. Поэтому валидация — три проверки: нет запятой, `TryParse`, `Enum.IsDefined`. Generic-перегрузка `Enum.IsDefined<TEnum>(TEnum)` есть с .NET 5.
 
 ```csharp
 // GET /orders?status=42
 // ❌ BAD: "42" → true, status = (OrderStatus)42 уходит в запрос к БД
 bool parsed = Enum.TryParse(query, out OrderStatus status);
 // ✅ GOOD: одно значение без запятой; IsDefined отсекает число без члена
-bool valid = !query.Contains(',')
+bool valid = query is not null && !query.Contains(',') // число вроде "2" проходит, если член с ним есть
     && Enum.TryParse(query, out OrderStatus filter)
     && Enum.IsDefined(filter);
 ```
 
-Запятая опасна и без `[Flags]`: `"Pending,Paid"` даёт `1 | 2 = 3`, то есть `Shipped`, и `IsDefined` отвечает `true`.
-
 `IsDefined` проверяет одно объявленное значение. Комбинация флагов, которая сама не объявлена членом, даёт `false`. Объявленная комбинация, например `All`, даёт `true`. Для флагов нужна маска (см. Pitfall 1).
 
-Последняя линия защиты — `switch`. Switch expression, который перечисляет все именованные члены, всё равно получает warning CS8524: необработанными остаются неименованные значения вроде `(OrderStatus)42`.
+Последняя линия защиты — `switch`. Switch expression, который перечисляет все именованные члены, всё равно получает warning CS8524: необработанными остаются неименованные значения вроде `(OrderStatus)42` (см. [[Pattern Matching]]).
 
 ```csharp
 string Label(OrderStatus status) => status switch
@@ -119,13 +119,9 @@ bool acceptsCard = (methods & PaymentMethods.Card) != 0; // проверить: 
 
 Отсюда ловушка: `HasFlag(None)` всегда `true`. Побитовое AND с нулём всегда даёт ноль, и ноль равен `flag`. Поэтому ноль у флагов — не флаг. Guidelines: избегайте нулевого значения, если только оно не означает «все флаги сброшены», и называйте его `None`.
 
-В `int` помещается 32 флага; если флагов больше, guidelines советуют больший базовый тип. У `long` 64 бита, значит до 64 флагов.
-
 Что меняет сам атрибут `[Flags]`. Документированный эффект — форматирование. Без атрибута `ToString()` необъявленной комбинации печатает число `"3"`, с атрибутом — `"Card, Wallet"`. От этого зависит и строковый JSON-конвертер (см. Enums in JSON). Значение с битом, которого нет ни в одном члене, печатается целиком числом даже с `[Flags]`.
 
-Что от атрибута не зависит: побитовые операторы, разбор списка через запятую и формула `HasFlag`. Но добавить `[Flags]` к уже опубликованному enum — breaking change по правилам совместимости .NET: вывод `ToString()` у потребителей меняется.
-
-До .NET Core 2.1 `HasFlag` аллоцировал память на каждом вызове: 48 байт в benchmark из блога .NET. С 2.1 это JIT intrinsic: JIT генерирует тот же код, что и ручная проверка через `&`, и аллокаций 0.
+Что от атрибута не зависит: побитовые операторы, разбор списка через запятую и формула `HasFlag`. Добавить `[Flags]` к уже опубликованному enum — breaking change по правилам совместимости .NET; причина — у потребителей меняется вывод `ToString()`.
 
 ## Enums in JSON
 
@@ -150,12 +146,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 - число по-прежнему принимается: `allowIntegerValues` по умолчанию `true`. `"status": 42` всё так же даёт `(OrderStatus)42`;
 - значение `[Flags]` пишется как `"Card, Wallet"`, через запятую и пробел.
 
-Что получит клиент на `JsonException`, зависит от стека. Minimal APIs при ошибках binding, «например malformed JSON или ошибки преобразования типов», вне Development сразу пишут 400. В Development они бросают `BadHttpRequestException`.
-
-В контроллерах `SystemTextJsonInputFormatter` кладёт ошибку десериализации в `ModelState`, а `[ApiController]` на невалидный `ModelState` сам отвечает 400 с `ValidationProblemDetails`.
-
-> [!warning] Unverified
-> Документация прямо не говорит, что неизвестная строка enum считается ошибкой binding в minimal APIs. Проверьте ответ тестом на своём стеке.
+Что клиент получит на `JsonException` (обычно 400), решает стек — см. [[Model Binding]].
 
 Число или строка в контракте:
 
@@ -198,9 +189,9 @@ modelBuilder.Entity<Order>().Property(o => o.Status)
    bool bad = Enum.IsDefined(methods);               // ❌ Card | Wallet → false
    bool good = (methods & ~PaymentMethods.All) == 0; // ✅ любой набор известных флагов
    ```
-2. **JSON принимает неопределённые числа.** Клиент шлёт `"status": 42`. System.Text.Json приводит число к enum и без конвертера, и с `JsonStringEnumConverter`, который по умолчанию разрешает числа. `(OrderStatus)42` сохраняется в БД. Исправление: `IsDefined` в валидации или `new JsonStringEnumConverter(allowIntegerValues: false)`. Компромисс: запрет чисел защищает контракт, но ломает клиентов, которые уже шлют числа.
+2. **Неопределённые числа извне.** `(OrderStatus)dto.Status`, число из БД и JSON `"status": 42` (даже с `JsonStringEnumConverter`) принимают `42`. Заказ сохраняется с `(OrderStatus)42` и зависает без статуса: ни один обработчик его не узнаёт. Исправление: `Enum.IsDefined` на границе системы или `new JsonStringEnumConverter(allowIntegerValues: false)`. Компромисс: запрет чисел защищает контракт, но ломает клиентов, которые уже шлют числа.
 3. **Переименование члена при строковом хранении.** `Cancelled` → `Canceled` компилируется везде. Старые строки в БД дают `InvalidOperationException`, старый JSON с `"Cancelled"` — `JsonException`. Смена только регистра (`cancelled`) ещё читается: оба конвертера ищут имя без учёта регистра. Компромисс строкового хранения: вы получаете читаемость и свободу менять порядок, а платите тем, что имена заморожены как контракт. Оставьте старое имя или мигрируйте данные.
-4. **`0` как настоящее значение.** `PaymentMethods.Card = 0`: «нет способов» и «только карта» — одно число, а `HasFlag(Card)` возвращает `true` для любого значения. То же с `OrderStatus.Pending = 0`: заказ, которому забыли выставить статус, выглядит ожидающим оплаты, потому что `default` — это `(OrderStatus)0`. Исправление: `0` — это `None` или `Unknown`.
+4. **`0` как настоящее значение.** `PaymentMethods.Card = 0`: «нет способов» и «только карта» — одно число, а `HasFlag(Card)` возвращает `true` для любого значения. То же с `OrderStatus.Pending = 0`: заказ, которому забыли выставить статус, выглядит ожидающим оплаты. Исправление: `0` — это `None` или `Unknown`.
 
 ## In Production
 
@@ -231,12 +222,12 @@ public enum OrderStatus
 
 > [!qard]- Что хранится в переменной enum, какие бывают базовые типы и зачем их менять?
 > Только целое число базового типа; имена существуют для компилятора и `ToString()`. Переменная может хранить любое значение этого типа, не только объявленное.
-> Базовый тип — один из восьми целых (`byte` … `ulong`), по умолчанию `int`, `char` нельзя.
-> Меньший тип оправдан в больших массивах и при массовой сериализации или interop; больший — при флагах сверх 32. Одно поле `: byte` в классе почти ничего не экономит из-за выравнивания. Смена базового типа у опубликованного enum — breaking change.
+> Базовый тип — один из восьми целых (`byte` … `ulong`), по умолчанию `int`, `char` нельзя. `default` — это `0` даже без такого члена, поэтому член `0` объявляют сами: `Unknown` или `None`.
+> Меньший тип оправдан в больших массивах и при массовой сериализации или interop; больший — при флагах сверх 32. Смена базового типа у опубликованного enum — breaking change.
 
 > [!qard]- Почему `Enum.TryParse` может вернуть `true` для значения, которого нет в enum, и как правильно валидировать вход?
 > `TryParse` принимает строку с числом и возвращает enum с этим числом, даже если члена нет: `"42"` → `(OrderStatus)42`. `false` бывает только для неизвестного имени.
-> Правильно: `TryParse`, затем `Enum.IsDefined`. Для `[Flags]` `IsDefined` не подходит — нужна маска `(value & ~All) == 0`.
+> Правильно: проверить, что запятой нет, затем `TryParse` и `Enum.IsDefined`. Для `[Flags]` `IsDefined` не подходит — нужна маска `(value & ~All) == 0`.
 > В `switch` по enum добавляют ветку `_ => throw`: без неё даже полный список членов даёт warning CS8524.
 
 > [!qard]- Как устроен `[Flags]` enum, и что на самом деле делает атрибут `[Flags]`?
@@ -256,12 +247,14 @@ public enum OrderStatus
 
 ## Related
 
-- [[CSharp Fundamentals|C# Fundamentals]] — hub: enum поверх `int`, `0` по умолчанию, `Enum.IsDefined`, `[Flags]` и `ToString()`.
+- [[Programming/CSharp/index|C#]] — тема.
+- [[Variables and Built-in Types]] — целые типы, на которых стоит enum.
 - [[Const vs Readonly]] — почему значения констант вписываются в код потребителя.
 - [[Type Conversions]] — приведения enum ↔ `int`, unboxing.
 - [[Pattern Matching]] — switch expressions и exhaustiveness.
 - [[Generics]] — constraint `where T : struct, Enum`.
-- [[Value vs Reference Types]] — enum как value type.
+- [[Value vs Reference Types]] — enum как value type, значение по умолчанию.
+- [[Model Binding]] — как ошибка десериализации enum превращается в 400.
 
 ## References
 
@@ -278,18 +271,14 @@ public enum OrderStatus
 - Microsoft Learn — FlagsAttribute: https://learn.microsoft.com/en-us/dotnet/api/system.flagsattribute
 - Microsoft Learn — Enum design guidelines: https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/enum
 - Microsoft Learn — Library change rules: https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules
-- Microsoft Learn — JsonOptions.AllowInputFormatterExceptionMessages: https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.jsonoptions.allowinputformatterexceptionmessages
 - Microsoft Learn — Pattern-matching warnings (CS8509, CS8524): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/pattern-matching-warnings
 - dotnet/runtime — Enum.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Enum.cs
-- .NET Blog — Performance improvements in .NET Core 2.1: https://devblogs.microsoft.com/dotnet/performance-improvements-in-net-core-2-1
 - Microsoft Learn — Customize properties with System.Text.Json (enums): https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/customize-properties
 - Microsoft Learn — JsonStringEnumConverter: https://learn.microsoft.com/en-us/dotnet/api/system.text.json.serialization.jsonstringenumconverter
 - Microsoft Learn — JsonStringEnumConverter<TEnum>: https://learn.microsoft.com/en-us/dotnet/api/system.text.json.serialization.jsonstringenumconverter-1
 - dotnet/runtime — JsonStringEnumConverter.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Text.Json/src/System/Text/Json/Serialization/JsonStringEnumConverter.cs
 - dotnet/runtime — EnumConverter.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Text.Json/src/System/Text/Json/Serialization/Converters/Value/EnumConverter.cs
 - dotnet/runtime — EnumConverterFactory.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Text.Json/src/System/Text/Json/Serialization/Converters/Value/EnumConverterFactory.cs
-- Microsoft Learn — Handle errors in minimal APIs: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/handle-errors
-- Microsoft Learn — Create web APIs with ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/web-api/
 - Microsoft Learn — Minimal API responses (ConfigureHttpJsonOptions): https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/responses
 - Microsoft Learn — Format response data in ASP.NET Core Web API: https://learn.microsoft.com/en-us/aspnet/core/web-api/advanced/formatting
 - Microsoft Learn — EF Core value conversions: https://learn.microsoft.com/en-us/ef/core/modeling/value-conversions

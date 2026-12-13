@@ -2,43 +2,90 @@
 publish: true
 title: Equality and Hashing
 created: 2026-12-06
-modified: 2026-12-08T14:13:58.368Z
-published: 2026-12-08T14:13:58.368Z
+modified: 2026-12-13T14:49:53.829Z
+published: 2026-12-13T14:49:53.829Z
 tags:
   - equality
   - hashing
   - collections
   - csharp
-summary: "Контракт Equals и GetHashCode, полная реализация равенства, устройство Dictionary внутри и IEqualityComparer<T>: что спрашивают о равенстве после основ."
+summary: "`==` против `Equals`, контракт Equals и GetHashCode, полная реализация равенства, как `Dictionary` ищет ключ и `IEqualityComparer<T>`."
 status: done
-order: 15
+order: 13
 prereqs:
-  - "[[CSharp Fundamentals]]"
   - "[[Value vs Reference Types]]"
 ---
 
 > [!summary]
-> `Equals` и `GetHashCode` — контракт, на котором держатся `Dictionary`, `HashSet` и LINQ. Несимметричный `Equals`, плохой hash или несогласованный comparer не бросают исключений: коллекция молча теряет ключи или превращает O(1) в O(n).
+> `==` у класса сравнивает ссылки, `Equals` — то, что переопределил тип. `Equals` и `GetHashCode` — контракт, на котором держатся `Dictionary`, `HashSet` и LINQ. Несимметричный `Equals`, плохой hash или несогласованный comparer не бросают исключений: коллекция молча теряет ключи или превращает O(1) в O(n).
 
-Основы (`==` против `Equals`, контракт «равные → один hash code», `record` как ключ) — в хабе [[CSharp Fundamentals|C# Fundamentals]]. Равенство struct — в [[Value vs Reference Types]]. Здесь то, что спрашивают дальше.
+## == vs Equals
+
+Чем `==` отличается от `Equals`, и что сравнивает класс по умолчанию?
+
+У класса по умолчанию и `==`, и `Equals` сравнивают ссылки: равен только тот же самый объект. По значению сравнивают `string` и `record`. Равенство struct — в [[Value vs Reference Types]].
+
+- `Equals` — виртуальный метод: вызывается override реального типа объекта.
+- `==` — статический оператор: компилятор выбирает его по compile-time типам операндов. Класс переопределил `Equals`, но не перегрузил `==` — `==` всё ещё сравнивает ссылки.
+- `Object.ReferenceEquals(a, b)` проверяет identity — один ли это объект — и перегрузки `==` не видит.
+
+Пример: две единицы, упакованные в `object` (boxing), — два разных объекта в куче. `a == b` сравнивает ссылки и даёт `false`, а `a.Equals(b)` вызывает `Int32.Equals` и даёт `true`.
+
+```csharp
+object a = 1; object b = 1;     // две разные коробки с int внутри
+Console.WriteLine(a == b);      // False: сравниваются ссылки на коробки
+Console.WriteLine(a.Equals(b)); // True: Int32.Equals сравнивает значения
+```
+
+Когда `object` сравнивают со `string`, компилятор предупреждает о сравнении ссылок: CS0252, если `object` слева (приведите левую часть к `string`), CS0253, если справа. Оба — warnings level 2.
+
+## Hash Contract
+
+Почему `Dictionary<OrderKey, Order>` не находит заказ по ключу, который только что положили?
+
+`Dictionary` ищет ключ в два шага:
+
+1. Вызывает `GetHashCode` у ключа и по hash code выбирает корзину (bucket).
+2. В корзине у каждой записи сначала сравнивает сохранённый hash code и только при совпадении вызывает `Equals`. По умолчанию сравнивает `EqualityComparer<TKey>.Default`: он берёт `IEquatable<T>.Equals(T)`, если тип его реализует, иначе override `Object.Equals`.
+
+Отсюда контракт `Object.GetHashCode`:
+
+1. Равные по `Equals` объекты дают один hash code; неравные могут совпасть, это collision.
+2. Hash code не меняется, пока не меняется состояние, от которого зависит `Equals`. Гарантия действует только в пределах одного запуска.
+3. Поэтому его не сохраняют в БД, не сериализуют и не передают в другой процесс.
+
+Переопределили `Equals` без `GetHashCode` — нарушено правило 1: равные ключи попадают в разные корзины, и поиск молча промахивается. Компилятор выдаёт warning CS0659, level 3.
+
+```csharp
+// ❌ BAD: Equals по полям, GetHashCode по ссылке (warning CS0659)
+public sealed class OrderKey(string customerId, string number)
+{
+    public string CustomerId => customerId;
+    public string Number => number;
+    public override bool Equals(object? obj) => obj is OrderKey k && k.CustomerId == CustomerId && k.Number == Number;
+}
+cache[new OrderKey("C-7", "1001")] = order;
+cache.ContainsKey(new OrderKey("C-7", "1001")); // почти всегда false: hash code другой, до Equals дело не доходит
+```
+
+`return 0;` из `GetHashCode` контракт не нарушает, и ключ по-прежнему найдётся. Но все ключи лягут в одну корзину, и каждый поиск пройдёт по всем записям с `Equals`: O(n) вместо O(1).
+
+Самый простой правильный ключ — `record`. Компилятор генерирует `Equals`, `GetHashCode`, `==` и `!=` по всем полям, включая backing fields auto-property и поля базового record, и сравнивает ещё runtime type через `EqualityContract`. Свои `GetHashCode` и `Equals(OrderKey?)` объявить можно (лучше оба сразу), `==`, `!=` и `Equals(object)` — нет. Подробнее в [[Records]].
+
+```csharp
+public sealed record OrderKey(string CustomerId, string Number); // все члены равенства генерирует компилятор
+```
 
 ## Equals Contract
 
-Почему `order.Equals(discounted)` возвращает `true`, а `discounted.Equals(order)` — `false`, и чем это грозит `HashSet`?
+Почему `order.Equals(discounted)` возвращает `true`, а `discounted.Equals(order)` — `false`, и чем это грозит `Dictionary`?
 
-Документация `Object.Equals(Object)` перечисляет шесть утверждений, верных для любой реализации (`x`, `y`, `z` не `null`):
-
-1. reflexive: `x.Equals(x)` — `true`;
-2. symmetric: `x.Equals(y)` возвращает то же, что `y.Equals(x)`;
-3. `x.Equals(y)` — `true`, если оба `NaN`;
-4. transitive: из `x.Equals(y)` и `y.Equals(z)` следует `x.Equals(z)`;
-5. consistent: повторные вызовы дают тот же ответ, пока объекты не меняются;
-6. `x.Equals(null)` — `false`. Исключений `Equals` не бросает вообще.
+Контракт `Equals` для ненулевых `x`, `y`, `z`: reflexive, symmetric, transitive, consistent; `x.Equals(null)` — `false`, и сам `Equals` не бросает исключений.
 
 Как наследование ломает симметрию. `Order.Equals` проверяет `obj is Order`, и наследник `DiscountedOrder` эту проверку проходит. `DiscountedOrder.Equals` проверяет `obj is DiscountedOrder`, и обычный `Order` её не проходит. В одну сторону объекты равны, в другую — нет.
 
 ```csharp
-// в классе Order (DiscountedOrder GetHashCode не переопределяет, hash у обоих по Number):
+// в классе Order (DiscountedOrder GetHashCode не переопределяет — warning CS0659 игнорируем ради примера; hash у обоих по Number):
 public override bool Equals(object? obj) => obj is Order o && o.Number == Number;
 public override int GetHashCode() => Number.GetHashCode();
 // в классе DiscountedOrder : Order:
@@ -47,13 +94,13 @@ order.Equals(discounted); // true: DiscountedOrder проходит провер
 discounted.Equals(order); // false: Order не DiscountedOrder
 ```
 
-Чем это грозит `HashSet`. В текущей реализации `HashSet` и `Dictionary` вызывают `Equals` в одну сторону: сохранённый элемент слева, искомый справа. Документация этот порядок не обещает. Значит, `HashSet<Order>` с `order` внутри на `Contains(discounted)` ответит `true`, а с `discounted` внутри на `Contains(order)` — `false`. Ответ зависит от того, кого положили первым.
+В текущей реализации `Dictionary` вызывает `Equals` в одну сторону — сохранённый ключ слева, искомый справа, и документация этот порядок не обещает. Ответ `ContainsKey` зависит от того, кого положили первым.
 
 Три исправления:
 
-- `sealed` класс. Наследников нет, compile-time и runtime типы совпадают, проверка типа не нужна. Самый простой путь.
-- Иерархия с проверкой типа. `Equals(Order?)` делают `virtual`, чтобы наследник добавил свои поля. В базе первой идёт проверка `GetType() == other.GetType()`: объекты разных runtime-типов никогда не равны, и `GetHashCode` хеширует `GetType()` вместе с полями. Цена: `DiscountedOrder` с теми же данными больше не равен `Order`.
-- `record`. Компилятор добавляет property `EqualityContract`, который возвращает `Type` record. Сгенерированный `Equals` сравнивает runtime type через него и поля, поэтому симметрия и транзитивность соблюдаются сами. Подробнее в [[Records]].
+- `sealed` класс: наследников нет, compile-time и runtime типы совпадают, проверка типа не нужна.
+- Проверка `GetType() == other.GetType()` в базовом `Equals`: объекты разных runtime-типов не равны, а `GetHashCode` хеширует `GetType()` вместе с полями. Цена: `DiscountedOrder` с теми же данными больше не равен `Order`.
+- `record`: сгенерированный `Equals` сравнивает runtime type через `EqualityContract`, и симметрия соблюдается сама.
 
 ## Implementing Equality
 
@@ -61,7 +108,7 @@ discounted.Equals(order); // false: Order не DiscountedOrder
 
 Члены пишут набором:
 
-- `Equals(OrderKey?)` из `IEquatable<OrderKey>` — типизированное сравнение без boxing. Его выбирает `EqualityComparer<T>.Default`, а через него `Dictionary` и `HashSet`.
+- `Equals(OrderKey?)` из `IEquatable<OrderKey>` — сравнение без boxing; его берёт `EqualityComparer<T>.Default`.
 - `override Equals(object?)` — делегирует в типизированный метод.
 - `override GetHashCode()` — из тех же полей, что и `Equals`.
 - `operator ==` и `operator !=` — только парой, иначе ошибка CS0216. Оба делегируют в `Equals`.
@@ -93,28 +140,19 @@ public static bool operator ==(OrderKey? a, OrderKey? b)
     => a == null ? b is null : a.Equals(b); // ❌ a == null снова вызывает этот же оператор → StackOverflowException
 ```
 
-Исправление — `a is null`, как в `OrderKey` выше: компилятор гарантирует, что `is null` не вызывает пользовательский `==`. Identity («это один и тот же объект») у типа с перегруженным `==` проверяют через `Object.ReferenceEquals(a, b)`.
+Исправление — `a is null`, как в `OrderKey` выше: компилятор гарантирует, что `is null` не вызывает пользовательский `==`.
 
-Когда перегружать `==` у класса. Документация `Object.Equals`: большинство reference types `==` не перегружают, даже если переопределили `Equals`; тип с семантикой значения обязан. Design guidelines против перегрузки у изменяемых reference types: от `==` у класса разработчик ждёт сравнения ссылок.
+Когда перегружать `==` у класса: тип с семантикой значения перегружает, изменяемый reference type — нет. От `==` у класса разработчик ждёт сравнения ссылок.
 
 Правило: ключ пишут как `sealed record`, и компилятор генерирует все члены. Вручную — когда тип наследует от класса, который не record, или record не подходит по другой причине.
 
-## GetHashCode and HashCode
+## Hash Fields and HashCode
 
-Можно ли вернуть из `GetHashCode` константу, и что тогда станет со скоростью `Dictionary`?
+Из каких полей строить `GetHashCode`, и почему hash строки другой при каждом запуске?
 
-Контракт из документации `Object.GetHashCode`:
+Из правила 1 контракта следует: hash можно строить из части полей `Equals`, но не из полей, которых `Equals` не сравнивает. Иначе равные объекты получат разный hash. Компромисс: меньше полей — дешевле hash, но больше collisions.
 
-1. Равные по `Equals` объекты возвращают один hash code.
-2. Неравные объекты могут совпасть по hash code. Такое совпадение называют collision.
-3. Hash code не меняется, пока не меняется состояние, от которого зависит `Equals`, и только в пределах одного запуска. Поэтому ключ не меняют, пока он лежит в `Dictionary`.
-4. Hash code — не постоянное значение. Его не сохраняют в БД, не сериализуют и не передают в другой процесс. Реализация по умолчанию может отличаться между реализациями .NET и платформами.
-
-`return 0;` контракт не нарушает: правило 1 выполнено, правило 2 разрешает совпадения. Значит, поиск по-прежнему найдёт ключ. Но все ключи попадут в одну корзину, и каждый поиск пройдёт по всем записям, вызывая `Equals`. Документация: с плохим hash поиск идёт за O(n), а не за O(1).
-
-Какие поля брать. Из правила 1 следует: hash можно строить из части полей `Equals`, но не из полей, которых `Equals` не сравнивает. Иначе равные объекты получат разный hash. Компромисс: меньше полей — дешевле hash, но больше collisions.
-
-`HashCode.Combine` принимает от одного до восьми значений. Для большего числа значений или коллекции создают экземпляр `HashCode`: `Add` на каждое значение, затем один вызов `ToHashCode()`. Порядок значений важен: XOR даёт одинаковый hash для `(5, 8)` и `(8, 5)`, а `HashCode.Combine` — разный.
+`HashCode.Combine` принимает от одного до восьми значений. Для большего числа значений или коллекции создают экземпляр `HashCode`: `Add` на каждое значение, затем один вызов `ToHashCode()`. Порядок значений важен: XOR даёт одинаковый hash для `(5, 8)` и `(8, 5)`, а `HashCode.Combine` учитывает порядок.
 
 ```csharp
 public override int GetHashCode() // OrderLinesKey: ключ из строк заказа
@@ -125,7 +163,9 @@ public override int GetHashCode() // OrderLinesKey: ключ из строк з�
 }
 ```
 
-`string.GetHashCode()`. Документация обещает немногое: hash одной строки может отличаться между версиями и платформами .NET и даже между двумя запусками программы. В текущей реализации seed случайный на каждый процесс (алгоритм Marvin). Зачем: документация `GetHashCode` предупреждает, что атакующий, который управляет вводом, может подобрать ключи с одинаковым hash. Со случайным seed такие строки нельзя подобрать заранее, и `Dictionary` с ключами из запроса не деградирует до O(n). У `HashCode` случайный seed документирован: результат детерминирован только внутри одного процесса ОС.
+`string.GetHashCode()` может давать разный hash одной строки между версиями, платформами и запусками. В текущей реализации seed случайный на каждый процесс (алгоритм Marvin), и заранее подобрать коллизии нельзя. `Dictionary<string, …>` в текущей реализации начинает с более быстрого нерандомизированного hash и переключается на Marvin, когда цепочка набирает больше коллизий, чем порог `HashCollisionThreshold` в исходниках runtime.
+
+У `HashCode` seed тоже случайный: результат детерминирован только внутри процесса ОС.
 
 ## Inside Dictionary
 
@@ -134,10 +174,10 @@ public override int GetHashCode() // OrderLinesKey: ключ из строк з�
 Устройство в текущей реализации:
 
 - `int[] _buckets` — для каждой корзины номер первой записи её цепочки (1-based).
-- `Entry[] _entries` — сами записи. В `Entry` лежат `hashCode`, `next`, `key` и `value`.
-- `next` — индекс следующей записи той же корзины, `-1` — конец цепочки. Это separate chaining (раздельные цепочки): ключи одной корзины не ищут свободное место в массиве, а связываются в список.
+- `Entry[] _entries` — сами записи: `hashCode`, `next`, `key`, `value`.
+- `next` — индекс следующей записи той же корзины, `-1` — конец цепочки. Это separate chaining: ключи одной корзины связаны в список, а не ищут свободное место в массиве.
 
-Поиск в текущей реализации, по шагам:
+Поиск по шагам:
 
 1. `GetHashCode` вызывается один раз, через comparer.
 2. Индекс корзины = hash mod `_buckets.Length`.
@@ -147,40 +187,33 @@ public override int GetHashCode() // OrderLinesKey: ключ из строк з�
 
 Документация называет поиск по ключу «very fast, close to O(1)». O(n) он становится, когда большая доля ключей даёт одинаковый hash и цепочка растёт.
 
-Resize в текущей реализации:
-
-1. `_entries` заполнен, а нужно вставить ещё одну запись.
-2. Новый размер — простое число не меньше удвоенного `Count`, из внутренней таблицы простых чисел.
-3. Каждая запись раскладывается по новым корзинам по сохранённому `hashCode`. `GetHashCode` заново не вызывается.
-
-Документация: если ёмкость приходится увеличивать, `Add` становится O(n). Когда размер известен заранее, передают `capacity`, и промежуточных resize нет.
+Resize: когда `_entries` заполнен, текущая реализация берёт простое число не меньше удвоенного `Count` и раскладывает записи по сохранённому `hashCode`, не вызывая `GetHashCode` заново. Документация оценивает такой `Add` в O(n). Когда размер известен заранее, передают `capacity`, и промежуточных resize нет.
 
 ```csharp
 var cache = new Dictionary<OrderKey, Order>(capacity: orders.Count); // без промежуточных resize и перераскладки по корзинам
 ```
 
-`HashSet<T>` устроен так же, только без value: `_buckets`, `_entries` и записи с `HashCode`, `Next`, `Value`. Free list при `Remove`, таблица простых чисел и `FastMod` — в [[Collections Internals]].
+`HashSet<T>` устроен так же, только без value; детали — в [[Collections Internals]].
 
 ## IEqualityComparer<T>
 
 Как сделать `Dictionary<string, Customer>`, где `"c-7"` и `"C-7"` — один ключ, не меняя `string`?
 
-`IEqualityComparer<T>` — равенство, заданное снаружи типа. Его передают коллекции, и она сравнивает им вместо равенства самого типа. Два метода: `bool Equals(T? x, T? y)` и `int GetHashCode(T obj)`. Контракт тот же: если `Equals(x, y)` — `true`, hash codes обязаны совпасть.
+`IEqualityComparer<T>` — равенство, заданное снаружи типа: коллекция сравнивает им вместо равенства самого типа. Два метода: `bool Equals(T? x, T? y)` и `int GetHashCode(T obj)`, контракт тот же.
 
 Он нужен, когда тип не ваш (`string`, DTO из библиотеки), когда одному типу нужно разное равенство в разных местах и когда entity сохраняет равенство по ссылке, а сравнить по данным нужно в одном месте.
 
 Куда передаётся:
 
-- конструкторы `Dictionary` и `HashSet`; property `Dictionary.Comparer` возвращает его, по умолчанию это `EqualityComparer<T>.Default`;
-- перегрузки LINQ: `Distinct`, `Contains`, `GroupBy`, `ToDictionary`, `ToHashSet`;
-- `DistinctBy` (.NET 6+) принимает key selector, когда достаточно сравнить по ключу.
+- конструкторы `Dictionary` и `HashSet`; property `Dictionary.Comparer` возвращает его, по умолчанию `EqualityComparer<T>.Default`;
+- перегрузки LINQ: `Distinct`, `Contains`, `GroupBy`, `ToDictionary`, `ToHashSet`; `DistinctBy` (.NET 6+) берёт key selector, когда хватает ключа.
 
 Готовые comparers:
 
-- `StringComparer.OrdinalIgnoreCase` сравнивает так, будто обе строки переведены в верхний регистр по invariant culture. Он для кодов, идентификаторов и путей. Культуры — в разделе Strings хаба [[CSharp Fundamentals|C# Fundamentals]].
+- `StringComparer.OrdinalIgnoreCase` сравнивает так, будто обе строки переведены в верхний регистр по invariant culture. Он для кодов, идентификаторов и путей. Культуры — в [[Strings and StringBuilder]].
 - `EqualityComparer<T>.Create(equals, getHashCode)` (.NET 8+) собирает comparer из lambda. Без `getHashCode` его `GetHashCode` бросает `NotSupportedException`.
 
-Без comparer работает `EqualityComparer<T>.Default`: если `T` не реализует `IEquatable<T>`, он вызывает override `Object.Equals` и `Object.GetHashCode`. Свой comparer документация советует наследовать от `EqualityComparer<T>`, а не реализовывать интерфейс напрямую.
+Частая ошибка — нормализовать ключ при каждом обращении вместо comparer в конструкторе:
 
 ```csharp
 var customer = _customers[code.ToUpperInvariant()]; // ❌ BAD: новая строка, если в code есть строчные буквы, и каждый вызов должен помнить про регистр
@@ -189,13 +222,19 @@ var customers = new Dictionary<string, Customer>(StringComparer.OrdinalIgnoreCas
 
 ## Pitfalls & Trade-offs
 
-1. **Comparer, у которого `Equals` и `GetHashCode` не согласованы.** `Equals` игнорирует регистр, `GetHashCode` нет. Равные ключи попадают в разные корзины: в `HashSet` появляются дубликаты, `Dictionary` промахивается. Исправление: hash от того же comparer, `StringComparer.OrdinalIgnoreCase.GetHashCode(c.Code)`.
+1. **Изменяемый ключ в `HashSet` или `Dictionary`.** `GetHashCode` у `Order` считается по `Status`. Оплата меняет `Status`: объект лежит в корзине старого hash, поиск идёт по новому, и заказ «теряется» в hash-таблице. Один заказ обработают дважды. Исправление: не хешировать поля, которые меняются, пока объект лежит в коллекции. Entity оставляет равенство по ссылке, а множество строят по стабильному значению: `OrderKey` или `HashSet<int>` уже сохранённых `Id`.
+   ```csharp
+   var inProgress = new HashSet<Order> { order }; // hash code по Status = Pending
+   order.MarkPaid();                              // Status = Paid, hash code другой
+   inProgress.Contains(order);                    // может вернуть false: ищем в другой корзине
+   ```
+2. **Comparer, у которого `Equals` и `GetHashCode` не согласованы.** `Equals` игнорирует регистр, `GetHashCode` нет. Равные ключи попадают в разные корзины: в `HashSet` появляются дубликаты, `Dictionary` промахивается. Исправление: hash от того же comparer, `StringComparer.OrdinalIgnoreCase.GetHashCode(c.Code)`.
    ```csharp
    var byCode = EqualityComparer<Customer>.Create((x, y) => string.Equals(x?.Code, y?.Code, StringComparison.OrdinalIgnoreCase),
        c => c.Code.GetHashCode()); // ❌ "c-7" и "C-7" равны, но hash разный
    ```
-2. **Слишком мало полей в hash.** `OrderKey` хеширует только `CustomerId`. Это законно, но 50 000 заказов крупного клиента лягут в одну цепочку, и поиск его заказов замедлится до O(n). Выигрыш — дешёвый hash, цена — collisions. Исправление: все поля `Equals`.
-3. **`GetHashCode` как стабильное число.** События заказов раскладывают по 4 partitions через hash строки `CustomerId`. В текущей реализации у каждого процесса свой seed, документация допускает разные значения между запусками. Два экземпляра сервиса отправят одного клиента в разные partitions, и порядок его событий сломается. Вдобавок `Math.Abs(int.MinValue)` бросает `OverflowException`. Исправление: маршрутизировать по самому ключу или по hash с фиксированным алгоритмом и seed, например `XxHash3` из пакета `System.IO.Hashing` (seed по умолчанию 0). Явной гарантии стабильности между версиями пакета его страница не даёт.
+3. **Слишком мало полей в hash.** `OrderKey` хеширует только `CustomerId`: 50 000 заказов крупного клиента лягут в одну цепочку, и поиск его заказов замедлится до O(n). Исправление: все поля `Equals`.
+4. **`GetHashCode` как стабильное число.** События заказов раскладывают по 4 partitions через hash строки `CustomerId`. Два экземпляра сервиса посчитают для одного клиента разный hash, отправят его события в разные partitions, и порядок событий сломается. Вдобавок `Math.Abs(int.MinValue)` бросает `OverflowException`. Исправление: маршрутизировать по самому ключу или по hash с фиксированным алгоритмом и seed, например `XxHash3` из пакета `System.IO.Hashing` (seed по умолчанию 0). Явной гарантии стабильности между версиями пакета его страница не даёт.
    ```csharp
    var partition = Math.Abs(evt.CustomerId.GetHashCode()) % 4; // ❌ CustomerId — string: в другом процессе другой номер
    ```
@@ -231,10 +270,15 @@ var deduped = rows.Select(ParseOrder).DistinctBy(o => (o.CustomerId, o.Number));
 
 ## Questions
 
+> [!qard]- Чем `==` отличается от `Equals`, и почему вместе с `Equals` переопределяют `GetHashCode`?
+> `Equals` — виртуальный, вызывается override реального типа. `==` — статический оператор; без перегрузки он сравнивает ссылки, даже при переопределённом `Equals`.
+> `Dictionary` по `GetHashCode` выбирает корзину и только в ней сравнивает `Equals`. Равные объекты с разным hash code попадают в разные корзины, и поиск молча промахивается (CS0659).
+> Проще всего взять `record`, иначе `HashCode.Combine` по тем же полям. Поля ключа не должны меняться, пока объект лежит в словаре.
+
 > [!qard]- Какие правила у контракта `Equals`, и как наследование ломает симметрию?
-> Документация `Object.Equals` требует reflexive, symmetric, transitive, consistent, `x.Equals(null) == false` и правило для `NaN`. `Equals` не бросает исключений.
+> Reflexive, symmetric, transitive, consistent, `x.Equals(null) == false`; исключений `Equals` не бросает.
 > Базовый `Equals` с `obj is Order` пропускает наследника, а `Equals` наследника базу не пропускает. Коллекция сравнивает в одну сторону, и `Contains` зависит от порядка вставки.
-> Исправление: `sealed`, или `virtual` typed `Equals` с проверкой `GetType() == other.GetType()` и `GetType()` в hash. Цена проверки: наследник с теми же данными не равен базе. Record делает это сам через `EqualityContract`.
+> Исправление: `sealed`, или проверка `GetType() == other.GetType()` и `GetType()` в hash. Цена проверки: наследник с теми же данными не равен базе. Record делает это сам через `EqualityContract`.
 
 > [!qard]- Что нужно реализовать, чтобы класс корректно сравнивался по значению?
 > `IEquatable<T>.Equals(T?)`, `Equals(object?)`, который делегирует в него, `GetHashCode` из тех же полей и, если нужно, `==` и `!=` парой поверх `Equals`. Пропуски ловят CS0659, CS0660, CS0661.
@@ -243,7 +287,7 @@ var deduped = rows.Select(ParseOrder).DistinctBy(o => (o.CustomerId, o.Number));
 
 > [!qard]- Как `Dictionary` устроен внутри, и что будет, если `GetHashCode` возвращает константу?
 > В текущей реализации это массив корзин `_buckets` и массив записей `_entries`. Запись хранит `hashCode`, `key`, `value` и `next` — индекс следующей записи той же корзины.
-> Поиск: hash один раз, корзина = hash mod длина, проход по цепочке, сравнение сохранённого hash, затем `Equals`. Resize берёт простое число не меньше удвоенного `Count` и раскладывает записи по сохранённым hash; документация оценивает такой `Add` в O(n).
+> Поиск: hash один раз, корзина = hash mod длина, проход по цепочке, сравнение сохранённого hash, затем `Equals`.
 > Константный hash контракт не нарушает, ключи находятся. Но все ключи в одной цепочке, и каждый поиск становится O(n).
 
 > [!qard]- Когда нужен `IEqualityComparer<T>`, а не override `Equals`?
@@ -253,10 +297,11 @@ var deduped = rows.Select(ParseOrder).DistinctBy(o => (o.CustomerId, o.Number));
 
 ## Related
 
-- [[CSharp Fundamentals|C# Fundamentals]] — hub: `==` против `Equals`, контракт hash, `record` как ключ, изменяемый ключ.
+- [[Programming/CSharp/index|C#]] — тема целиком и порядок чтения.
 - [[Value vs Reference Types]] — равенство struct, `ValueType.Equals`, `IEquatable<T>` у struct.
 - [[Records]] — `EqualityContract`, `with`, равенство record с коллекциями.
-- [[Collections Internals]] — free list, таблица простых чисел, `FastMod`, `ConcurrentDictionary`.
+- [[Type Conversions]] — boxing и приведение `object` к нужному типу.
+- [[Collections Internals]] — устройство `HashSet<T>`, resize, free list, таблица простых чисел, `FastMod`, `ConcurrentDictionary`.
 - [[Hash Tables]] — теория: open addressing, load factor.
 - [[Strings and StringBuilder]] — `StringComparison` и культуры.
 - [[LINQ]] — `Distinct`, `GroupBy`, `DistinctBy`.
@@ -265,9 +310,14 @@ var deduped = rows.Select(ParseOrder).DistinctBy(o => (o.CustomerId, o.Number));
 
 - Microsoft Learn — Object.Equals: https://learn.microsoft.com/en-us/dotnet/api/system.object.equals
 - Microsoft Learn — Equality operators: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/equality-operators
+- Microsoft Learn — C# spec, Expressions (binary operator overload resolution): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/expressions
+- Microsoft Learn — Int32.Equals: https://learn.microsoft.com/en-us/dotnet/api/system.int32.equals
+- Microsoft Learn — Compiler warning CS0252: https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0252
+- Microsoft Learn — Compiler warning CS0253: https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0253
 - Microsoft Learn — Records: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record
 - C# 9 records proposal: https://github.com/dotnet/csharplang/blob/main/proposals/csharp-9.0/records.md
 - Microsoft Learn — Errors and warnings for overloaded operators: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/overloaded-operator-errors
+- dotnet/roslyn — ErrorFacts.cs (warning levels): https://github.com/dotnet/roslyn/blob/main/src/Compilers/CSharp/Portable/Errors/ErrorFacts.cs
 - Microsoft Learn — Pattern matching (`is null`): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns
 - Microsoft Learn — StackOverflowException: https://learn.microsoft.com/en-us/dotnet/api/system.stackoverflowexception
 - Microsoft Learn — Equality operators (design guidelines): https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/equality-operators

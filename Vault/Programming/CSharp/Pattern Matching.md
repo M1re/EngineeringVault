@@ -3,7 +3,7 @@ title: "Pattern Matching"
 tags: []
 status: new
 publish: true
-order: 22
+order: 20
 created: 2026-07-09
 ---
 

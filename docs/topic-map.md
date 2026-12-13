@@ -1,13 +1,14 @@
 # Topic Map
 
 The study roadmap for a **senior / tech lead .NET backend engineer** and the queue for the note
-pipeline (#21). Each **hub** note covers a whole topic, from the basics to advanced, with a short
-overview of every sub-topic. Each sub-topic that needs depth gets its own **sub-note**, linked from
-the hub. Hub notes live in the sub-topic folder next to their sub-notes.
+pipeline (#21). Structure: **Section → Topic → Note** (`##` = section, `###` = topic, a folder;
+every bullet is a note). There are no hub notes. A note indented under another goes deeper into one
+part of it and is linked from it. A topic's big picture is the overview in its `index.md`, at most
+100 words.
 
 Markers: **DONE** — written, reviewed, `status: done` · **NEW** — no file yet · **STUB** — an empty `new` stub exists · **REWRITE** — a written
-note exists and is rewritten by the pipeline · **MERGE** — folded into the hub, the file is deleted
-· **MOVE** — the file moves to another folder.
+note exists and is rewritten by the pipeline · **MERGE** — folded into another note or into the topic
+overview, the file is deleted (an `aliases` entry keeps its old URL) · **MOVE** — the file moves to another folder.
 
 Priority: **P1** first (the core of .NET backend interviews), then **P2**, then **P3**. A marker like
 "(P3)" on a single line overrides its group's priority.
@@ -18,7 +19,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
 ## Programming
 
 ### Concurrency — P1
-- **Hub: Asynchronous Execution** — DONE (file `Async and Await`)
+- **Asynchronous Execution** — DONE (file `Async and Await`)
   - Async State Machine — STUB
   - Task and TaskScheduler — STUB
   - ValueTask — STUB
@@ -26,7 +27,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - SynchronizationContext and ConfigureAwait — STUB
   - Async Streams (`IAsyncEnumerable`) — STUB
   - Thread Pool Starvation (sync over async) — STUB
-- **Hub: Multithreading** — DONE (absorbed `Concurrency vs Parallelism`)
+- **Multithreading** — DONE (absorbed `Concurrency vs Parallelism`)
   - Thread Pool — DONE (file `Threads and the Thread Pool`)
   - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — STUB
   - Race Conditions — STUB
@@ -39,7 +40,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - TPL Dataflow — STUB (P3)
 
 ### Runtime — P1
-- **Hub: Memory Management** — DONE
+- **Memory Management** — MERGE: its basics move into its notes (each note opens with them), the overview goes to `Runtime/index.md`, then the file is deleted; pending, was DONE
   - Stack vs Heap — DONE
   - Value vs Reference Types (incl. boxing) — DONE
   - Garbage Collection (generations, LOH, workstation vs server GC) — DONE
@@ -47,48 +48,49 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Memory Leaks — DONE
   - Span and Memory — DONE (file `Runtime/Spans.md`, title "Span and Memory")
   - Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`, reducing allocations) — STUB
-- **Hub: CLR Execution** — DONE
+- **CLR Execution** — MERGE: its basics move into its notes (each note opens with them), the overview goes to `Runtime/index.md`, then the file is deleted; pending, was DONE
   - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
   - Assemblies and Loading — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
   - Reflection — DONE
   - Static Members and Type Initialization — DONE
-- **Hub: Performance Diagnostics** — STUB (P2)
+- **Performance Diagnostics** — STUB (P2)
   - Benchmarking (BenchmarkDotNet, measuring in Release) — STUB
   - Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — STUB
   - Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps) — STUB
   - GC Tuning (server GC in containers, `GCHeapHardLimit`, DATAS) — STUB
 
 ### C# — P1
-- **Hub: C# Fundamentals** — DONE (file `CSharp/CSharp Fundamentals.md`)
-  - Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — DONE
-  - Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — DONE
-  - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — DONE
-  - Type Conversions (implicit / explicit casts, `is` / `as`, boxing) — DONE
-  - Parameters (`ref`, `out`, `in`, `params`) — DONE
-  - Properties and Access Modifiers — DONE
-  - Enums (including `[Flags]`) — DONE
-  - Arrays and Iterators (`yield`) — DONE
-  - Extension Methods — DONE
-- **Hub: C# Type System** — DONE (file `CSharp/CSharp Type System.md`)
-  - Classes and Structs — DONE
-  - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — DONE
-  - Interfaces vs Abstract Classes (incl. default interface methods) — DONE
-  - Records — DONE
-  - Const vs Readonly — DONE
-  - Generics (constraints, variance) — DONE
-  - Nullable Reference Types — DONE
-- **Hub: C# Language Features** — STUB (file `CSharp/CSharp Language Features.md`)
-  - Delegates and Events — STUB
-  - Lambdas and Closures (captured variables, hidden allocations) — STUB
-  - LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — STUB
-  - Pattern Matching — STUB
-  - Exceptions — STUB
-  - Collections Internals (`List`, `Dictionary`, `HashSet`) — STUB
-  - Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — STUB (P2)
-  - Source Generators — STUB (P3)
+Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# Language Features were merged into their notes and deleted (aliases on the index keep the old URLs).
+- Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — DONE
+- Type Conversions (implicit / explicit casts, `is` / `as`, boxing, culture-aware `Parse`) — DONE
+- Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — DONE
+  - Globalization and ICU (NLS vs ICU, invariant globalization mode, culture-sensitive APIs and analyzers — moved out of Strings and StringBuilder) — NEW
+  - Text Encoding (UTF-8 / UTF-16, `Encoding`, BOM, `Rune`) — NEW
+- Arrays and Iterators (`yield`) — DONE
+- Parameters (`ref`, `out`, `in`, `params`) — DONE
+- Enums (including `[Flags]`) — DONE
+- Classes and Structs — DONE
+- Properties and Access Modifiers — DONE
+- Const vs Readonly — DONE
+- Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — DONE
+- Interfaces vs Abstract Classes (incl. default interface methods) — DONE
+- Records — DONE
+- Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — DONE
+- Exceptions — STUB
+- Nullable Reference Types — DONE
+- Generics (constraints, variance) — DONE
+  - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — NEW
+- Delegates and Events (incl. delegate variance — moved out of Generics) — STUB
+- Extension Methods — DONE
+- LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — STUB
+- Pattern Matching — STUB
+- Lambdas and Closures (captured variables, hidden allocations) — STUB
+- Collections Internals (`List`, `Dictionary`, `HashSet`; incl. the cached empty enumerator and HashSet layout / resize steps — moved out of Arrays and Iterators and Equality and Hashing) — STUB
+- Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — STUB (P2)
+- Source Generators (incl. partial methods and partial members C# 9/13/14, `[LoggerMessage]`, `[GeneratedRegex]`, SYSLIB1010/1032 — moved out of Classes and Structs) — STUB (P3)
 
 ### .NET Hosting — P1
-- **Hub: Application Hosting** — STUB (folder `DotNet`)
+- **Application Hosting** — STUB (folder `DotNet`)
   - Generic Host — STUB
   - Dependency Injection (lifetimes, captive dependencies) — DONE
   - Configuration and Options — STUB
@@ -99,10 +101,11 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Graceful Shutdown (host shutdown, draining requests) — STUB (P2)
 
 ### ASP.NET Core — P1
-- **Hub: ASP.NET Core Request Pipeline** — STUB (folder `AspNetWebApi`)
+- **ASP.NET Core Request Pipeline** — STUB (folder `AspNetWebApi`)
   - Middleware Pipeline — STUB
   - Routing — STUB
-  - Model Binding and Validation — STUB
+  - Model Binding and Validation (incl. what the client gets after a `JsonException`: 400 in minimal APIs vs controllers — moved out of Enums) — STUB
+    - JSON Serialization (System.Text.Json: records and constructor binding, name matching, `Respect*` flags, source generation — moved out of Records) — NEW
   - Filters — STUB
   - Minimal APIs vs Controllers — STUB
   - Error Handling (`ProblemDetails`) — STUB
@@ -114,7 +117,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - OpenAPI — STUB (P3)
 
 ### Testing — P2
-- **Hub: Testing Strategy** — STUB
+- **Testing Strategy** — STUB
   - Unit Testing — STUB
   - Integration Testing — STUB
   - Test Doubles — STUB
@@ -126,7 +129,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Mutation Testing (Stryker, why coverage lies) — STUB (P3)
 
 ### Design — P2
-- **Hub: Object-Oriented Design** — STUB (folder `Paradigms`)
+- **Object-Oriented Design** — STUB (folder `Paradigms`)
   - Object-Oriented Programming — STUB
   - SOLID Principles — STUB
   - Design Patterns — STUB
@@ -135,13 +138,13 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Behavioral Patterns (strategy, mediator, chain of responsibility, observer, state) — STUB
   - Composition over Inheritance — STUB
   - Functional Programming — STUB
-- **Hub: Code Quality** — STUB (folder `CleanCode`)
+- **Code Quality** — STUB (folder `CleanCode`)
   - Naming — STUB
   - Code Smells — STUB
   - Refactoring — STUB
 
 ## Data Persistence — P1
-- **Hub: Relational Databases** — STUB (folder `Data Persistence/RelationalDatabases`)
+- **Relational Databases** — STUB (folder `Data Persistence/RelationalDatabases`)
   - Indexes (B-tree, covering, composite) — STUB
   - Transactions and Isolation Levels — STUB
   - Locking and MVCC (optimistic vs pessimistic, database deadlocks) — STUB
@@ -149,12 +152,12 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Normalization — STUB
   - Window Functions and CTE — STUB (P2)
   - Schema Changes (zero-downtime migrations, expand-contract) — STUB
-- **Hub: PostgreSQL** — STUB (P2) (folder `Data Persistence/Postgres`)
+- **PostgreSQL** — STUB (P2) (folder `Data Persistence/Postgres`)
   - VACUUM and Bloat — STUB
   - JSONB — STUB
   - PostgreSQL Indexes (GIN, GiST, BRIN) — STUB
   - Table Partitioning — STUB
-- **Hub: Entity Framework Core** — STUB (folder `Data Persistence/EFCore`)
+- **Entity Framework Core** (incl. backing-field naming conventions — moved out of Properties and Access Modifiers) — STUB (folder `Data Persistence/EFCore`)
   - Change Tracking — STUB
   - Loading Strategies and N+1 (incl. cartesian explosion, split queries) — STUB
   - Migrations — STUB
@@ -164,29 +167,29 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Bulk Operations (raw SQL, `ExecuteUpdate`, `ExecuteDelete`) — STUB (P2)
   - Interceptors and Query Filters (soft delete, multi-tenancy) — STUB (P2)
   - Dapper (when it beats EF Core) — STUB (P2)
-- **Hub: Caching** — STUB (folder `Data Persistence/Cache`)
+- **Caching** — STUB (folder `Data Persistence/Cache`)
   - Cache Strategies (cache-aside, write-through) and Invalidation — STUB
   - Distributed Cache (Redis) — STUB
   - Cache Stampede (locking, request coalescing, early refresh) — STUB
   - Eviction Policies (LRU, LFU, TTL) — STUB
   - Hybrid Cache (multi-level cache, `HybridCache`) — STUB
   - Redis Internals (data structures, persistence RDB / AOF, Cluster, Sentinel) — STUB (P2)
-- **Hub: NoSQL** — STUB (P2) (folder `Data Persistence/NoSqlDatabases`)
+- **NoSQL** — STUB (P2) (folder `Data Persistence/NoSqlDatabases`)
   - Document Databases (MongoDB, Cosmos DB, embed vs reference) — STUB
   - Partition Keys (Cosmos DB RU, hot partitions, DynamoDB) — STUB
   - Wide-Column and Graph Stores — STUB (P3)
   - SQL vs NoSQL — STUB
 
 ## Networks — P2
-- **Hub: HTTP** — STUB (folder `Networks/HttpProtocol`)
+- **HTTP** — STUB (folder `Networks/HttpProtocol`)
   - HTTP Semantics (methods, status codes, safety and idempotency) — STUB
   - HTTP Versions (1.1, 2, 3) — STUB
   - HTTP Caching — STUB
   - TLS Handshake — STUB
-- **Hub: Network Fundamentals** — STUB (folder `Networks/NetworkFundamentals`)
+- **Network Fundamentals** — STUB (folder `Networks/NetworkFundamentals`)
   - TCP vs UDP — STUB
   - DNS — STUB
-- **Hub: API Styles** — STUB (folder `Networks/ApiStyles`)
+- **API Styles** — STUB (folder `Networks/ApiStyles`)
   - REST vs gRPC vs GraphQL — STUB
   - gRPC (protobuf, HTTP/2, streaming, deadlines) — STUB
   - API Versioning (additive changes, deprecation, backward / forward compatibility) — STUB
@@ -194,7 +197,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Webhooks (signing, retries, idempotent receivers) — STUB (P3)
 
 ## Architecture — P1
-- **Hub: Distributed Systems** — STUB
+- **Distributed Systems** — STUB
   - CAP and Consistency Models (incl. PACELC, read-your-writes) — STUB
   - Idempotency — REWRITE (folder `Reliability`)
   - Retries, Timeouts and Circuit Breakers (Polly, `Microsoft.Extensions.Resilience`) — STUB
@@ -206,7 +209,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Distributed Locks (Redis locks and their limits, fencing tokens) — STUB (P2)
   - Leader Election and Consensus (Raft at idea level) — STUB (P3)
   - Correlation and Ordering (correlation ID, Lamport clocks) — STUB (P3)
-- **Hub: Messaging** — STUB (folder `Architecture/AsyncMessaging`)
+- **Messaging** — STUB (folder `Architecture/AsyncMessaging`)
   - Queues vs Topics — STUB
   - Delivery Guarantees — STUB
   - Message Ordering (partition keys, sessions) — STUB
@@ -217,7 +220,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Cloud Brokers (Azure Service Bus, Amazon SQS / SNS, Event Hubs) — STUB
   - MassTransit (consumers, sagas, outbox in .NET) — STUB (P2)
   - Schema Evolution (Avro / Protobuf, schema registry) — STUB (P3)
-- **Hub: Architecture Styles** — STUB (folder `Architecture/ArchitectureStyles`)
+- **Architecture Styles** — STUB (folder `Architecture/ArchitectureStyles`)
   - Monolith, Modular Monolith, Microservices (incl. distributed monolith) — STUB
   - Strangler Fig (migrating a monolith step by step) — STUB
   - Clean Architecture — STUB
@@ -229,7 +232,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Domain Events — STUB
   - CQRS — STUB
   - Event Sourcing (event store, snapshots, event versioning) — STUB
-- **Hub: System Design** — STUB (folder `Architecture/SystemDesign`)
+- **System Design** — STUB (folder `Architecture/SystemDesign`)
   - Back-of-the-Envelope Estimation (QPS, storage, memory, latency numbers) — STUB
   - Scaling and Load Balancing (L4 vs L7, algorithms, SSL termination, stateless services) — STUB
   - Sharding and Replication — STUB
@@ -239,7 +242,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Availability (nines, redundancy, single points of failure) — STUB
   - Multi-Tenancy (database / schema / row per tenant) — STUB (P2)
   - CDN — STUB (P3)
-- **Hub: System Design Cases** — STUB (P2; each sub-note is one worked design: requirements → estimates → HLD → LLD → trade-offs) (folder `Architecture/SystemDesignCases`)
+- **System Design Cases** — STUB (P2; each note under it is one worked design: requirements → estimates → HLD → LLD → trade-offs) (folder `Architecture/SystemDesignCases`)
   - URL Shortener — STUB
   - Rate Limiter Service — STUB
   - Notification System — STUB
@@ -250,7 +253,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - Subscription Platform (hundreds of millions of users) — STUB
   - File Processing Pipeline (upload, queue, workers) — STUB
   - Job Scheduler — STUB (P3)
-- **Hub: Technical Leadership** — STUB (placement to confirm) (folder `Architecture/TechLeadership`)
+- **Technical Leadership** — STUB (placement to confirm) (folder `Architecture/TechLeadership`)
   - Architecture Decision Records — STUB
   - Code Review — STUB
   - Technical Debt — STUB
@@ -263,7 +266,7 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
 Behavioral interview stories (STAR) are personal and stay outside this public vault.
 
 ## Security — P2
-- **Hub: Web Application Security** — STUB (folder `Security/WebSecurity`)
+- **Web Application Security** — STUB (folder `Security/WebSecurity`)
   - OWASP Top 10 — STUB
   - OAuth 2.0 and OpenID Connect — STUB
   - JWT — STUB
@@ -274,7 +277,7 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
   - Personal Data Protection (PII, GDPR basics) — STUB (P3)
 
 ## DevOps — P2
-- **Hub: Containers** — STUB (folder `DevOps/Kubernetes`)
+- **Containers** — STUB (folder `DevOps/Kubernetes`)
   - Docker — STUB
   - Container Images (multi-stage builds, chiseled .NET images, non-root, image scanning) — STUB
   - Kubernetes Basics — STUB
@@ -284,14 +287,14 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
   - Autoscaling (HPA, Cluster Autoscaler, KEDA) — STUB
   - Helm — STUB
   - Kubernetes Troubleshooting (CrashLoopBackOff, Pending, ImagePullBackOff) — STUB (P3)
-- **Hub: CI/CD** — STUB (folder `DevOps/CiCd`)
+- **CI/CD** — STUB (folder `DevOps/CiCd`)
   - Deployment Strategies (rolling, blue-green, canary, rollback) — STUB
   - Feature Flags — STUB
   - Database Migrations in Pipelines — STUB
   - GitOps (Argo CD, Flux) — STUB (P3)
   - Branching Strategies (trunk-based vs GitFlow) — STUB (P3)
   - Supply Chain Security (dependency scanning, SBOM, image signing) — STUB (P3)
-- **Hub: Observability** — STUB (folder `DevOps/Monitoring`)
+- **Observability** — STUB (folder `DevOps/Monitoring`)
   - Logs, Metrics, Traces (OpenTelemetry) — STUB
   - Structured Logging (Serilog, fields, correlation) — STUB
   - Metrics (RED, USE, golden signals, percentiles) — STUB
@@ -299,12 +302,12 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
   - Distributed Tracing (trace, span, context propagation, `ActivitySource`) — STUB
   - Service Level Objectives (SLI, SLO, SLA, error budgets) — STUB
   - Alerting (what to alert on, noise, on-call) — STUB (P3)
-- **Hub: Infrastructure as Code** — STUB (P3) (folder `DevOps/InfrastructureAsCode`)
+- **Infrastructure as Code** — STUB (P3) (folder `DevOps/InfrastructureAsCode`)
   - Terraform (state, modules, plan / apply) — STUB
   - Bicep — STUB
 
 ## Cloud — P3
-- **Hub: Cloud Fundamentals** — STUB (folder `Cloud/CloudFundamentals`)
+- **Cloud Fundamentals** — STUB (folder `Cloud/CloudFundamentals`)
   - Core Services (compute, storage, queues) — STUB
   - Serverless — STUB
   - Compute Options (VM vs PaaS vs containers vs serverless, cost) — STUB
@@ -314,7 +317,7 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
   - Cloud Cost Optimization — STUB
 
 ## Computer Science — P2
-- **Hub: Data Structures and Algorithms** — STUB (folder `Computer Science/DataStructures`)
+- **Data Structures and Algorithms** — STUB (folder `Computer Science/DataStructures`)
   - Big-O — STUB
   - Hash Tables — STUB
   - Trees and Graphs — STUB
@@ -323,7 +326,7 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
   - Sorting — STUB
   - Binary Search (incl. search on the answer) — STUB
   - LRU Cache (implementing LRU and LFU caches — a common senior coding task) — STUB
-- **Hub: Algorithm Patterns** — STUB (recognizing a pattern from constraints and trigger phrases) (folder `Computer Science/AlgorithmPatterns`)
+- **Algorithm Patterns** — STUB (recognizing a pattern from constraints and trigger phrases) (folder `Computer Science/AlgorithmPatterns`)
   - Two Pointers and Sliding Window — STUB
   - Prefix Sum and Hash Map Counting — STUB
   - Intervals (merge intervals) — STUB
@@ -337,59 +340,59 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
 
 ## AI and ML — P3
 
-Running example for all hubs: a learning project, AI search over a small catalog of guided tours
+Running example for all notes: a learning project, AI search over a small catalog of guided tours
 (.NET, Microsoft.Extensions.AI, pgvector). Notes stay `publish: false` until the author decides.
 
 ### LLM — folder `LLM`
-- **Hub: LLM Fundamentals** (tokens, context window, temperature / top_p, max output tokens, cost,
+- **LLM Fundamentals** (tokens, context window, temperature / top_p, max output tokens, cost,
   reasoning mode, model choice, LLM gateway) — DONE
   - Tokenization (BPE, vocabularies, counting tokens in .NET) — DONE
   - Sampling (top_k, penalties, seed, logprobs, stop sequences) — DONE
-- **Hub: LLM Internals** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
-- **Hub: Model Adaptation** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
+- **LLM Internals** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
+- **Model Adaptation** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
   - Fine-Tuning — DONE
-  - (Quantization and Model Serving merged into the hub as sections)
-- **Hub: Prompt Engineering** (prompt versioning, JSON schema, validation + retry) — DONE
+  - (Quantization and Model Serving merged into Model Adaptation as sections)
+- **Prompt Engineering** (prompt versioning, JSON schema, validation + retry) — DONE
   - Prompt Techniques — DONE
-  - (Constrained Decoding merged into the hub as a section)
-- **Hub: AI Agents** (agent loop, human-in-the-loop writes, rule-based router) — DONE
+  - (Constrained Decoding merged into Prompt Engineering as a section)
+- **AI Agents** (agent loop, human-in-the-loop writes, rule-based router) — DONE
   - Model Context Protocol — DONE
   - Context Engineering (what goes into the context window, history compaction, agent memory, the harness around the model) — DONE
   - Agent Patterns — DONE
   - Agent Frameworks — DONE
   - AI-Assisted Development (agent workflow for coding, setting tasks and edge cases, reviewing generated code) — STUB
-- **Hub: LLM Operations** (caching, observability, cost, graceful degradation) — DONE
+- **LLM Operations** (caching, observability, cost, graceful degradation) — DONE
   - Semantic Caching — DONE
   - LLM Observability — DONE
   - Model Routing (cheap vs strong model, cascades, fallbacks, routing by task) — DONE
-- **Hub: LLM Security** (PII, prompt injection, synthetic data) — DONE
+- **LLM Security** (PII, prompt injection, synthetic data) — DONE
   - Prompt Injection — DONE
   - PII Redaction — DONE
 
 ### Retrieval — folder `Retrieval`
-- **Hub: Vector Search** (embeddings, pgvector / HNSW, chunking) — DONE
+- **Vector Search** (embeddings, pgvector / HNSW, chunking) — DONE
   - Embedding Models — DONE
   - Vector Indexes — DONE
   - Chunking — DONE
   - Ingestion Pipeline (load, parse, clean, chunk, embed, upsert; re-indexing, deletes, embedding-model versions) — DONE
-- **Hub: Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — DONE
+- **Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — DONE
   - Full-Text Search — DONE
   - (BM25 merged into Full-Text Search as a section)
   - Rank Fusion — DONE
-- **Hub: Query Understanding** (intent extraction into filters, HyDE) — DONE
+- **Query Understanding** (intent extraction into filters, HyDE) — DONE
   - Query Rewriting — DONE
-- **Hub: Reranking** (cross-encoder, LLM listwise) — DONE
-- **Hub: RAG** (RAG, code quality gates, explanations) — DONE
+- **Reranking** (cross-encoder, LLM listwise) — DONE
+- **RAG** (RAG, code quality gates, explanations) — DONE
   - RAG Patterns (agentic and multi-hop RAG, Self-RAG, CRAG, GraphRAG) — DONE
 
 ### Recommendations — folder `Recommendations`
-- **Hub: Recommender Systems** (content-based, cold start, intent parsing, digest) — DONE
+- **Recommender Systems** (content-based, cold start, intent parsing, digest) — DONE
   - Collaborative Filtering — DONE
   - Recommendation Pipeline — DONE
   - Diversity — DONE
 
 ### Evaluation — folder `Evaluation`
-- **Hub: LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE
+- **LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE
   - Retrieval Metrics — DONE
   - LLM-as-a-Judge — DONE
   - LLM Benchmarks (public benchmarks, MTEB, Arena, contamination, why leaderboards differ from your product) — DONE
@@ -399,21 +402,16 @@ Running example for all hubs: a learning project, AI search over a small catalog
 1. Asynchronous Execution (calibration run — compare with the author's own note) — DONE
 2. Multithreading — DONE
 3. Memory Management — DONE
-4. Runtime & Memory sub-notes, in this order (each builds on the one before):
+4. Runtime & Memory notes, in this order (each builds on the one before):
    1. Stack vs Heap
    2. Value vs Reference Types (REWRITE: the current note is English, old format)
    3. Garbage Collection
    4. IDisposable and Finalizers
    5. Memory Leaks
    6. Span and Memory
-   7. Hub: CLR Execution, then CLR and JIT, Assemblies and Loading, Reflection,
+   7. CLR Execution, then CLR and JIT, Assemblies and Loading, Reflection,
       Static Members and Type Initialization
-5. C#:
-   1. Hub: C# Fundamentals, then its sub-notes top to bottom
-   2. Hub: C# Type System, then Inheritance and Polymorphism, Interfaces vs Abstract Classes,
-      Classes and Structs, Records, Generics, Nullable Reference Types
-   3. Hub: C# Language Features, then Delegates and Events, LINQ, Exceptions, Pattern Matching,
-      Collections Internals
+5. C#: the notes in `CSharp/` in their `order` (see the topic overview)
 6. Application Hosting
 7. ASP.NET Core Request Pipeline
 8. Relational Databases, Entity Framework Core

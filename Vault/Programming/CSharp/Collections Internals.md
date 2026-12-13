@@ -3,7 +3,7 @@ title: "Collections Internals"
 tags: []
 status: new
 publish: true
-order: 25
+order: 22
 created: 2026-12-10
 ---
 

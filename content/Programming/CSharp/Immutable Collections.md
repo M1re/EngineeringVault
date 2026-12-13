@@ -2,11 +2,11 @@
 publish: true
 title: Immutable Collections
 created: 2026-12-10
-modified: 2026-12-10T15:20:01.163Z
-published: 2026-12-10T15:20:01.163Z
+modified: 2026-12-13T14:49:53.831Z
+published: 2026-12-13T14:49:53.831Z
 tags: []
 status: new
-order: 26
+order: 23
 ---
 
 > [!warning] Stub

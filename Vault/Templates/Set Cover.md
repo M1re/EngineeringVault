@@ -1,6 +1,6 @@
 <%*
 /* ── Set Cover ───────────────────────────────────────────────────────────────
-   Notion-style "add cover" for topics & sub-topics. Pick an image / GIF from the
+   Notion-style "add cover" for sections & topics. Pick an image / GIF from the
    vault's attachments (or paste an external URL) and it's written to the `banner`
    frontmatter field — the same field the site's Banner component and the Obsidian
    Banners plugin read, so it shows up in both places.
@@ -9,12 +9,12 @@
 const file = app.workspace.getActiveFile();
 if (!file) { new Notice("No active note."); return; }
 
-// Covers belong to topics & sub-topics only (folder-notes).
+// Covers belong to sections & topics only (folder-notes).
 const tags = app.metadataCache.getFileCache(file)?.frontmatter?.tags ?? [];
 const isFolderNote = (Array.isArray(tags) ? tags : [tags])
   .some((t) => String(t).toLowerCase() === "foldernote");
 if (!isFolderNote) {
-  new Notice("Covers are for topics & sub-topics (folder-notes) only.");
+  new Notice("Covers are for sections & topics (folder-notes) only.");
   return;
 }
 

@@ -20,7 +20,7 @@ current notes; they are only too long.
   budget. Keep every code, ```mermaid and ```viz block and its intro paragraph where it still
   shows a kept idea (they are outside the budget).
 - For each existing section say in the plan: **keep**, **shorten** (what goes), **move** (to which
-  sub-note), or **cut**. New material only where the existing note has a gap or a wrong claim.
+  note), or **cut**. New material only where the existing note has a gap or a wrong claim.
 - The drafter edits the existing text toward the plan; it does not write new prose for a kept part.
 
 ## Interview questions (MCP, optional)
@@ -32,15 +32,13 @@ junior / middle course notes with simplifications, so no claim from it goes into
 
 ## The filter
 Keep a point only if a typical senior / tech lead .NET engineer **knows it, uses it at work, or gets
-asked about it in an interview**. Everything else goes to a sub-note (name it) or is dropped. When
-in doubt, leave it out: the reader can open the sub-note.
+asked about it in an interview**. Everything else goes to a deeper note (name it) or is dropped. When
+in doubt, leave it out: the reader can open the deeper note.
 
 ## Plan contents
-1. **Note type and path:** hub or sub-note, the file in `Vault/`. For a hub: the sub-notes it links to
-   with a one-line overview each.
-2. **Budget:** the skill's limits (hub: at most 7 topic sections and about 300 lines before
-   `## Related`; sub-note: at most 5 sections and about 250 lines). Scale by difficulty: an easy topic
-   about 100 lines, a medium one about 180. State which one this is.
+1. **Path:** the file in `Vault/` and its topic (folder). There are no hubs: name the deeper notes
+   this one links to instead of retelling them.
+2. **Budget:** the skill's limit — no cap on the number of sections, the words are the limit.
    **Talk check (hard limit).** The topic sections are the 5–7 minute talk from the skill's "Goal of
    every note". Speech runs at about 150 words a minute, so the prose of all topic sections together
    is at most about 1,000 words. Not part of the talk and not in the line sum: every fenced block
@@ -49,8 +47,8 @@ in doubt, leave it out: the reader can open the sub-note.
    - Give every section a word estimate and every element a line estimate: each section's prose, each
      table, Pitfalls, In Production, each question card. Show both sums. List the code blocks and
      diagrams separately, outside the sums.
-   - The word sum must be ≤ 1,000 and the line sum must fit the line target above. If either does not
-     fit, cut topics — move them to a sub-note or to "Left out" — until it fits. Never hand over a
+   - The word sum must be ≤ 1,000 and the line sum ≤ 350 (the validator's ceiling). If either does not
+     fit, cut topics — move them to a deeper note or to "Left out" — until it fits. Never hand over a
      plan whose own inventory is over budget.
    - The tail does not retell the body: a pitfall adds a failure mode or a trade-off the body did not
      show; a question card is 3–5 lines and answers from the body in its own words, without new
@@ -65,7 +63,7 @@ in doubt, leave it out: the reader can open the sub-note.
    idea it shows and the line where the reader sees it (e.g. "what the compiler wrote: `> 100`").
    A snippet that needs two ideas becomes two snippets or loses one.
 6. **Pitfalls & Trade-offs** (3–6), **In Production** (one case), **Questions** (4–6 cards).
-7. **Left out:** what was cut and where it goes (sub-note or nowhere).
+7. **Left out:** what was cut and where it goes (another note, NEW if it has no file, or nowhere).
 8. **`## Verify`:** the risky claims the note will make, one per line — numbers, versions, defaults,
    API names and signatures used in code, orders of steps, behaviour on failure. Plain, well-known
    statements need no entry.

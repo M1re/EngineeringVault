@@ -10,8 +10,11 @@
 //   - `done` notes: required sections present, in order; References hold no images
 //   - length: at most MAX_TEACHING_LINES lines before `## Related` (error on `done`, warning on `in-progress`);
 //     fenced blocks (code, ```mermaid, ```viz) and the paragraph that introduces each are not counted
+//   - prose: at most MAX_PROSE_WORDS words in the topic sections (first `##` up to `## Pitfalls`), without
+//     fenced blocks and their lead-in paragraphs, tables and headings (warning)
 //   - no `banner` (covers belong to folder-notes)
-// Folder-notes (index.md): tags include FolderNote, title, publish: true, banner. Vault/index.md (home) is exempt.
+// Folder-notes (index.md): tags include FolderNote, title, publish: true, banner; a `> [!abstract] Overview`
+//   callout (the topic overview) holds at most MAX_OVERVIEW_WORDS words. Vault/index.md (home) is exempt.
 //
 // Exit code 1 on any error. Warnings never fail the run.
 
@@ -26,6 +29,10 @@ const SKIP_DIRS = new Set([".obsidian", ".trash", "attachments", "Templates"])
 const STATUSES = new Set(["new", "in-progress", "done"])
 // Length budget (note-writer skill): a note must be learnable for an interview in one sitting.
 const MAX_TEACHING_LINES = 350
+// The 5–7 minute talk: prose of the topic sections (warning only while existing notes are shortened).
+const MAX_PROSE_WORDS = 1000
+// A topic's overview in its index.md (no hub notes): what it is, how the notes connect, the reading order.
+const MAX_OVERVIEW_WORDS = 100
 // Required `done` sections, in order (matched case-insensitively).
 const DONE_SECTIONS = [
   { label: "> [!summary]", re: /^>\s*\[!summary\]/i },
@@ -153,6 +160,47 @@ function visualLineCount(text, bodyStart, endLine) {
   return count
 }
 
+// Words of prose in the topic sections: from the first `##` heading to `## Pitfalls` (or `## Related`),
+// skipping fenced blocks with the paragraph that introduces each, tables and headings.
+function proseWordCount(text, bodyStart) {
+  const lines = text.split(/\r?\n/)
+  let from = -1
+  let to = lines.length
+  for (let i = bodyStart; i < lines.length; i++) {
+    if (from < 0 && /^##\s/.test(lines[i])) from = i
+    if (/^##\s+(pitfalls|related)\b/i.test(lines[i])) { to = i; break }
+  }
+  if (from < 0) return 0
+  const skip = new Set()
+  let fence = null
+  for (let i = from; i < to; i++) {
+    const m = lines[i].match(/^\s{0,3}(`{3,}|~{3,})(.*)$/)
+    if (!fence && m) {
+      fence = m[1]
+      skip.add(i)
+      let j = i - 1
+      while (j >= from && !lines[j].trim()) j--
+      while (j >= from && lines[j].trim() && !/^#{1,6}\s/.test(lines[j])) skip.add(j--)
+      continue
+    }
+    if (fence) {
+      skip.add(i)
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) fence = null
+    }
+  }
+  let words = 0
+  for (let i = from; i < to; i++) {
+    const l = lines[i]
+    if (skip.has(i) || /^#{1,6}\s/.test(l) || /^\s*\|/.test(l)) continue
+    const clean = l
+      .replace(/^[>\s]*(\[![\w-]+\][-+]?)?/, "")
+      .replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, "$2")
+      .replace(/[`*_]/g, " ")
+    words += (clean.match(/[\p{L}\p{N}][\p{L}\p{N}'’.\-]*/gu) || []).length
+  }
+  return words
+}
+
 function checkConcept(file, fm, body, bodyStart, text) {
   checkPrereqs(file, fm)
   if (typeof fm.title !== "string" || !fm.title.trim())
@@ -193,8 +241,14 @@ function checkConcept(file, fm, body, bodyStart, text) {
         fm.status === "done" ? "error" : "warn",
         file,
         null,
-        `${teaching} lines before "## Related" (budget ${MAX_TEACHING_LINES}): cut topics into sub-notes`,
+        `${teaching} lines before "## Related" (budget ${MAX_TEACHING_LINES}): cut topics into deeper notes`,
       )
+  }
+
+  if (fm.status !== "new") {
+    const words = proseWordCount(text, bodyStart)
+    if (words > MAX_PROSE_WORDS)
+      report("warn", file, null, `${words} words of prose in the topic sections (budget ${MAX_PROSE_WORDS}): move topics to a deeper note`)
   }
 
   if (fm.status !== "done") return
@@ -244,7 +298,7 @@ function checkWikilinks(file, n, line) {
   }
 }
 
-function checkFolderNote(file, fm) {
+function checkFolderNote(file, fm, content) {
   const tags = Array.isArray(fm.tags) ? fm.tags.map(String) : []
   if (!tags.includes("FolderNote"))
     report("error", file, null, "folder-note needs `tags: [FolderNote]`")
@@ -252,6 +306,16 @@ function checkFolderNote(file, fm) {
     report("error", file, null, "folder-note needs a `title`")
   if (fm.publish !== true) report("error", file, null, "folder-note needs `publish: true`")
   if (!fm.banner) report("warn", file, null, "folder-note has no `banner` cover")
+  const lines = content.split(/\r?\n/)
+  const start = lines.findIndex((l) => /^>\s*\[!abstract\][-+]?\s+Overview\s*$/i.test(l))
+  if (start >= 0) {
+    let words = 0
+    for (let i = start + 1; i < lines.length && /^>/.test(lines[i]); i++)
+      words += (lines[i].replace(/^>\s*/, "").replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, "$2")
+        .match(/[\p{L}\p{N}][\p{L}\p{N}'’.\-]*/gu) || []).length
+    if (words > MAX_OVERVIEW_WORDS)
+      report("error", file, null, `topic overview is ${words} words (budget ${MAX_OVERVIEW_WORDS})`)
+  }
 }
 
 const files = [...walk(VAULT)]
@@ -280,7 +344,7 @@ for (const file of files) {
   const bodyStart = text.slice(0, text.length - parsed.content.length).split(/\r?\n/).length - 1
   const body = scanBody(text, bodyStart, file)
   if (file === path.join(VAULT, "index.md")) continue // home page: dashboard, own contract
-  if (path.basename(file) === "index.md") checkFolderNote(file, fm)
+  if (path.basename(file) === "index.md") checkFolderNote(file, fm, parsed.content)
   else checkConcept(file, fm, body, bodyStart, text)
 }
 

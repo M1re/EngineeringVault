@@ -3,7 +3,7 @@ title: "Immutable Collections"
 tags: []
 status: new
 publish: true
-order: 26
+order: 23
 created: 2026-12-10
 ---
 

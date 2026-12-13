@@ -2,35 +2,59 @@
 publish: true
 title: Properties and Access Modifiers
 created: 2026-12-06
-modified: 2026-12-08T15:29:43.157Z
-published: 2026-12-08T15:29:43.157Z
+modified: 2026-12-13T14:49:53.827Z
+published: 2026-12-13T14:49:53.827Z
 tags:
   - csharp
   - properties
   - encapsulation
   - api-design
-summary: Что компилятор генерирует для auto-property, что гарантируют init и required и чего не гарантируют, ключевое слово field из C# 14, правила уровней доступа и как отдать коллекцию наружу, не сломав инвариант.
+summary: Зачем property вместо public поля, что генерирует компилятор для auto-property, что гарантируют init и required, ключевое слово field из C# 14, шесть уровней доступа и как отдать коллекцию наружу, не сломав инвариант.
 status: done
-order: 10
-prereqs:
-  - "[[CSharp Fundamentals]]"
+order: 8
 ---
 
 > [!summary]
-> Основы (property — это методы `get_`/`set_`, почему не public поле, `private set` / `init` / `required`, шесть уровней доступа) — в hub [[CSharp Fundamentals|C# Fundamentals]].
-> Эта заметка идёт глубже: что такое auto-property на самом деле, что `init` и `required` гарантируют и чего нет, ключевое слово `field`, правила уровней доступа и как отдать коллекцию, не потеряв инвариант.
+> Property — пара методов вокруг скрытого поля, поэтому её предпочитают public полю; `init`, `required` и `field` управляют тем, кто и когда задаёт значение.
+> Шесть уровней доступа и коллекции за property решают, что видно снаружи.
 > Многие ошибки здесь не бросают исключений: заказ с неверной суммой или сообщение без статуса проходят тесты и всплывают в проде.
+
+## Properties vs Fields
+
+Зачем `Order.Status { get; private set; }`, если можно объявить public поле?
+
+Property выглядит как поле, но это пара методов-аксессоров: они компилируются в `get_Status` и `set_Status`. У auto-property (`{ get; set; }`) компилятор сам объявляет backing field — скрытое private поле, где лежит значение, — и сам пишет тела accessors.
+
+Раз чтение `order.Status` — вызов метода, property нельзя передать как `ref` или `out`: это не место в памяти. Ошибка CS0206; исправление — сначала скопировать значение в локальную переменную.
+
+Почему не public поле:
+
+- в property можно позже добавить проверку или инвариант, не меняя вызывающий код;
+- design guidelines .NET запрещают public и protected поля экземпляра;
+- System.Text.Json по умолчанию сериализует public properties и пропускает поля;
+- интерфейс может объявить property, но не поле экземпляра.
+
+«Сделаю property, когда понадобится» в public API обходится дорого. Microsoft задокументировал такой случай: в ASP.NET Core 5.0 public поля Blazor `RenderTreeFrame` стали properties с теми же именами. Изменение назвали binary-breaking, но не source-breaking: исходники компилируются как раньше, а сборки, собранные до изменения, могут бросить `MissingFieldException`, пока их не перекомпилируют.
+
+`private set` держит инвариант в одном месте: читают `Status` все, а меняет только сам класс. Присваивание снаружи — ошибка CS0272:
+
+```csharp
+public sealed class Order
+{
+    public required Guid Id { get; init; }
+    public OrderStatus Status { get; private set; } = OrderStatus.Pending;
+    public void Cancel() // инвариант в одном месте: снаружи Status не поменять
+    {
+        if (Status == OrderStatus.Shipped) throw new InvalidOperationException("Shipped order cannot be cancelled.");
+        Status = OrderStatus.Cancelled;
+    }
+}
+order.Status = OrderStatus.Cancelled; // ❌ CS0272: set accessor недоступен
+```
 
 ## Auto-Properties and Accessors
 
 Чем `public DateTimeOffset ExpiresAt => ...` отличается от `public DateTimeOffset ExpiresAt { get; } = ...`?
-
-Auto-property — property без тел accessors: `{ get; set; }`. Компилятор сам объявляет backing field — скрытое private поле, где реально лежит значение, — и сам пишет тела accessors. Достучаться до этого поля могут только accessors.
-
-Accessors компилируются в методы `get_Total` и `set_Total`. Чтение `order.Total` выглядит как чтение поля, но это вызов метода. Отсюда следствия:
-
-- property нельзя передать как `ref` или `out`: это не место в памяти, а метод, который возвращает значение. Ошибка CS0206, исправление — сначала скопировать значение в локальную переменную.
-- System.Text.Json по умолчанию сериализует все public properties (поля пропускает), то есть при сериализации вызывает каждый public getter. Дорогой getter становится дорогой сериализацией (Pitfall 1).
 
 Get-only property можно написать тремя способами, и выполняются они в разное время:
 
@@ -47,9 +71,9 @@ public DateTimeOffset ReservationExpiresAt => DateTimeOffset.UtcNow.AddMinutes(1
 public DateTimeOffset ReservationExpiresAt { get; } = DateTimeOffset.UtcNow.AddMinutes(15);
 ```
 
-Когда property, а когда метод? Старый guideline (Framework Design Guidelines для .NET Framework 4.0, страница теперь в архиве) говорит: методы — это действия, properties — данные. Метод вместо property нужен, если операция на порядки медленнее записи в поле, возвращает разный результат при каждом вызове, имеет заметный side effect или возвращает копию внутреннего состояния. Актуальная страница Property Design говорит то же короче: getter — простая операция, а getter, который может бросить исключение, лучше переделать в метод.
+Когда property, а когда метод? Методы — это действия, properties — данные. Метод вместо property нужен, если операция на порядки медленнее чтения поля, возвращает разный результат при каждом вызове, имеет заметный side effect или возвращает копию внутреннего состояния. Getter, который может бросить исключение, тоже лучше сделать методом.
 
-Поэтому `GetTotalAsync()` и `CalculateShipping()` — методы: первый ходит в БД, второй — тяжёлый расчёт, на порядки медленнее чтения поля.
+Поэтому `GetTotalAsync()` и `CalculateShipping()` — методы: первый ходит в БД, второй — тяжёлый расчёт.
 
 ## init and required
 
@@ -59,11 +83,9 @@ public DateTimeOffset ReservationExpiresAt { get; } = DateTimeOffset.UtcNow.AddM
 
 | | `{ get; }` | `{ get; init; }` | `{ get; private set; }` |
 |---|---|---|---|
-| Кто присваивает | только конструкторы типа | object initializer, `with`, конструкторы | любой код внутри класса |
+| Кто присваивает | initializer или конструкторы типа | object initializer, `with`, конструкторы | любой код внутри класса |
 | Когда | при создании | при создании | в любой момент |
-| Нужен конструктор | да | нет | нет |
-
-`init` защищает только ссылку, а не объект за ней. У `init` property типа `List<OrderLine>` нельзя заменить список, но `Add` работает (см. Collections Behind a Property).
+| Нужен конструктор | только если значение из параметров | нет | нет |
 
 `init` не заставляет вызывающий код задать значение. Для этого есть `required` (C# 11): каждое выражение, которое создаёт объект, обязано задать все required members в object initializer. Пропустили — ошибка CS9035.
 
@@ -78,19 +100,19 @@ var request = new CreateOrderRequest { CustomerId = "C-7", Currency = "EUR" };
 request.CustomerId = "C-8";                              // ❌ CS8852: init — только при создании
 ```
 
-`required` проверяет, что значение присвоили, а не какое. `CustomerId = ""` компилируется. `null` в non-nullable `string` даёт только warning, ошибкой будет лишь отсутствие присваивания. Сам required member и его setter должны быть видны не меньше, чем тип (CS9032).
+`required` проверяет, что значение присвоили, а не какое. `CustomerId = ""` компилируется. `null` в non-nullable `string` даёт только warning. Сам required member и его setter должны быть видны не меньше, чем тип (CS9032).
 
-Конструктор, который задаёт все required members, помечают `[SetsRequiredMembers]` из `System.Diagnostics.CodeAnalysis`. Тогда вызывающему коду object initializer не нужен. Компилятор не проверяет, что конструктор правда всё задал: атрибут просто выключает проверку. Если атрибут врёт, property останется со значением по умолчанию.
+Конструктор, который задаёт все required members, помечают `[SetsRequiredMembers]`, и тогда object initializer вызывающему коду не нужен. Компилятор не проверяет, что конструктор правда всё задал: если атрибут врёт, property останется со значением по умолчанию.
 
-Связь с [[Nullable Reference Types]]. Non-nullable property без initializer даёт warning CS8618: к выходу из конструктора там должно быть не-`null` значение. Раньше его глушили через . Required member в конце конструктора не проверяется, поэтому CS8618 к нему не относится. Обязанность задать значение переходит к вызывающему коду, и компилятор проверяет её в каждом object initializer.
+Non-nullable property без initializer даёт warning CS8618. У `required` его нет: значение обязан задать вызывающий код, и  не нужен (см. [[Nullable Reference Types]]).
 
-System.Text.Json (.NET 7+) считает C# `required` обязательным полем JSON, так же как `[JsonRequired]`. Нет поля в теле — `Deserialize` бросает `JsonException`. В minimal API ошибка десериализации тела превращается в HTTP 400, а не в объект с тихим default.
+System.Text.Json (.NET 7+) считает `required` обязательным полем JSON: нет поля в теле — `Deserialize` бросает `JsonException`. В minimal API ошибка десериализации тела превращается в HTTP 400, а не в объект с тихим default.
 
 ## The field Keyword
 
 Как добавить проверку в setter auto-property, не объявляя руками приватное поле `_customerEmail`?
 
-До C# 14 одна строка логики в setter превращала auto-property в полную: нужно объявить поле и написать оба accessors. У класса появляются два имени для одного значения. Любой другой метод может записать `_customerEmail` напрямую и обойти проверку.
+До C# 14 одна строка логики в setter превращала auto-property в полную: нужно объявить поле и написать оба accessors. У класса появляются два имени для одного значения, и любой другой метод может записать `_customerEmail` напрямую в обход проверки.
 
 C# 14 (.NET 10) добавил контекстное ключевое слово `field`: внутри accessor оно означает backing field, которое объявил компилятор. Один accessor получает тело, второй остаётся `get;`, и компилятор генерирует его как у auto-property.
 
@@ -99,15 +121,28 @@ C# 14 (.NET 10) добавил контекстное ключевое слов�
 public string CustomerEmail { get; set => field = value.Trim().ToLowerInvariant(); }
 ```
 
-Другие методы класса до backing field не достают: `field` виден только внутри accessors. Поэтому проверка живёт в одном месте, с одним исключением — initializer.
+`field` виден только внутри accessors, поэтому другие методы класса до backing field не достают, и проверка живёт в одном месте.
 
-Initializer на такой property (`{ get; set => ...; } = "..."`) пишет прямо в backing field и setter не вызывает. Причина: initializers выполняются до конструкторов базового класса, и вызвать setter в этот момент нельзя. Значение из initializer не пройдёт через `Trim().ToLowerInvariant()`.
+Исключение — initializer: `{ get; set => ...; } = "..."` пишет прямо в backing field и setter не вызывает, потому что initializers выполняются ещё до конструктора базового класса. Значение из initializer не пройдёт через `Trim().ToLowerInvariant()`.
 
-Переход на C# 14 может сломать класс, где уже есть член с именем `field`. Внутри accessors `field` теперь означает backing field, а компилятор выдаёт warning CS9258. Чтобы обратиться к своему члену, пишут `@field` или `this.field`, или переименовывают его.
+Если в классе уже есть член с именем `field`, после перехода на C# 14 в accessors это слово означает backing field (warning CS9258). К своему члену обращаются через `@field` или `this.field`.
 
-## Access Levels in Practice
+## Access Modifiers
 
-Какой доступ у класса и его членов без модификатора, и почему `public` метод `internal` класса не виден из другой сборки?
+Какие уровни доступа есть в C#, и чем `protected internal` отличается от `private protected`?
+
+| Модификатор | Кто видит член |
+|---|---|
+| `public` | любой код |
+| `private` | только сам тип |
+| `protected` | сам тип и наследники |
+| `internal` | любой код текущей сборки |
+| `protected internal` | текущая сборка **или** наследники в любой сборке |
+| `private protected` (C# 7.2) | сам тип и наследники, **и** только в текущей сборке |
+
+Ловушка — в словах «или» и «и»: `protected internal` расширяет доступ (любой класс сборки плюс наследники из других сборок), а `private protected` сужает его (только наследники из этой же сборки).
+
+Без модификатора доступ такой:
 
 | Что объявлено | Доступ по умолчанию |
 |---|---|
@@ -116,15 +151,13 @@ Initializer на такой property (`{ get; set => ...; } = "..."`) пишет
 | Тип, вложенный в `class` или `struct` | `private`: вложенный тип — тоже член |
 | Член `interface` или `enum` | `public` |
 
-Accessibility domain — область кода, откуда член виден. Член никогда не виден шире, чем содержащий его тип. Поэтому `public` метод у `internal sealed class OrderPricing` из другой сборки недоступен: домен метода обрезан доменом типа.
+Почему `public` метод `internal` класса не виден из другой сборки? Accessibility domain — область кода, откуда член виден. Член никогда не виден шире, чем содержащий его тип. Поэтому `public` метод у `internal sealed class OrderPricing` из другой сборки недоступен: домен метода обрезан доменом типа.
 
-Модификатор на accessor. Уровень property — это уровень по умолчанию для обоих accessors, и только один из них может от него отличаться. Модификатор accessor должен быть строже, чем у property. Компилятор ловит нарушения: CS0273 — модификатор не строже property, CS0274 — модификаторы на обоих accessors, CS0276 — модификатор есть, но у property нет пары `get` и `set`.
+`[InternalsVisibleTo]` открывает `internal` типы и члены другой, явно названной сборке — обычно тестовой. Доступ не передаётся дальше: сборка, которая ссылается на тестовую, `internal` не видит. Наследникам из friend-сборки атрибут открывает ещё и `private protected` члены.
 
-Логика простая: property задаёт внешнюю границу, а accessor может её только сузить. Язык разрешает и `{ private get; set; }`, но design guidelines запрещают setter шире getter и set-only properties.
+Модификатор можно поставить и на accessor. Property задаёт внешнюю границу, а один из accessors может её только сузить: модификатор не строже property — ошибка CS0273, модификаторы на обоих accessors — CS0274.
 
-`protected` — часть public API. У `protected` нет границы сборки: член видит любой наследник. Если `public` класс не `sealed`, наследник из чужой сборки зависит от его `protected` членов, и менять их уже нельзя. Поэтому новый тип начинают с `internal sealed` и открывают сознательно. Для иерархии внутри одной сборки есть `private protected` (C# 7.2): член видят только наследники из этой же сборки.
-
-`file` (C# 11) — модификатор только для типа верхнего уровня: тип виден только в своём исходном файле. Его используют source generators, чтобы сгенерированные типы не конфликтовали по именам. С другими модификаторами доступа он не сочетается.
+`protected` — часть public API: у него нет границы сборки, и член видит любой наследник. Если `public` класс не `sealed`, наследник из чужой сборки зависит от его `protected` членов, и сузить их доступ уже нельзя без breaking change. Поэтому новый тип начинают с `internal sealed` и открывают сознательно, а для иерархии внутри сборки берут `private protected`.
 
 ## Collections Behind a Property
 
@@ -163,7 +196,7 @@ public sealed class Order
 ((List<OrderLine>)order.Lines).Add(line); // компилируется и работает: под интерфейсом тот же List
 ```
 
-Эту же дыру описывает документация EF Core. Защиты от намеренного cast нет, но случайный `order.Lines.Add` больше не компилируется.
+Защиты от намеренного cast нет, но случайный `order.Lines.Add` больше не компилируется.
 
 `_lines.AsReadOnly()` возвращает `ReadOnlyCollection<T>` — обёртку над списком, за O(1). Cast к `List<T>` бросает `InvalidCastException`. Cast к `IList<T>` проходит, но `Add` через него бросает `NotSupportedException`. Обёртка — это view: она показывает изменения, сделанные в списке позже.
 
@@ -175,21 +208,21 @@ public sealed class Order
 
 View ничего не стоит, но вызывающий держит живой список (Pitfall 5). Copy даёт неизменный snapshot, но платите аллокацией на каждое чтение. Guideline советует отдавать такую копию методом, а не property: вызывающий считает property дешёвой, как поле.
 
-EF Core находит backing field по соглашению об именах. Шаблонов пять, по приоритету: `<camelCase>`, `_<camelCase>`, `_<PropertyName>`, `m_<camelCase>`, `m_<PropertyName>`. `_lines` для `Lines` подходит под второй. Collection navigation не нужен setter: EF по умолчанию работает с коллекцией через backing field. Подробнее — в [[Entity Framework Core|EF Core]].
+EF Core по соглашению об именах находит `_lines` как backing field для `Lines`. По умолчанию EF работает с коллекцией через backing field, поэтому setter у `Lines` не нужен. Подробнее — в [[Entity Framework Core|EF Core]].
 
 ## Pitfalls & Trade-offs
 
-1. **Дорогой getter.** Getter `Order.Customer` загружает клиента из БД. Endpoint отдаёт список заказов, System.Text.Json вызывает каждый public getter, и на каждый заказ уходит отдельный запрос. Это N+1: один запрос за список и ещё N, по одному на элемент. Компромисс: синтаксис property читается приятно; платите скрытым I/O, которого не видно в месте вызова. Исправление: метод `LoadCustomerAsync` или данные, загруженные заранее.
+1. **Дорогой getter.** Getter `Order.Customer` загружает клиента из БД. Endpoint отдаёт список из 100 заказов, сериализатор читает `Customer` у каждого, и в БД уходит 101 запрос. Это N+1: один запрос за список и ещё N, по одному на элемент. Компромисс: синтаксис property читается приятно; платите скрытым I/O, которого не видно в месте вызова. Исправление: метод `LoadCustomerAsync` или данные, загруженные заранее.
    ```csharp
    public Customer Customer => _db.Customers.Single(c => c.Id == CustomerId); // ❌ запрос к БД на каждое чтение
    ```
-2. **`required` не значит «валидно».** `required` проверяет присваивание в C# коде, а не значение: `CustomerId = ""` компилируется, `null` даёт только warning. `[SetsRequiredMembers]` может соврать, компилятор это не проверяет. EF Core при загрузке пишет в найденный backing field, а не через object initializer, поэтому `required` там не проверяется. Валидация остаётся на границе системы.
+2. **`required` не значит «валидно».** Заказ из API приходит с `CustomerId = ""`, и компилятор этим доволен. EF Core при загрузке пишет в найденный backing field, а не через object initializer, поэтому `required` там не проверяется. Валидация остаётся на границе системы.
 3. **`init` на изменяемом типе.** У `public List<string> Tags { get; init; }` нельзя заменить список, но `Tags.Add` работает. Два заказа, созданных из одного списка, делят его, и тег, добавленный одному, появится у второго. Исправление: `IReadOnlyList<T>` и копия при создании. Компромисс: получаете настоящую неизменяемость, платите копией.
    ```csharp
    public IReadOnlyList<string> Tags { get; init => field = [.. value]; } // своя копия при создании
    ```
-4. **`protected` члены у `public` не-`sealed` класса.** Любой наследник в чужой сборке видит их и от них зависит. Переименовали `protected` метод — сломали код другой команды. Компромисс: расширяемость против свободы менять код. По умолчанию — `internal sealed`, для иерархии внутри сборки — `private protected`.
-5. **`IReadOnlyList<T>` — живой список.** Вызывающий перебирает `order.Lines` и внутри цикла вызывает `AddLine`. Изменение `List<T>` инвалидирует enumerator, и следующий `MoveNext` бросает `InvalidOperationException` с текстом «Collection was modified; enumeration operation may not execute.». Если перебор идёт в фоновой задаче, а `AddLine` в другом потоке, перебор может бросить то же исключение или прочитать несогласованные данные: перебор коллекции не thread-safe. Компромисс: view бесплатен, но живой; copy безопасен, но стоит аллокации.
+4. **`protected` члены у `public` не-`sealed` класса.** Другая команда унаследовала ваш класс в своей сборке. Вы переименовали `protected` метод, и их код перестал собираться. Компромисс: расширяемость против свободы менять код.
+5. **`IReadOnlyList<T>` — живой список.** Вызывающий перебирает `order.Lines` и внутри цикла вызывает `AddLine`. Изменение `List<T>` инвалидирует enumerator, и следующий `MoveNext` бросает `InvalidOperationException` с текстом «Collection was modified; enumeration operation may not execute.». `List<T>` не thread-safe: `AddLine` из другого потока во время перебора тоже ломает enumerator. Компромисс: view бесплатен, но живой; copy безопасен, но стоит аллокации.
    ```csharp
    foreach (var line in order.Lines)
        if (line.IsGift) order.AddLine(giftWrapLine); // ❌ InvalidOperationException на следующем MoveNext
@@ -201,43 +234,42 @@ EF Core находит backing field по соглашению об именах
 
 1. В классе сообщения было `public string? Status { get; set; }`.
 2. Рефакторинг «для инкапсуляции» меняет его на `{ get; private set; }`, чтобы обработчик не мог перезаписать статус.
-3. По умолчанию System.Text.Json не использует non-public setter. Property остаётся в контракте, потому что getter public, но setter у неё в контракте нет.
-4. Значение `Status` из JSON до объекта не доходит, и `Status` остаётся `null`. В текущем коде runtime этот путь просто пропускает значение и ничего не бросает.
+3. System.Text.Json использует non-public setter, только если property помечена `[JsonInclude]`. Атрибута нет, поэтому setter `Status` при десериализации не вызывается.
+4. Значение `Status` из JSON до объекта не доходит, и `Status` остаётся `null`.
 5. Обработчик видит `Status != "Completed"` и считает оплату незавершённой. Заказы остаются `Pending`.
 
 ```csharp
-// ❌ BAD: STJ не вызывает private setter, Status всегда null
+// ❌ BAD: без [JsonInclude] STJ не использует private setter, Status остаётся null
 public string? Status { get; private set; }
 // ✅ GOOD: STJ десериализует init как любой settable property
 public string? Status { get; init; }
-// ✅ GOOD (reflection): [JsonInclude] на property разрешает non-public accessors
+// ✅ GOOD (reflection): [JsonInclude] на property разрешает non-public accessor
 [JsonInclude] public string? Status { get; private set; }
 ```
 
-`init` System.Text.Json десериализует как обычный setter. `[JsonInclude]` ставят на property, а не на setter: атрибут применяется к property или полю. Если сервис использует source generation (`JsonSerializerContext`) на .NET 10 или раньше, private accessors там не поддерживаются даже с `[JsonInclude]` (поддержка есть с .NET 11). Там надёжный фикс — `init`.
+`init` System.Text.Json десериализует как обычный setter. `[JsonInclude]` ставят на property, а не на setter: атрибут применяется к property или полю. Если сервис использует source generation (`JsonSerializerContext`), то на .NET 10 и раньше private и protected accessors там не поддерживаются даже с `[JsonInclude]`; с .NET 11 поддерживаются, но только у property с `[JsonInclude]`. Надёжный фикс в обоих режимах — `init`.
 
-Симптом: в логах нет исключений, unit-тесты, которые создают сообщение в C#, зелёные, а после деплоя растёт число заказов в `Pending`. Урок: видимость setter — часть контракта сериализации. Тест сообщения десериализует настоящий JSON:
+Симптом: unit-тесты, которые создают сообщение в C#, зелёные, а после деплоя растёт число заказов в `Pending`. Урок: видимость setter — часть контракта сериализации. Тест сообщения десериализует настоящий JSON:
 
 ```csharp
 var message = JsonSerializer.Deserialize<PaymentCompleted>("""{"Status":"Completed"}""")!;
-Assert.Equal("Completed", message.Status); // упадёт на private set
+Assert.Equal("Completed", message.Status); // упадёт на private set без [JsonInclude]
 ```
 
 ## Questions
 
-> [!qard]- Чем property отличается от public поля на уровне IL, и что из этого следует?
-> Property — пара методов `get_X` / `set_X`, у auto-property вокруг скрытого backing field. Скомпилированный код вызывающего вызывает методы, а не читает поле.
-> Следствия: property нельзя передать как `ref` / `out` (CS0206), а System.Text.Json по умолчанию сериализует properties и пропускает поля.
-> Цена: каждое чтение — вызов метода, поэтому getter должен быть дешёвым, без I/O и side effects.
+> [!qard]- Чем property отличается от public поля, и почему не объявить поле?
+> Property — пара методов `get_X` / `set_X`, у auto-property вокруг скрытого backing field. Вызывающий код вызывает методы, поэтому property нельзя передать как `ref` / `out` (CS0206).
+> Доводы против поля: в property позже добавляют проверку без правки вызывающих, интерфейс объявляет property, но не поле, System.Text.Json пропускает поля, а design guidelines запрещают public и protected поля экземпляра.
+> Замену полей `RenderTreeFrame` на properties Microsoft назвал binary-breaking: старые сборки могут бросить `MissingFieldException` до перекомпиляции. Цена property: каждое чтение — вызов метода, поэтому getter должен быть дешёвым.
 
 > [!qard]- Чем отличаются `init`, `private set` и get-only property?
-> Get-only присваивается только в конструкторах типа. `init` — ещё в object initializer, `with` и конструкторе наследника, но только при создании; позже — CS8852. `private set` меняется в любой момент, но только внутри класса.
+> Get-only присваивается в initializer или конструкторах типа. `init` — ещё в object initializer, `with` и конструкторе наследника, но только при создании; позже — CS8852. `private set` меняется в любой момент, но только внутри класса.
 > `init` избавляет от конструктора с десятком параметров, `private set` нужен для изменений через методы вроде `Cancel()`.
 > Все три защищают ссылку, а не объект: `List<T>` за `init` всё равно принимает `Add`.
 
 > [!qard]- Что гарантирует `required`, а что нет?
 > Гарантирует, что каждый object initializer присвоил значение, иначе CS9035. Не гарантирует, что значение валидно: `""` компилируется, `null` даёт только warning.
-> Конструктор с `[SetsRequiredMembers]` снимает проверку, и компилятор не проверяет, что он правда всё задал.
 > System.Text.Json (.NET 7+) считает `required` обязательным в JSON и бросает `JsonException`, если поля нет. Бизнес-валидация всё равно нужна на границе.
 
 > [!qard]- Что делает ключевое слово `field` в C# 14, и что может сломаться при переходе?
@@ -245,10 +277,10 @@ Assert.Equal("Completed", message.Status); // упадёт на private set
 > Initializer такой property пишет прямо в поле и setter не вызывает.
 > Если в классе уже есть член `field`, в accessors это слово теперь означает backing field (warning CS9258). К члену обращаются через `@field` или `this.field`.
 
-> [!qard]- Почему `public` метод `internal` класса не виден из другой сборки, и какие правила у модификаторов на accessors?
-> Член никогда не виден шире содержащего типа: accessibility domain метода обрезан доменом `internal` класса.
-> Модификатор accessor может только сузить доступ property (CS0273), только на одном accessor (CS0274) и только если есть и `get`, и `set` (CS0276).
-> `protected` на `public` не-`sealed` классе — часть public API, поэтому типы начинают с `internal sealed`, а для иерархии внутри сборки берут `private protected`.
+> [!qard]- Какие уровни доступа есть в C#, и чем `protected internal` отличается от `private protected`?
+> Шесть: `public`, `private`, `protected`, `internal` и два составных. `protected internal` — сборка **или** наследники в любой сборке; `private protected` (C# 7.2) — наследники **и** только в этой сборке.
+> По умолчанию член класса `private`, тип верхнего уровня `internal`. Член не виден шире своего типа, а `[InternalsVisibleTo]` открывает `internal` явно названной сборке, например тестовой.
+> Компромисс: `protected` у `public` не-`sealed` класса — часть public API, поэтому типы начинают с `internal sealed` и открывают сознательно.
 
 > [!qard]- Как отдать наружу коллекцию заказа, чтобы её нельзя было изменить в обход инварианта?
 > Private `List<OrderLine>`, наружу `IReadOnlyList<OrderLine>`, изменения только через `AddLine`, который пересчитывает `Total`.
@@ -257,14 +289,16 @@ Assert.Equal("Completed", message.Status); // упадёт на private set
 
 ## Related
 
-- [[CSharp Fundamentals|C# Fundamentals]] — hub: property как методы, варианты setter, шесть уровней доступа, `InternalsVisibleTo`.
+- [[Programming/CSharp/index|C#]] — тема целиком и порядок чтения.
 - [[Nullable Reference Types]] — CS8618, `null!` и `required`.
 - [[Records]] — `init` у records и `with` expression.
 - [[Classes and Structs]] — конструкторы и порядок инициализации.
 - [[Value vs Reference Types]] — struct, возвращённый property, — это копия.
 - [[Inheritance and Polymorphism]] — virtual и abstract properties, `override`.
 - [[Interfaces vs Abstract Classes]] — модификаторы членов интерфейса.
-- [[Collections Internals|Collections]] — `ImmutableArray<T>`, `FrozenSet<T>` как тип наружу.
+- [[Collections Internals|Collections]] — `List<T>` и интерфейсы коллекций.
+- [[Immutable Collections]] — `ImmutableArray<T>`, `FrozenSet<T>` как тип наружу.
+- [[Source Generators]] — `file` types и сгенерированный код.
 - [[Entity Framework Core|EF Core]] — backing fields и режимы доступа к полям.
 - [[Arrays and Iterators]] — enumerator и `MoveNext`.
 
@@ -273,7 +307,12 @@ Assert.Equal("Completed", message.Status); // упадёт на private set
 - Microsoft Learn — Properties: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/properties
 - Microsoft Learn — Automatically implemented properties: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/auto-implemented-properties
 - Microsoft Learn — Property declaration errors: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/property-declaration-errors
+- Microsoft Learn — Compiler Error CS0272: https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0272
 - Microsoft Learn — ref modifier errors (CS0206): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/ref-modifiers-errors
+- Microsoft Learn — Field design guidelines: https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/field
+- Microsoft Learn — interface keyword: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface
+- Microsoft Learn — Blazor: RenderTreeFrame readonly public fields have become properties: https://learn.microsoft.com/en-us/dotnet/core/compatibility/aspnet-core/5.0/blazor-rendertreeframe-fields-become-properties
+- Microsoft Learn — Breaking changes (library guidance): https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/breaking-changes
 - Microsoft Learn — Constructors (initialization order): https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/constructors
 - Microsoft Learn (archived, .NET Framework 4.0) — Choosing Between Properties and Methods: https://learn.microsoft.com/en-us/previous-versions/dotnet/netframework-4.0/ms229054(v=vs.100)
 - Microsoft Learn — Property Design: https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/property
@@ -288,17 +327,21 @@ Assert.Equal("Completed", message.Status); // упадёт на private set
 - Microsoft Learn — What's new in C# 13: https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-13
 - Microsoft Learn — C# version history: https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history
 - Microsoft Learn — Accessibility levels: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/accessibility-levels
+- Microsoft Learn — private protected: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/private-protected
 - Microsoft Learn — Accessibility domain: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/accessibility-domain
-- Microsoft Learn — file modifier: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/file
+- Microsoft Learn — Friend assemblies: https://learn.microsoft.com/en-us/dotnet/standard/assembly/friend-assemblies
+- Microsoft Learn — Library change rules: https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules
 - Microsoft Learn — override modifier: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/override
 - Microsoft Learn — Casting and type conversions: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/casting-and-type-conversions
 - Microsoft Learn — List<T>.AsReadOnly: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.asreadonly
 - Microsoft Learn — ReadOnlyCollection<T>: https://learn.microsoft.com/en-us/dotnet/api/system.collections.objectmodel.readonlycollection-1
+- Microsoft Learn — IReadOnlyList<T>: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ireadonlylist-1
 - Microsoft Learn — List<T>.GetEnumerator: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.getenumerator
 - dotnet/runtime — Strings.resx (InvalidOperation\_EnumFailedVersion): https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/Resources/Strings.resx
 - Microsoft Learn — EF Core backing fields: https://learn.microsoft.com/en-us/ef/core/modeling/backing-field
 - Microsoft Learn — EF Core navigations: https://learn.microsoft.com/en-us/ef/core/modeling/relationships/navigations
 - Microsoft Learn — System.Text.Json how-to: https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/how-to
+- Microsoft Learn — System.Text.Json include fields: https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/fields
 - Microsoft Learn — System.Text.Json required properties: https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/required-properties
 - Microsoft Learn — System.Text.Json deserialization: https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/deserialization
 - Microsoft Learn — System.Text.Json immutable types: https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/immutability

@@ -36,7 +36,7 @@ missed: fabrication, hand-waving, and sloppiness — before it reaches readers.
      would ask it.
    - **Too much depth.** The opposite failure is just as real. Flag details few tech leads know or
      get asked (spec sections, builder/runtime plumbing, OS internals) and propose moving them to a
-     sub-note or cutting them. Check the length budget in the `note-writer` skill; over budget is a
+     deeper note or cutting them. Check the length budget in the `note-writer` skill; over budget is a
      must-fix. Formulas with many symbols, bit/byte layouts, derivations and multi-step arithmetic
      are a **must-fix to cut** unless an interviewer would ask for exactly that: the reader must be
      able to retell every paragraph from memory. Never ask the author to *add* such detail.
@@ -50,7 +50,7 @@ missed: fabrication, hand-waving, and sloppiness — before it reaches readers.
      number-dumping — strings of precise figures that do not change understanding; keep the one
      anchoring number, drop the rest.
    - **Concrete register.** Flag anything that is not the literal mechanism: decorative flavour
-     labels ("thin skin", "context-switch tax", "sneaky"), more than one analogy per sub-topic, or an
+     labels ("thin skin", "context-switch tax", "sneaky"), more than one analogy per section, or an
      analogy not followed by the exact mechanism; abstract-
      category filler ("takes part in", "is responsible for", "a wrapper around it") and mid-sentence
      hedges ("in normal use", "generally"); and off-topic comparisons ("the thread a C program would

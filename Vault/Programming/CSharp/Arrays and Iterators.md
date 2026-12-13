@@ -1,12 +1,11 @@
 ---
 title: "Arrays and Iterators"
-summary: "Массив против List<T>, во что компилируется foreach, как работают yield, finally и сгенерированная state machine, и почему проверка аргументов в итераторе срабатывает поздно."
+summary: "Массив против List<T>, во что компилируется foreach, как работают yield и сгенерированная state machine, почему проверка аргументов в итераторе срабатывает поздно и почему повторный перебор повторяет работу."
 tags: [csharp, iterators, collections, deferred-execution]
 status: done
 publish: true
-order: 5
+order: 4
 prereqs:
-  - "[[CSharp Fundamentals]]"
   - "[[Value vs Reference Types]]"
 created: 2026-12-06
 ---
@@ -14,7 +13,7 @@ created: 2026-12-06
 > [!summary]
 > Массив — один блок памяти фиксированной длины. `foreach` — синтаксис поверх `GetEnumerator`, `MoveNext` и `Dispose`. Метод с `yield return` компилятор переписывает в класс-state machine, которая выполняет тело только при переборе.
 > Отсюда реальные баги: проверка аргументов срабатывает в чужом методе, `try/catch` вокруг вызова ничего не ловит, а брошенный enumerator держит файл открытым.
-> Основы (`IEnumerator<T>`, как устроен iterator в общих чертах, повторный перебор) — в хабе [[CSharp Fundamentals|C# Fundamentals]]; здесь то, что спрашивают дальше.
+> Ленивость экономит память и позволяет остановиться рано, но каждый перебор выполняет тело заново.
 
 ## Arrays and List<T>
 
@@ -22,7 +21,7 @@ created: 2026-12-06
 
 Массив — reference type, наследник абстрактного `System.Array`. Длина задаётся при создании и больше не меняется. Новые элементы получают значение по умолчанию: `0` для чисел, `null` для любого reference type. Индекс за границей бросает `IndexOutOfRangeException`. Как лежат в памяти элементы-классы и элементы-struct — в [[Value vs Reference Types]].
 
-Обращение к элементу массива — это переменная, то есть сам элемент. Поэтому `lines[0].Quantity++` меняет struct прямо внутри массива. Indexer у `List<T>` — метод. Он возвращает копию struct, и изменить поле копии компилятор не даёт: ошибка CS1612.
+Обращение к элементу массива — это переменная, то есть сам элемент. Поэтому `lines[0].Quantity++` меняет struct прямо внутри массива. Indexer у `List<T>` — метод. Он возвращает копию struct, и изменить член (свойство) копии компилятор не даёт: ошибка CS1612.
 
 ```csharp
 public struct OrderLine { public string Sku { get; set; } public int Quantity { get; set; } public decimal UnitPrice { get; set; } }
@@ -33,11 +32,9 @@ list[0].Quantity++;  // List<OrderLine>: ❌ CS1612, indexer вернул коп
 
 `List<T>` — это внутренний массив плюс счётчик `Count`. `Capacity` — длина внутреннего массива. Когда `Count == Capacity`, `Add` выделяет новый массив большего размера, копирует в него все элементы, а старый массив остаётся мусором для GC.
 
-Документация обещает только «перевыделяет и копирует». В текущей реализации пустой список при первом `Add` получает ёмкость 4, а дальше ёмкость удваивается. Это деталь реализации, не контракт.
+В текущей реализации пустой `List<T>()` массива не выделяет (Capacity 0), первый `Add` выделяет 4 элемента, дальше ёмкость удваивается; это деталь реализации, не контракт.
 
 Если размер известен заранее, передайте его в конструктор: `new List<OrderDto>(orders.Length)` сразу создаёт массив нужного размера, и перевыделений нет.
-
-Массив от 85 000 байт попадает в Large Object Heap (LOH) — отдельную кучу, которую GC собирает только вместе с generation 2. Подробнее в [[Garbage Collection]].
 
 Что выбрать: данные фиксированного размера и горячий путь → массив; растущие данные → `List<T>`. Устройство коллекций целиком — в [[Collections Internals]].
 
@@ -46,9 +43,9 @@ list[0].Quantity++;  // List<OrderLine>: ❌ CS1612, indexer вернул коп
 Во что компилятор превращает `foreach`, и нужен ли для него `IEnumerable<T>`?
 
 - `IEnumerable<T>` — «умею выдать enumerator»: единственный метод `GetEnumerator()`.
-- `IEnumerator<T>` — курсор. `MoveNext()` сдвигает его вперёд и возвращает `false` после последнего элемента; `Current` — текущий элемент. `Dispose()` освобождает то, что курсор держит: соединение с БД, файл.
+- `IEnumerator<T>` — курсор. `MoveNext()` сдвигает его вперёд и возвращает `false` после последнего элемента; `Current` — текущий элемент. `Dispose()` освобождает то, что курсор держит: соединение с БД, файл. `Reset()` в интерфейсе оставлен для COM interop, и реализация может просто бросить `NotSupportedException`.
 
-Lowering — переписывание конструкции языка в более простой код до генерации IL. Спецификация описывает `foreach` так: взять enumerator, крутить `while (e.MoveNext())`, читать `e.Current`, и всё это внутри `try` с `finally`, который вызывает `Dispose`.
+Lowering — переписывание конструкции языка в более простой код до генерации IL. Спецификация описывает `foreach` так: взять enumerator, крутить `while (e.MoveNext())`, читать `e.Current`, и всё это внутри `try` с `finally`, который освобождает enumerator.
 
 ```csharp
 // foreach (var order in orders) Process(order); где orders — List<Order>. Примерно это пишет компилятор:
@@ -57,25 +54,28 @@ try { while (e.MoveNext()) { var order = e.Current; Process(order); } }
 finally { e.Dispose(); } // сюда приходят и break, и return, и исключение
 ```
 
-`finally` выполняется при любом выходе из `try`: обычный конец, `break`, `return`, исключение. Значит, `foreach` всегда освобождает enumerator.
+`foreach` освобождает enumerator при любом выходе, если тот реализует `IDisposable`.
 
-`foreach` работает по шаблону (pattern-based). Достаточно public метода `GetEnumerator()` без параметров, у результата которого есть `Current` и `bool MoveNext()`. Интерфейс не нужен: `Span<T>` не реализует ни одного, а `foreach` по нему работает. Компилятор сначала ищет такой метод и только потом смотрит на `IEnumerable<T>`.
+`foreach` работает по шаблону (pattern-based): достаточно public метода `GetEnumerator()` без параметров, у результата которого есть `Current` и `bool MoveNext()`. Интерфейс не нужен: `Span<T>` не реализует ни одного, а `foreach` по нему работает.
 
-Boxing — копирование struct в объект в куче при приведении к интерфейсу или `object`. `List<T>.GetEnumerator()` возвращает `List<T>.Enumerator`, а это struct. По переменной типа `List<T>` компилятор берёт этот метод, и enumerator не упаковывается: даже `Dispose` вызывается без boxing.
+`List<T>.GetEnumerator()` возвращает struct `List<T>.Enumerator`, и по переменной типа `List<T>` он не упаковывается (boxing — копирование struct в объект в куче). Тот же непустой список за переменной `IEnumerable<T>` идёт через интерфейсный метод, и struct-enumerator упаковывается в кучу.
 
-Тот же список за переменной `IEnumerable<T>` идёт через интерфейсный метод. Для непустого списка struct-enumerator возвращается как `IEnumerator<T>`, то есть упаковывается в кучу. Пустой список отдаёт закешированный пустой enumerator.
-
-Для массивов спецификация разрешает компилятору реализовать `foreach` иначе, если поведение то же. Roslyn этим пользуется: когда статический тип выражения — одномерный массив, он пишет обычный цикл по индексу до `Length` без `GetEnumerator`. Массив за переменной `IEnumerable<T>` идёт обычным путём через интерфейс.
+Спецификация разрешает компилятору другой код при том же поведении, и Roslyn этим пользуется: `foreach` по одномерному массиву и по `Span<T>` компилируется в обычный цикл по индексу, без enumerator.
 
 ## Iterators and yield
 
 Как отдать вызывающему коду миллион заказов из базы по одному, не собирая их в `List`?
 
-Iterator — метод, `get` accessor или local function с `yield return` / `yield break`. Он может возвращать `IEnumerable<T>`, `IEnumerator<T>` или их non-generic версии. `async` iterator возвращает `IAsyncEnumerable<T>` или `IAsyncEnumerator<T>`, подробнее в [[Async and Await|Asynchronous Execution]].
+Iterator — метод, `get` accessor или local function с `yield return` / `yield break`. Он может возвращать `IEnumerable<T>`, `IEnumerator<T>` или их non-generic версии. Async iterator возвращает `IAsyncEnumerable<T>`, и его перебирают через `await foreach`, подробнее в [[Async Streams]].
 
-`yield return x` кладёт `x` в `Current`, ставит метод на паузу, и `MoveNext` возвращает `true`. Следующий `MoveNext` продолжает со следующей строки. `yield break` заканчивает последовательность.
+Компилятор превращает iterator в state machine: объект, который помнит, где метод остановился. Как он работает:
+1. вызов метода только создаёт объект, ни одна строка тела не выполняется;
+2. каждый `MoveNext()` выполняет тело до следующего `yield return` и останавливается;
+3. новый `foreach` запускает тело заново, с начала.
 
-Это даёт streaming. Метод читает одну строку из `DbDataReader`, отдаёт заказ и ждёт. Следующую строку он прочитает, только когда вызывающий код попросит следующий элемент. В памяти один заказ, а не миллион. Если вызывающий код остановился рано, `Map` для остальных строк не вызывается и объекты `Order` не создаются. Сами строки `SqlDataReader.Close` всё равно дочитывает из сети, если перед этим не вызвать `SqlCommand.Cancel`.
+`yield break` заканчивает последовательность. Такой запуск тела только при переборе называется deferred execution.
+
+Это даёт streaming. Метод читает одну строку из `DbDataReader`, отдаёт заказ и ждёт. Следующую строку он прочитает, только когда вызывающий код попросит следующий элемент. В памяти один заказ, а не миллион. Если вызывающий код остановился рано, `Map` для остальных строк не вызывается и объекты `Order` не создаются.
 
 ```csharp
 public IEnumerable<Order> StreamOrders(string customerId)
@@ -93,17 +93,17 @@ foreach (var order in repo.StreamOrders(customerId))
 - тело дошло до конца или до `yield break` → `finally` выполняются;
 - вызывающий код вызвал `Dispose()` у enumerator на паузе → выполняются ждущие `finally`, будто на месте паузы стоял `yield break`.
 
-`foreach` всегда вызывает `Dispose`, поэтому `break` закрывает reader. Код, который берёт `GetEnumerator()` руками и не вызывает `Dispose`, оставляет ресурс открытым (см. In Production).
+`foreach` вызывает `Dispose`, поэтому `break` закрывает reader. Код, который берёт `GetEnumerator()` руками и не вызывает `Dispose`, оставляет ресурс открытым (см. In Production).
 
-Компилятор запрещает `yield` в `finally` (CS1625), `yield return` в `try`, у которого есть `catch` (CS1626), и `yield return` в самом `catch` (CS1631). `yield return` внутри `try` с одним `finally` разрешён. Поэтому `using` в итераторе работает: он компилируется в `try/finally` без `catch`.
+`yield` нельзя писать в `catch`, в `finally` и в `try`, у которого есть `catch`; в `try` с одним `finally` можно. Поэтому `using` в итераторе работает: он компилируется в `try/finally` без `catch`.
 
 ## The Compiler-Generated State Machine
 
 Что компилятор на самом деле генерирует из метода с `yield return`, и где живут его локальные переменные?
 
-Компилятор заменяет тело метода созданием объекта скрытого класса. Класс вложен в ваш тип, `private`, имя зарезервировано для компилятора. Он реализует `IEnumerable<T>`, `IEnumerator<T>`, `IEnumerator` и `IDisposable`.
+Компилятор заменяет тело метода созданием объекта скрытого `private` класса, вложенного в ваш тип. Этот класс реализует `IEnumerable<T>`, `IEnumerator<T>`, их non-generic версии и `IDisposable`.
 
-Локальные переменные и параметры становятся полями этого класса. Поэтому они переживают паузу между вызовами `MoveNext`. Поле-`int` `_state` хранит место остановки, как закладка в книге. `MoveNext` начинается со `switch` по `_state` и прыгает к коду после последнего `yield return`. `Current` тоже хранится в поле: `MoveNext` заполняет его перед `return true`.
+Локальные переменные и параметры становятся полями этого класса. Поэтому они переживают паузу между вызовами `MoveNext`. Поле-`int` `_state` (в реальном коде `<>1__state`) хранит место остановки, как закладка в книге. `MoveNext` начинается со `switch` по `_state` и прыгает к коду после последнего `yield return`. `Current` тоже хранится в поле: `MoveNext` заполняет его перед `return true`.
 
 ```csharp
 // Исходник: IEnumerable<Order> PendingOrders(List<Order> orders)
@@ -129,7 +129,7 @@ private sealed class PendingOrdersIterator(List<Order> orders)
 }
 ```
 
-Каждый перебор получает своё состояние. Объект хранит копию аргументов со времени вызова. Обычно первый `GetEnumerator()` возвращает сам объект, а следующие — новый экземпляр, чтобы переборы не мешали друг другу. Поэтому второй `foreach` выполняет тело заново, с начала; к чему это приводит — в хабе.
+Каждый перебор получает своё состояние. Объект хранит копию аргументов со времени вызова. Обычно первый `GetEnumerator()` возвращает сам объект, а следующие — новый экземпляр, чтобы переборы не мешали друг другу. Поэтому второй `foreach` выполняет тело заново (Pitfall 2).
 
 Цена: вызов итератора создаёт объект класса в куче, в отличие от struct `List<T>.Enumerator`. `Reset()` у сгенерированного enumerator бросает `NotSupportedException`.
 
@@ -137,12 +137,9 @@ private sealed class PendingOrdersIterator(List<Order> orders)
 
 Почему `GetOrders(null)` не бросил `ArgumentNullException`, а исключение вылетело совсем в другом методе?
 
-Что происходит по шагам:
-1. Вызов iterator-метода, который возвращает `IEnumerable<T>`, не выполняет тело. Он создаёт enumerable-объект и сохраняет в нём копию аргументов.
-2. `GetEnumerator()` этого объекта создаёт enumerator в состоянии «before»: ни одна строка тела ещё не выполнена.
-3. Первый `MoveNext()` выполняет тело с самого начала. Его вызывает тот, кто перебирает: `foreach`, `ToList()`, JSON-сериализатор.
+Вызов iterator-метода только сохраняет копию аргументов в новом объекте. Проверка аргументов стоит в теле, а тело стартует на первом `MoveNext()`. Его вызывает тот, кто перебирает: `foreach`, `ToList()`, JSON-сериализатор.
 
-Значит, проверка аргументов в начале тела тоже ждёт первого `MoveNext`. Stack trace исключения указывает на код, который перебирает. Это может быть другой слой или момент, когда метод, вызвавший `GetOrders`, уже вернулся. `try/catch` вокруг самого вызова ничего не ловит (Pitfall 2).
+Stack trace исключения указывает на код, который перебирает. Это может быть другой слой или момент, когда метод, вызвавший `GetOrders`, уже вернулся. `try/catch` вокруг самого вызова ничего не ловит (Pitfall 3).
 
 Исправление: разделить метод на два. Public метод — обычный, не итератор: он проверяет аргументы и возвращает результат приватного итератора. Итератором может быть local function.
 
@@ -163,26 +160,34 @@ public IEnumerable<Order> GetOrders(string customerId)
 }
 ```
 
-`ArgumentNullException.ThrowIfNull` есть с .NET 6. Так же устроены операторы LINQ в BCL: `Enumerable.Where` проверяет аргументы сразу и возвращает отдельный iterator-объект. Операторы LINQ построены на тех же итераторах; deferred execution в LINQ, streaming и buffering операторы — в [[LINQ]].
+`ArgumentNullException.ThrowIfNull` есть с .NET 6. Так же устроены операторы LINQ в BCL: `Enumerable.Where` проверяет аргументы сразу и возвращает отдельный iterator-объект. Deferred execution в LINQ, streaming и buffering операторы — в [[LINQ]].
 
-То же правило для всего тела. Поле, которое тело читает, читается в момент перебора, а не в момент вызова. Поэтому документация советует не класть в итератор посторонние side effects: перебор может случиться позже или несколько раз.
+
+Поэтому документация советует не класть в итератор посторонние side effects: по типу `IEnumerable<T>` не видно, когда пойдёт работа, а перебор может случиться позже или несколько раз.
 
 ## Pitfalls & Trade-offs
 
-1. **Удаление из `List<T>` внутри `foreach`.** Любое изменение списка делает enumerator недействительным, и следующий `MoveNext` бросает `InvalidOperationException`. Механизм: список хранит счётчик `_version`, каждое изменение его увеличивает, а `MoveNext` сравнивает его со своим. Сообщение: "Collection was modified; enumeration operation may not execute.". `Dictionary<TKey,TValue>` с .NET Core 3.0 разрешает `Remove` и `Clear` во время перебора.
+1. **Удаление из `List<T>` внутри `foreach`.** Любое изменение списка делает enumerator недействительным, и следующий `MoveNext` бросает `InvalidOperationException`: "Collection was modified; enumeration operation may not execute.". Список хранит счётчик `_version`, каждое изменение его увеличивает, а `MoveNext` сравнивает его со своим. `Dictionary<TKey,TValue>` на .NET Core 3.0+ разрешает `Remove` и `Clear` во время перебора, но потокобезопасным от этого не становится.
    ```csharp
    foreach (var o in orders) if (o.Status == OrderStatus.Cancelled) orders.Remove(o); // ❌ InvalidOperationException
    orders.RemoveAll(o => o.Status == OrderStatus.Cancelled); // ✅ один проход O(n), вернёт число удалённых
    ```
-2. **`try/catch` вокруг вызова итератора ничего не ловит.** Вызов только создаёт объект. Запрос к БД и его исключения случатся позже, в `foreach`, уже за пределами `try`.
+2. **Ленивая последовательность перебирается дважды.** Итератор или LINQ-запрос к БД выполняется заново на каждом `Any()`, `Count()`, `foreach`. Компромисс: ленивость экономит работу и память, если перебор остановится рано; платите повтором работы на каждом проходе. Нужно несколько проходов — материализуйте один раз через `ToList()`.
+   ```csharp
+   var pending = PendingOrders(allOrders);
+   if (pending.Any()) Send(pending.ToList()); // ❌ тело стартует дважды: Any() — до первого yield return, ToList() — снова с начала
+   var snapshot = PendingOrders(allOrders).ToList(); // ✅ один перебор
+   if (snapshot.Count > 0) Send(snapshot);
+   ```
+3. **`try/catch` вокруг вызова итератора ничего не ловит.** Запрос к БД стартует только в `foreach`, и `DbException` летит оттуда, уже за пределами `try`.
    ```csharp
    IEnumerable<Order> orders = [];
    try { orders = repo.StreamOrders(customerId); } catch (DbException) { } // ❌ здесь нечего ловить
    foreach (var order in orders) Reconcile(order); // DbException летит отсюда
    ```
    Исправление: перебор внутри `try` или материализация (`ToList()`) внутри него.
-3. **Ресурс занят на весь перебор.** Итератор держит открытый `DbDataReader` в `using`, и соединение не вернётся в пул, пока его не закроют или не освободят. Вызывающий код на каждый заказ делает медленный HTTP-запрос — соединение занято минутами. Сто таких переборов одновременно занимают весь пул SqlClient (по умолчанию 100 соединений): следующие запросы ждут и через 15 секунд падают с исключением. Компромисс: streaming экономит память и позволяет остановиться рано; платите тем, что ресурс занят столько, сколько работает самый медленный потребитель. Исправление: прочитать страницу в `ToList()` и обрабатывать уже её.
-4. **Растущий `List<T>` без capacity.** Список на 1 000 000 элементов, начатый с пустого, на каждом шаге роста выделяет новый массив и копирует в него всё накопленное. Большие массивы попадают в LOH (правило 85 000 байт). Компромисс: `new List<T>(capacity)` сразу занимает память и теряет её при завышенной оценке; зато нет копий и лишних аллокаций.
+4. **Ресурс занят на весь перебор.** Итератор держит открытый `DbDataReader` в `using`, и соединение не вернётся в пул, пока перебор не закончится. Вызывающий код на каждый заказ делает медленный HTTP-запрос — соединение занято минутами. Сто таких переборов одновременно занимают весь пул SqlClient (`Max Pool Size` по умолчанию 100): следующие запросы ждут и через 15 секунд падают с исключением. Компромисс: streaming экономит память и позволяет остановиться рано; платите тем, что ресурс занят, пока работает самый медленный потребитель. Исправление: прочитать страницу в `ToList()` и обрабатывать уже её.
+5. **Растущий `List<T>` без capacity.** Список на 1 000 000 элементов, начатый с пустого, на каждом шаге роста выделяет новый массив и копирует в него всё накопленное. Массивы от 85 000 байт попадают в Large Object Heap, см. [[Garbage Collection]]. Компромисс: `new List<T>(capacity)` сразу занимает память и теряет её при завышенной оценке; зато нет копий и лишних аллокаций.
 
 ## In Production
 
@@ -192,8 +197,7 @@ public IEnumerable<Order> GetOrders(string customerId)
 1. Чтобы проверить версию, задача читает только заголовок: берёт enumerator руками и вызывает `MoveNext()` один раз. Ни `using`, ни `Dispose`.
 2. Версия незнакомая, и задача переносит файл в `rejected/` на том же диске через `File.Move`.
 3. Итератор стоит на паузе после первого `yield return`, поэтому его `using` не выполнился. Никто не вызвал `Dispose`.
-4. `StreamReader` держит файл открытым с `FileShare.Read`. Этот режим не разрешает другим удалять или переименовывать файл. Файл закроется, только когда кто-то вызовет `Dispose` или GC финализирует `FileStream`.
-5. На Windows переименование требует delete access. Поэтому `File.Move` обычно падает с `IOException` (sharing violation): "The process cannot access the file because it is being used by another process.".
+4. `StreamReader` держит файл открытым с `FileShare.Read`, а этот режим не разрешает другим переименовывать файл. На Windows `File.Move` обычно падает с `IOException` (sharing violation): "The process cannot access the file because it is being used by another process.".
 
 ```csharp
 static IEnumerable<string> ReadLines(string path)
@@ -210,26 +214,26 @@ var header = ReadLines(path).First();
 if (header != "VERSION 2") File.Move(path, Path.Combine(rejectedDir, Path.GetFileName(path)));
 ```
 
-Симптом: `IOException` при переносе файла. Здесь `File.Move` идёт сразу за `MoveNext`, поэтому падает обычно сразу. Файл остаётся открытым и после ошибки, и повторный перенос может то падать, то проходить: когда финализатор закроет `FileStream`, решает GC, а не программа. Перенос держим на том же диске: между дисками документация описывает другое поведение — занятый файл копируется, а исходник остаётся на месте.
+Симптом: `IOException` сразу после `MoveNext`. Файл остаётся открытым и после ошибки, и повторный перенос то падает, то проходит: когда финализатор закроет `FileStream`, решает GC, а не программа.
 
 Правило: кто вызвал `GetEnumerator()`, тот отвечает за `Dispose()`. Либо `using var e = ReadLines(path).GetEnumerator();`, либо `First()`, который сам берёт enumerator в `using`.
 
 ## Questions
 
 > [!qard]- Чем массив отличается от `List<T>`, и что происходит, когда `List<T>` заполнен?
-> Массив — один блок фиксированной длины, его элемент — переменная, поэтому struct в массиве меняется на месте. `List<T>` — массив плюс `Count`, его indexer возвращает копию (CS1612 для поля struct).
-> Когда `Count == Capacity`, `Add` выделяет больший массив и копирует всё. Сейчас это 4, потом удвоение, но документация обещает только «перевыделяет».
+> Массив — один блок фиксированной длины, его элемент — переменная, поэтому struct в массиве меняется на месте. `List<T>` — массив плюс `Count`, его indexer возвращает копию (CS1612 при изменении члена struct).
+> Когда `Count == Capacity`, `Add` выделяет больший массив и копирует всё. Сейчас: 0 → 4 → удвоение, но документация обещает только «перевыделяет».
 > Размер известен — передайте capacity в конструктор: ни копий, ни лишних больших массивов в LOH.
 
 > [!qard]- Во что компилятор превращает `foreach`, и нужен ли для него `IEnumerable<T>`?
-> В `GetEnumerator()`, цикл `while (e.MoveNext())` с чтением `Current` и `finally`, который вызывает `Dispose`. Поэтому `break` и исключение тоже освобождают enumerator.
+> В `GetEnumerator()`, цикл `while (e.MoveNext())` с чтением `Current` и `finally`, который вызывает `Dispose`, если enumerator `IDisposable`. Поэтому `break` и исключение тоже освобождают enumerator.
 > Интерфейс не нужен: хватает public `GetEnumerator()`, у результата которого есть `MoveNext()` и `Current`. Так `List<T>` отдаёт struct-enumerator без boxing, а через `IEnumerable<T>` непустой список его упаковывает.
-> Для статического типа-массива Roslyn пишет обычный цикл по индексу; спецификация это разрешает, но не требует.
+> Для одномерного массива и `Span<T>` Roslyn вместо enumerator генерирует обычный цикл по индексу.
 
-> [!qard]- Почему нельзя удалять элементы из `List<T>` внутри `foreach`, и как это сделать правильно?
-> Следующий `MoveNext` бросит `InvalidOperationException` "Collection was modified".
-> Список увеличивает `_version` при каждом изменении, enumerator сравнивает его на каждом шаге.
-> Правильно — `RemoveAll(predicate)`: один проход, O(n). У `Dictionary` с .NET Core 3.0 `Remove` во время перебора разрешён, но это не делает его потокобезопасным.
+> [!qard]- Что делает `yield return`, и что такое deferred execution?
+> Компилятор превращает метод с `yield return` в state machine. Вызов только создаёт объект, а тело идёт кусками: каждый `MoveNext` — до очередного `yield return`.
+> Deferred execution: работа идёт только при переборе и заново на каждом переборе. Поэтому и проверка аргументов внутри итератора сработает лишь при первом `MoveNext`.
+> Плюс: можно остановиться рано и не держать всё в памяти. Минус: повторный перебор повторяет работу, поэтому для нескольких проходов делают `ToList()`.
 
 > [!qard]- Что компилятор генерирует из метода с `yield return`?
 > Private вложенный класс, который реализует `IEnumerable<T>`, `IEnumerator<T>` и `IDisposable`. Тело метода заменяется созданием его объекта.
@@ -248,13 +252,14 @@ if (header != "VERSION 2") File.Move(path, Path.Combine(rejectedDir, Path.GetFil
 
 ## Related
 
-- [[CSharp Fundamentals|C# Fundamentals]] — хаб: основы итераторов, deferred execution, повторный перебор.
+- [[Programming/CSharp/index|C#]] — обзор темы и порядок чтения.
 - [[LINQ]] — deferred execution в LINQ, streaming и buffering операторы, `IQueryable`.
 - [[Collections Internals]] — устройство `List<T>`, `Dictionary`, `HashSet`.
 - [[Value vs Reference Types]] — struct против class, копирование и раскладка в памяти.
 - [[Garbage Collection]] — Large Object Heap, финализация.
-- [[Async and Await|Asynchronous Execution]] — `IAsyncEnumerable<T>` и `await foreach`.
+- [[Async Streams]] — `IAsyncEnumerable<T>` и `await foreach`.
 - [[IDisposable and Finalizers]] — `Dispose` против финализатора, почему файл закрывается «когда-нибудь».
+- [[Extension Methods]] — LINQ как extension methods на `IEnumerable<T>`.
 - [[Spans|Span and Memory]], [[Generics]], [[Parameters]].
 
 ## References
@@ -271,15 +276,20 @@ if (header != "VERSION 2") File.Move(path, Path.Combine(rejectedDir, Path.GetFil
 - Microsoft Learn — List<T>.Capacity: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.capacity
 - Microsoft Learn — List<T>.GetEnumerator: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.getenumerator
 - Microsoft Learn — IEnumerator<T>: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ienumerator-1
+- Microsoft Learn — IEnumerator.Reset: https://learn.microsoft.com/en-us/dotnet/api/system.collections.ienumerator.reset
+- Microsoft Learn — Enumerable.Any: https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.any
 - Microsoft Learn — Boxing and unboxing: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing
 - Microsoft Learn — The large object heap on Windows systems: https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap
 - Microsoft Learn — Dictionary<TKey,TValue>.Remove: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.remove
+- Microsoft Learn — Dictionary<TKey,TValue>.Clear: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.clear
 - Microsoft Learn — SQL Server connection pooling: https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/sql-server-connection-pooling
+- Microsoft Learn — SqlConnection.ConnectionString (Max Pool Size, Connect Timeout): https://learn.microsoft.com/en-us/dotnet/api/microsoft.data.sqlclient.sqlconnection.connectionstring
 - Microsoft Learn — FileShare: https://learn.microsoft.com/en-us/dotnet/api/system.io.fileshare
 - Microsoft Learn — CreateFileW (dwShareMode): https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
 - Microsoft Learn — File.Move: https://learn.microsoft.com/en-us/dotnet/api/system.io.file.move
 - Microsoft Learn — Handling I/O errors: https://learn.microsoft.com/en-us/dotnet/standard/io/handling-io-errors
 - Microsoft Learn — Finalizers: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/finalizers
+- ECMA C# standard (draft v7) — Statements, §13.9.5 The foreach statement: https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/statements.md
+- ECMA C# standard (draft v7) — Classes, §15.14 Iterators: https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/classes.md
 - dotnet/runtime — List<T> source: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/List.cs
 - dotnet/roslyn — foreach lowering: https://github.com/dotnet/roslyn/blob/main/src/Compilers/CSharp/Portable/Lowering/LocalRewriter/LocalRewriter_ForEachStatement.cs
-- Microsoft Learn — SqlDataReader.Close: https://learn.microsoft.com/en-us/dotnet/api/microsoft.data.sqlclient.sqldatareader.close

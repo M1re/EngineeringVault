@@ -1,4 +1,4 @@
-<%* if ((tp.file.content || "").trim()) { new Notice("Internal skeleton — use New Sub-topic / New Topic instead."); return; } -%>
+<%* if ((tp.file.content || "").trim()) { new Notice("Internal skeleton — use New Topic / New Section instead."); return; } -%>
 ---
 banner: "attachments/banners/aurora.svg"
 title: "<% tp.file.folder(false) %>"
@@ -203,7 +203,7 @@ return function FolderDashboard() {
           })}
         </ul>
       ) : null}
-      {!cards.length && !notes.length ? <div class="fd-empty">Empty — add notes or sub-topics here.</div> : null}
+      {!cards.length && !notes.length ? <div class="fd-empty">Empty — add notes or topics here.</div> : null}
     </div>
   );
 }

@@ -10,7 +10,7 @@ order, pass them paths, and check their short replies. Each agent writes its own
 folder, so keep their outputs out of your context: read a file only when a step needs it.
 
 ## Setup
-1. Find the topic in `docs/topic-map.md`: hub or sub-note, its sub-topics, its folder. If it is not
+1. Find the note in `docs/topic-map.md`: its topic (folder) and the notes next to it. If it is not
    on the map, stop and ask the author.
 2. Work folder: `.notes-work/<topic-slug>/` (gitignored). If it already has files from an earlier
    run, ask whether to continue or start over.
@@ -39,7 +39,7 @@ reviewer caught, what is left unverified. Then ask the author to read the note. 
 into `.claude/feedback.md` and, if general, into the reader profile.
 
 ## Rules
-- One note per run. A hub's sub-notes are separate runs.
+- One note per run. Each note of a topic is a separate run.
 - Never skip the plan OK, the fact-check, or the reviewer. Never let the drafter use the web.
   Never invent a fact to fill a gap.
 - Length is cut by choosing fewer topics in the plan, never by squeezing an explanation.

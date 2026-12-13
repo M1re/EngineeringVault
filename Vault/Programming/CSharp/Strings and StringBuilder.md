@@ -1,25 +1,68 @@
 ---
 title: "Strings and StringBuilder"
-summary: "Как строка лежит в памяти, когда помогает interning, какой StringComparison выбрать, что компилятор делает из $\"...\" и как собрать строку за одну аллокацию через string.Create."
+summary: "Почему `string` immutable и чем плох `+=` в цикле, когда нужен StringBuilder, как работает interning, какой StringComparison выбрать, что компилятор делает из $\"...\" и как собрать строку за одну аллокацию через string.Create."
 tags: [csharp, strings, globalization, performance]
 status: done
 publish: true
-order: 4
+order: 3
 prereqs:
-  - "[[CSharp Fundamentals]]"
+  - "[[Value vs Reference Types]]"
 created: 2026-12-06
 ---
 
 > [!summary]
+> `string` — immutable: каждая «изменяющая» операция создаёт новую строку, поэтому `+=` в цикле копирует всё накопленное, а `StringBuilder` собирает строку один раз.
 > Строка в .NET — это последовательность UTF-16 `char`, а не видимых символов, поэтому `Length` и обрезка по индексу врут на emoji.
-> Сравнение строк бывает ordinal и культурным, и культурное меняет результат вместе с культурой сервера и версией ICU.
-> Важно знать, во что компилятор превращает `$"..."`, когда `StringBuilder` действительно нужен и как собрать строку без лишних копий.
+> Сравнение и форматирование по умолчанию часто культурные: результат меняется вместе с культурой сервера и версией ICU, в том числе внутри `$"..."`.
 
-Основы (immutability, `+=` в цикле, `StringBuilder` против `+`, ordinal `==`, культура в `Parse`) — в хабе [[CSharp Fundamentals|C# Fundamentals]]. Здесь то, что спрашивают дальше.
+## String Immutability and Concatenation
 
-## String in Memory and Interning
+Почему сборка CSV-отчёта через `+=` в цикле на 10 000 заказов тормозит, а `StringBuilder` нет?
 
-Две строки `"PAID"` пришли из БД: `==` даёт `true`, а `ReferenceEquals` даёт `false`. Почему, и что меняет `string.Intern`?
+`string` — immutable reference type: символы созданной строки изменить нельзя. `Replace`, `ToUpper` и `+` возвращают новую строку, а исходная остаётся прежней. Поэтому строку безопасно делить между методами и потоками.
+
+Что делает `+=` в цикле:
+1. выделяет новую строку длиной во всю накопленную строку плюс кусок;
+2. копирует в неё старое содержимое и новый кусок;
+3. старая строка становится мусором для GC.
+
+Каждый `+=` создаёт новую строку и копирует в неё всё накопленное. `StringBuilder` — изменяемый буфер: куски дописываются в него, а строка создаётся один раз, в `ToString()`.
+
+```csharp
+// ❌ BAD: каждая итерация копирует весь накопленный отчёт
+var csv = "";
+foreach (var o in orders) csv += $"{o.Id},{o.CustomerId}\n";
+// ✅ GOOD: куски дописываются в буфер, строка собирается один раз
+var sb = new StringBuilder();
+foreach (var o in orders) sb.Append(o.Id).Append(',').Append(o.CustomerId).Append('\n');
+var report = sb.ToString();
+```
+
+`StringBuilder` нужен, когда кусков много или их число неизвестно заранее. В остальных случаях:
+- фиксированное число кусков — `+` или `$"..."`: в цепочке `a + b + c` содержимое копируется один раз, а литералы и константы компилятор склеивает при компиляции;
+- коллекция с разделителем — `string.Join`;
+- точная длина известна заранее — `string.Create` (ниже).
+
+## StringBuilder Capacity and Append
+
+Что `StringBuilder` стоит задать заранее, и что происходит, когда буфер кончился?
+
+`Length` — сколько `char` в builder сейчас. `Capacity` — сколько `char` помещается в уже выделенную память, по умолчанию 16.
+
+Внутри `StringBuilder` — связный список chunk'ов, блоков `char[]`. Когда текущий chunk заполнен, builder добавляет новый и не копирует уже записанные символы; в исходниках runtime chunk'и, которые builder добавляет сам, не больше 8000 `char`, но это деталь реализации, а не контракт. `ToString()` один раз копирует все chunk'и в одну строку.
+
+Если размер примерно известен, задайте его в конструкторе: `new StringBuilder(capacity)`. Без неё builder выделяет цепочку растущих chunk'ов, начиная с 16 `char`; с ней — один буфер нужного размера. Превысите оценку — builder просто выделит ещё память.
+
+```csharp
+var sb = new StringBuilder(capacity: orders.Count * 48); // 48 — оценка длины строки CSV
+foreach (var o in orders)
+    sb.Append($"{o.Id},{o.Sku},{o.Quantity}\n"); // .NET 6+: идёт через AppendInterpolatedStringHandler
+```
+
+
+## UTF-16 and Surrogate Pairs
+
+Почему `"🐂".Length` равен 2, и чем это опасно при обрезке?
 
 Строка хранит последовательность 16-битных значений `char`. .NET кодирует текст в UTF-16, и один `char` — это один code unit: 16-битная единица кодировки. `Length` возвращает число `char`, а не число символов на экране.
 
@@ -29,11 +72,15 @@ created: 2026-12-06
 Console.WriteLine("🐂".Length); // 2: один emoji, два char (surrogate pair)
 ```
 
-Теперь interning. CLR держит intern pool: таблицу, где для каждого уникального значения хранится одна ссылка.
+## String Interning
+
+Две строки `"PAID"` пришли из БД: `==` даёт `true`, а `ReferenceEquals` даёт `false`. Почему, и что меняет `string.Intern`?
+
+CLR держит intern pool: таблицу, где для каждого уникального значения хранится одна ссылка.
 - `string.Intern(s)` ищет в pool равную строку. Нашёл — возвращает её. Не нашёл — добавляет ссылку на `s` и возвращает её.
 - `string.IsInterned(s)` возвращает ссылку из pool или `null`.
 
-Строки, собранные во время работы, — отдельные объекты, даже с одинаковым содержимым. После `Intern` обеих они становятся одной ссылкой.
+Строки, собранные во время работы, — отдельные объекты, даже с одинаковым содержимым. `Intern` для двух равных строк возвращает одну и ту же ссылку.
 
 ```csharp
 string status1 = reader1.GetString(0), status2 = reader2.GetString(0); // оба "PAID" из БД
@@ -42,15 +89,20 @@ Console.WriteLine(ReferenceEquals(status1, status2));                   // False
 Console.WriteLine(ReferenceEquals(string.Intern(status1), string.Intern(status2))); // True: одна копия из pool
 ```
 
-Даже литералы не обязаны попасть в pool: компилятор C# помечает сборку `NoStringInterning`, а `Intern` не гарантирует ссылку, равную литералу. Поэтому строки сравнивают через `==` или `Equals` со `StringComparison`, никогда через `ReferenceEquals`.
+Даже литералы не обязаны попасть в pool: компилятор C# по умолчанию помечает сборку `NoStringInterning`, а `Intern` не гарантирует ссылку, равную литералу. `==` у строк сравнивает содержимое, а не ссылки, поэтому на результат `==` это не влияет. Сравнивайте строки через `==` или `Equals` со `StringComparison`, а не через `ReferenceEquals`.
 
-Когда interning окупается: миллионы строк заказов держат в памяти несколько статусов и кодов валют. Вместо миллиона копий `"PAID"` остаётся одна. Цена:
-- память интернированных строк, скорее всего, не освободится до завершения CLR;
-- строку всё равно нужно сначала создать, то есть аллокация уже случилась.
+Interning окупается, когда миллионы заказов в памяти держат несколько статусов и кодов валют: вместо миллиона копий `"PAID"` остаётся одна. Цена: память pool, скорее всего, не освободится до завершения CLR, а строку всё равно сначала создают, то есть аллокация уже случилась.
 
 ## StringComparison and Cultures
 
 Какой `StringComparison` выбрать для SKU, для заголовка HTTP и для сортировки имён клиентов в UI?
+
+`==` и `string.Equals(a, b)` сравнивают ordinal: посимвольно, с учётом регистра. А `ToUpper()`, `StartsWith(string)` и `CompareTo` по умолчанию берут правила текущей культуры, и в турецкой культуре дают другой результат, чем в en-US.
+
+```csharp
+if (sku.ToLower() == "abc-1") { }                                        // ❌ лишняя строка, зависит от культуры
+if (string.Equals(sku, "ABC-1", StringComparison.OrdinalIgnoreCase)) { } // ✅
+```
 
 `StringComparison` задаёт правила сравнения. Шесть значений в трёх группах:
 - `Ordinal`, `OrdinalIgnoreCase` — сравнивают коды `char`, без языковых правил;
@@ -59,7 +111,7 @@ Console.WriteLine(ReferenceEquals(string.Intern(status1), string.Intern(status2)
 
 | Данные | Сравнение | Почему |
 |---|---|---|
-| SKU, внутренние ID с учётом регистра | `Ordinal` | идентификатор, байты должны совпасть точно |
+| SKU, внутренние ID с учётом регистра | `Ordinal` | идентификатор, коды `char` должны совпасть точно |
 | Заголовки HTTP, пути к файлам, переменные окружения | `OrdinalIgnoreCase` | идентификатор, регистр не важен |
 | Имена клиентов, которые видит и сортирует пользователь | `CurrentCulture` | нужны языковые правила пользователя |
 | Сохранённые данные с фиксированным порядком сортировки | `InvariantCulture` | редкий случай: порядок одинаков в любой культуре |
@@ -69,7 +121,7 @@ Console.WriteLine(ReferenceEquals(string.Intern(status1), string.Intern(status2)
 Ключ без учёта регистра задают comparer'ом, а не `ToUpper()` на каждом ключе. `StringComparer` реализует `IEqualityComparer<string>` и `IComparer<string>`, его принимают коллекции. `StringComparer.OrdinalIgnoreCase` сравнивает символы так, будто оба приведены к верхнему регистру по invariant culture.
 
 ```csharp
-// ❌ BAD: новая строка на каждый lookup и правила текущей культуры: под tr-TR "indigo".ToUpper() даёт "İNDİGO" (U+0130)
+// ❌ BAD: новая строка на каждый lookup и правила текущей культуры: под tr-TR "inr".ToUpper() даёт "İNR" (U+0130) → KeyNotFoundException
 decimal rate = _rates[currency.ToUpper()];
 // ✅ GOOD: comparer сравнивает без учёта регистра, новой строки нет
 _rates = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase) { ["USD"] = 1.0m };
@@ -78,48 +130,9 @@ rate = _rates["usd"]; // найдёт "USD"
 
 Если строку всё-таки нужно нормализовать, документация советует `ToUpperInvariant`, а не `ToLowerInvariant`.
 
-Почему один и тот же код даёт разный результат на разных машинах? Культурное сравнение делает библиотека глобализации. ICU (International Components for Unicode) — такая библиотека, NLS (National Language Support) — встроенный API Windows.
-- До .NET 5: на Unix уже был ICU, на Windows — NLS.
-- .NET 5 и новее на Windows 10 May 2019 Update и новее используют ICU. Если ICU не загрузился, .NET откатывается на NLS.
-- .NET 7 и новее грузит ICU на Windows client 10 1703+ и Windows Server 2019+.
+Почему один и тот же код даёт разный результат на разных машинах? Культурное сравнение делает библиотека глобализации: ICU (International Components for Unicode) или NLS (National Language Support, встроенный API Windows). До .NET 5 Windows использовал NLS, а .NET 5+ на Windows грузит ICU и откатывается на NLS, если ICU недоступен. ICU и NLS реализуют разную логику, поэтому результат культурного сравнения может меняться между версиями .NET и ОС.
 
-ICU и NLS реализуют разную логику. Результат культурного сравнения может меняться между версиями .NET и ОС. А `IndexOf(string)` без `StringComparison` как раз культурный; `IndexOf(char)` и `Contains` — ordinal.
-
-Invariant globalization mode (`InvariantGlobalization` в проекте или `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`) запускает приложение без культурных данных. ICU не загружается, используются встроенные данные invariant culture.
-
-Вызовы без явного `StringComparison` находят анализаторы. По умолчанию они выключены; документация включает их как ошибки сборки двумя свойствами проекта: `<AnalysisMode>All</AnalysisMode>` и `<WarningsAsErrors>$(WarningsAsErrors);CA1307;CA1309;CA1310</WarningsAsErrors>`:
-- CA1307 — любой вызов перегрузки без параметра `StringComparison`;
-- CA1309 — неязыковое сравнение, где не указан `Ordinal` или `OrdinalIgnoreCase`;
-- CA1310 — только методы, которые по умолчанию культурные (меньше шума, чем CA1307).
-
-## StringBuilder Capacity and Append
-
-Когда `StringBuilder` не быстрее обычной конкатенации, и что ему стоит задать заранее?
-
-`Length` — сколько `char` в builder сейчас. `Capacity` — сколько `char` помещается в уже выделенную память, по умолчанию 16.
-
-В исходниках runtime `StringBuilder` — связный список chunk'ов (блоков `char[]`). Когда `Append` не помещается в текущий chunk:
-1. builder выделяет новый chunk длиной примерно с текущий `Length`, но не больше 8000 `char`;
-2. старый chunk становится предыдущим звеном списка, его символы не копируются;
-3. новые символы пишутся в новый chunk.
-
-Документация упрощает это до «`Capacity` удваивается»: так и есть, пока chunk меньше 8000 `char`. Дальше `Capacity` растёт на 8000 за раз. CSV на 10 000 заказов с такого старта выделяет десятки chunk'ов, а `ToString()` копирует их все в одну строку.
-
-Если размер примерно известен, задайте его в конструкторе: `new StringBuilder(capacity)`. Превысите оценку — builder просто выделит ещё память. Финальный `ToString()` всё равно создаёт строку один раз.
-
-```csharp
-var sb = new StringBuilder(capacity: orders.Count * 48); // 48 — оценка длины строки CSV
-foreach (var o in orders)
-    sb.Append($"{o.Id};{o.Sku};{o.Quantity}\n"); // .NET 6+: идёт через AppendInterpolatedStringHandler
-```
-
-Что ещё полезно знать про `Append`:
-- есть перегрузки для чисел. `Append(decimal)` форматирует значение по текущей культуре, для своего формата есть `AppendFormat`.
-
-Когда `StringBuilder` проигрывает:
-- фиксированное число кусков в одном выражении: обычный `+` или `$"..."`, компилятор может объединить конкатенации в одну операцию;
-- коллекция с разделителем: `string.Join`;
-- точная длина известна заранее: `string.Create` (ниже).
+`IndexOf(string)` без `StringComparison` как раз культурный, а `IndexOf(char)` и `Contains` — ordinal.
 
 ## Interpolated String Handlers
 
@@ -129,11 +142,10 @@ Interpolated string handlers появились в C# 10, и runtime .NET 6 ис
 
 Что генерирует компилятор, по порядку:
 1. создаёт handler и передаёт `literalLength` (общая длина текста) и `formattedCount` (число подстановок);
-2. для каждого куска текста вызывает `AppendLiteral`;
-3. для каждой подстановки вызывает generic `AppendFormatted<T>`, в порядке исходника;
-4. `ToStringAndClear()` отдаёт собранную строку и очищает handler.
+2. идёт по строке слева направо: кусок текста → `AppendLiteral`, подстановка → generic `AppendFormatted<T>`;
+3. `ToStringAndClear()` отдаёт собранную строку и очищает handler.
 
-Выигрыш против `string.Format`: тот принимает `object`, и `decimal` пришлось бы упаковать (boxing — копия value type в куче), а `AppendFormatted<T>` получает значение как `T`. В исходниках runtime handler арендует буфер из `ArrayPool<char>.Shared` и возвращает его в `ToStringAndClear()`.
+Выигрыш против `string.Format`: тот принимает `object`, и `decimal` пришлось бы упаковать (boxing — копия value type в куче), а `AppendFormatted<T>` получает значение как `T`. Буфер handler в исходниках runtime арендует из `ArrayPool<char>.Shared`.
 
 ```csharp
 // string line = $"Order {order.Id}: {order.Total}"; компилятор генерирует примерно это:
@@ -154,13 +166,9 @@ body = string.Create(CultureInfo.InvariantCulture, $"amount={order.Total}"); // 
 
 `string.Create(IFormatProvider, ...)` есть с .NET 6. В .NET 5 и более ранних версиях — `FormattableString.Invariant($"...")`.
 
-Кто ещё принимает handler:
-- `StringBuilder.Append` (см. выше);
-- `Debug.Assert(condition, $"...")` (.NET 6+) вычисляет подстановки, только если сообщение нужно, то есть когда условие ложно;
-- свой handler библиотека объявляет атрибутом `[InterpolatedStringHandler]`;
-- `ILogger.LogInformation` handler не принимает, см. Pitfall 1.
+Перегрузки с handler есть у `StringBuilder.Append` и `Debug.Assert` (.NET 6+). `Debug.Assert` вычисляет подстановки, только если условие ложно. Свой handler объявляют атрибутом `[InterpolatedStringHandler]`, а `ILogger.LogInformation` handler не принимает (Pitfall 1).
 
-## string.Create and Span Formatting
+## string.Create
 
 Как собрать маскированный номер карты `************4242` за одну аллокацию, без `StringBuilder` и `Substring`?
 
@@ -179,23 +187,20 @@ string masked = string.Create(card.Length, card, static (span, c) => // стро
 2. Callback заполняет каждый элемент. Начальное содержимое span не определено, и незаполненные места дадут случайные символы.
 3. Данные передают через `state`, а lambda помечают `static`. `static` lambda не может захватить локальные переменные или `this`, поэтому closure-объект не создаётся.
 
-Соседние span API (подробнее в [[Spans|Span and Memory]]):
-- `ISpanFormattable.TryFormat` (.NET 6+) пишет число в `Span<char>`, его реализуют `int` и `decimal`;
-- `string.Create(provider, initialBuffer, $"...")` принимает буфер как временное место для форматирования, например `stackalloc`;
-- сравнение span'ов тоже принимает `StringComparison`: `span.Equals("PAID", StringComparison.OrdinalIgnoreCase)`.
+Форматирование чисел прямо в `Span<char>` и сравнение span'ов со `StringComparison` — в [[Spans|Span and Memory]].
 
-Компромисс: на горячем пути вы убираете лишние аллокации, но код становится сложнее. Сначала измерьте через BenchmarkDotNet с `[MemoryDiagnoser]`.
+Компромисс: на горячем пути вы убираете лишние аллокации, но код становится сложнее. Сначала измерьте через BenchmarkDotNet с `[MemoryDiagnoser]`, см. [[Benchmarking]].
 
 ## Pitfalls & Trade-offs
 
-1. **Интерполяция в вызове логгера.** `LogInformation` принимает `string? message` — шаблон сообщения — и `params object?[] args`. Перегрузки с handler нет. Значит, `$"..."` собран в готовую строку ещё до вызова, всю работу делает вызывающий код. Вторая потеря: structured logging хранит каждый placeholder как отдельное поле, по которому ищут в системе логов. Интерполяция теряет связь между именем placeholder и значением. Анализатор CA2254 предупреждает об этом, по умолчанию как suggestion.
+1. **Интерполяция в вызове логгера.** `LogInformation` принимает `string? message` — шаблон сообщения — и `params object?[] args`. Перегрузки с handler нет. Значит, `$"..."` собран в готовую строку ещё до вызова, строка форматируется и выделяется, даже если уровень Information выключен и сообщение никуда не попадёт. Вторая потеря: structured logging хранит каждый placeholder как отдельное поле, по которому ищут в системе логов. Интерполяция теряет связь между именем placeholder и значением. Анализатор CA2254 предупреждает об этом, по умолчанию как suggestion.
    ```csharp
    _logger.LogInformation($"Order {orderId} paid");       // ❌ строка собрана до вызова, поля OrderId в логе нет
    _logger.LogInformation("Order {OrderId} paid", orderId); // ✅ шаблон + аргумент: OrderId — отдельное поле
    ```
-   Для горячих путей есть source generator `[LoggerMessage]`: он генерирует реализацию `partial` метода и убирает boxing и временные аллокации, насколько возможно. Подробнее в [[Logging]].
+   Для горячих путей есть source generator `[LoggerMessage]`: см. [[Logging]] и [[Source Generators]].
 
-2. **`string.Intern` на пользовательском вводе.** Номера заказов или email клиентов интернируют «ради экономии памяти». Каждое уникальное значение остаётся в pool, и эта память, скорее всего, не освободится до завершения CLR. Память растёт с трафиком. Компромисс: выигрываете одну копию повторяющихся значений; платите памятью, которая не возвращается, и поиском в pool на каждый вызов. Исправление: интернировать только маленький закрытый набор (статусы, коды валют) или дедуплицировать через `Dictionary<string, string>`, который живёт только на время импорта. См. [[Memory Leaks]].
+2. **`string.Intern` на пользовательском вводе.** Номера заказов или email клиентов интернируют «ради экономии памяти». Каждое уникальное значение остаётся в pool, и память процесса растёт вместе с трафиком. Компромисс: выигрываете одну копию повторяющихся значений; платите памятью, которая не возвращается, и поиском в pool на каждый вызов. Исправление: интернировать только маленький закрытый набор (статусы, коды валют) или дедуплицировать через `Dictionary<string, string>`, который живёт только на время импорта. См. [[Memory Leaks]].
 
 3. **Обрезка по `Length`.** Колонка `CustomerName` в БД — 50 символов, код режет `name[..50]`. Если на границе стоит emoji, срез разрежет surrogate pair, и в строке останется одинокий surrogate: некорректный UTF-16. При кодировании в байты `Encoding` по умолчанию подставит replacement character, и в БД ляжет мусор вместо половины emoji.
    ```csharp
@@ -209,7 +214,7 @@ string masked = string.Create(card.Length, card, static (span, c) => // стро
 
 1. Сервис работает на .NET Core 3.1 на Windows Server. Культурный поиск идёт через NLS, и `IndexOf("\0")` находит `\0`: в документированном примере `"Hel\0lo".IndexOf("\0")` возвращает `3`. Импорт годами работает.
 2. Сервис обновляют до .NET 8 на Windows Server 2019+. .NET 7 и новее грузит там ICU, и культурный поиск теперь идёт через ICU.
-3. `IndexOf(string)` без `StringComparison` — культурный. В том же документированном примере под ICU он возвращает `0` вместо `3`.
+3. `IndexOf(string)` без `StringComparison` — культурный. ICU считает `\0` символом с нулевым весом, и в том же документированном примере возвращает `0` вместо `3`.
 4. `end = 0`, и каждое поле становится `""`. SKU и суммы пустые, строки не проходят валидацию. Симптом: импорт молча загружает 0 заказов, исключения нет, файл поставщика не менялся.
 
 ```csharp
@@ -220,11 +225,16 @@ if (end >= 0) field = field[..end]; // end = 0 → field = ""
 end = field.IndexOf('\0'); // или field.IndexOf("\0", StringComparison.Ordinal)
 ```
 
-Исправление — ordinal поиск: перегрузка с `char` или `StringComparison.Ordinal`. Остальные такие вызовы в коде находят CA1307 и CA1309.
+Исправление — ordinal поиск: перегрузка с `char` или `StringComparison.Ordinal`. Остальные вызовы, где сравнение не указано или не ordinal, находят анализаторы CA1307 и CA1309.
 
-Переключатель `System.Globalization.UseNls` возвращает Windows-приложение на NLS. Это откат поведения, а не исправление: код по-прежнему зависит от того, какая библиотека глобализации загружена.
+Переключатель `System.Globalization.UseNls` или переменная окружения `DOTNET_SYSTEM_GLOBALIZATION_USENLS=true` возвращает Windows-приложение на NLS; в .NET 9+ переменная окружения важнее значения из проекта. Это откат поведения, а не исправление: код по-прежнему зависит от того, какая библиотека глобализации загружена.
 
 ## Questions
+
+> [!qard]- Почему `string` immutable, и когда нужен `StringBuilder`?
+> Строку нельзя изменить: `+`, `Replace`, `ToUpper` возвращают новую. Поэтому её безопасно делить между методами и потоками.
+> Цена: каждый `+=` в цикле создаёт новую строку и копирует в неё всё накопленное. `StringBuilder` дописывает в буфер и собирает строку один раз.
+> Фиксированное число кусков в одном выражении — обычный `+` или `$"..."`; коллекция с разделителем — `string.Join`.
 
 > [!qard]- Что такое string interning, гарантирован ли он для литералов, и когда вызывать `string.Intern` самому?
 > CLR держит intern pool: одна ссылка на каждое уникальное значение. `Intern` возвращает ссылку из pool и добавляет строку, если её там нет; `IsInterned` возвращает ссылку или `null`.
@@ -246,23 +256,32 @@ end = field.IndexOf('\0'); // или field.IndexOf("\0", StringComparison.Ordina
 > Главная потеря — структура: шаблон `"Order {OrderId} paid"` даёт отдельное поле `OrderId` для поиска, а интерполяция теряет связь имени и значения. Об этом предупреждает CA2254.
 > Правильно: шаблон с аргументами, а на горячих путях — source generator `[LoggerMessage]`.
 
-> [!qard]- Когда `string.Create` лучше `StringBuilder`, и когда `StringBuilder` хуже обычного `+`?
+> [!qard]- Когда `string.Create` лучше `StringBuilder`?
 > `string.Create` — когда точная длина известна заранее: одна аллокация, callback пишет прямо в память строки и обязан заполнить каждый элемент.
 > `StringBuilder` — когда длина неизвестна и кусков много. Задайте `capacity`, иначе он стартует с 16 символов и по мере роста добавляет chunk'и, которые `ToString()` потом склеивает.
-> Для фиксированного числа кусков в одном выражении — `+` или `$"..."`, для коллекции с разделителем — `string.Join`. Цена `string.Create` — более сложный код, поэтому сначала измеряют.
+> Цена `string.Create` — более сложный код, поэтому сначала измеряют.
 
 ## Related
 
-- [[CSharp Fundamentals|C# Fundamentals]] — hub: immutability, `+=` в цикле, ordinal `==`, культура в `Parse`.
-- [[Spans|Span and Memory]] — `Span<T>`, парсинг без аллокаций, BenchmarkDotNet.
+- [[Programming/CSharp/index|C#]] — тема целиком.
+- [[Value vs Reference Types]] — почему immutable reference type ведёт себя как значение.
+- [[Spans|Span and Memory]] — `Span<T>`, форматирование в `Span<char>`, сравнение span'ов.
+- [[Globalization and ICU]] — NLS и ICU, invariant globalization mode, `UseNls`.
+- [[Text Encoding]] — UTF-8 и UTF-16, `Encoding`, BOM.
 - [[Equality and Hashing]] — `IEqualityComparer<T>` и как словарь использует comparer.
 - [[Memory Leaks]] — память, которую GC не может вернуть.
 - [[Logging]] — structured logging и `[LoggerMessage]`.
-- [[Text Encoding]] — UTF-8 и UTF-16, `Encoding`, BOM.
+- [[Source Generators]] — как `[LoggerMessage]` генерирует код логирования.
+- [[Type Conversions]] — `Parse` и `TryParse` с культурой.
 - [[Variables and Built-in Types]] — строковые литералы, raw и UTF-8 literals.
+- [[Benchmarking]] — BenchmarkDotNet и `[MemoryDiagnoser]`.
 
 ## References
 
+- Microsoft Learn — Strings (C# fundamentals): https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/strings/
+- Microsoft Learn — Concatenate strings: https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/strings/common-tasks/concatenate
+- Microsoft Learn — Using the StringBuilder class: https://learn.microsoft.com/en-us/dotnet/standard/base-types/stringbuilder
+- Microsoft Learn — String concatenation (Performance Insights): https://learn.microsoft.com/en-us/visualstudio/profiling/perf-insights-string-concatenation
 - dotnet/runtime — StringBuilder.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Text/StringBuilder.cs
 - dotnet/runtime — DefaultInterpolatedStringHandler.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Runtime/CompilerServices/DefaultInterpolatedStringHandler.cs
 - Microsoft Learn — Character encoding in .NET: https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-encoding-introduction
@@ -290,8 +309,6 @@ end = field.IndexOf('\0'); // или field.IndexOf("\0", StringComparison.Ordina
 - Microsoft Learn — Debug.Assert: https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.debug.assert
 - Microsoft Learn — String.Create: https://learn.microsoft.com/en-us/dotnet/api/system.string.create
 - Microsoft Learn — Lambda expressions: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions
-- Microsoft Learn — MemoryExtensions.Equals: https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.equals
-- Microsoft Learn — ISpanFormattable: https://learn.microsoft.com/en-us/dotnet/api/system.ispanformattable
 - Microsoft Learn — LoggerExtensions.LogInformation: https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.logging.loggerextensions.loginformation
 - Microsoft Learn — CA2254: https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2254
 - Microsoft Learn — Compile-time logging source generation: https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/source-generation

@@ -1,20 +1,38 @@
 <%*
 /* ── New Topic ───────────────────────────────────────────────────────────────
-   Create a main topic (section): a folder + its folder-note (banner, colour, icon,
-   recursive dashboard), and register it on the home dashboard so it shows up as a
-   card. Trigger via a hotkey or the palette ("Templater: Insert New Topic").
+   Create a topic inside a section: a folder + its folder-note (banner,
+   colour, icon, recursive dashboard), with an Overview callout (≤ 100 words).
+   Trigger via a hotkey or the palette ("Templater: Insert New Topic").
    ────────────────────────────────────────────────────────────────────────── */
 
-// 1. Title + URL-safe folder name (sections may contain spaces, e.g. "Computer Science").
-const title = (await tp.system.prompt("Topic title (e.g. Machine Learning)"))?.trim();
-if (!title) return;
-const suggested = title.replace(/[#.]/g, "").replace(/\s+/g, " ").trim();
-const folder = (await tp.system.prompt("Folder name (no # or leading dot)", suggested))?.trim();
-if (!folder) return;
-if (app.vault.getAbstractFileByPath(folder)) { new Notice(`"${folder}" already exists.`); return; }
+const isFolderNote = (f) => {
+  const t = app.metadataCache.getFileCache(f)?.frontmatter?.tags ?? [];
+  return (Array.isArray(t) ? t : [t]).some((x) => String(x).toLowerCase() === "foldernote");
+};
 
-// 2. Short description — shown on the home card and atop the topic page.
-const desc = (await tp.system.prompt("One-line description (for the home card)"))?.trim() || "Overview coming.";
+// 1. Pick the parent section (Section/index.md).
+const sections = app.vault.getMarkdownFiles()
+  .filter((f) => f.name === "index.md" && f.path.split("/").length === 2 && isFolderNote(f))
+  .map((f) => {
+    const section = f.path.split("/")[0];
+    const title = app.metadataCache.getFileCache(f)?.frontmatter?.title || section;
+    return { section, title, label: title };
+  })
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+if (!sections.length) { new Notice("No sections yet. Create a section first (New Section)."); return; }
+const section = await tp.system.suggester((t) => t.label, sections, false, "Topic in which section?");
+if (!section) return;
+
+// 2. Pretty title + URL-safe folder name.
+const title = (await tp.system.prompt("Topic title (e.g. Entity Framework)"))?.trim();
+if (!title) return;
+const suggested = title.replace(/[^A-Za-z0-9]+/g, "");
+const folderName = (await tp.system.prompt("Folder name (URL-safe, no spaces/#)", suggested))?.trim();
+if (!folderName) return;
+
+const dir = `${section.section}/${folderName}`;
+if (app.vault.getAbstractFileByPath(dir)) { new Notice(`"${dir}" already exists.`); return; }
 
 // 3. Colour.
 const COLORS = [
@@ -27,17 +45,17 @@ const cValues = ["__custom__", ...COLORS.map((c) => c[1])];
 let color = await tp.system.suggester(cLabels, cValues, false, "Card colour");
 if (color == null) return;
 if (color === "__custom__") {
-  color = (await tp.system.prompt("Colour hex (e.g. #6366f1)", "#4a9eda"))?.trim();
+  color = (await tp.system.prompt("Colour hex (e.g. #8b5cf6)", "#4a9eda"))?.trim();
   if (!color) return;
 }
 
-// 4. Icon — must be one the HOME dashboard renders.
+// 4. Icon (must be one the dashboard renders).
 const ICONS = ["code-2", "brain-circuit", "network", "flask-round", "database",
   "building-2", "lock", "cloud", "area-chart", "folder"];
 const icon = await tp.system.suggester(ICONS, ICONS, false, "Icon (lucide)");
 if (icon == null) return;
 
-// 5. Create the folder-note (reuse the dashboard block from the Folder Note skeleton).
+// 5. Build the folder-note: reuse the dashboard block from the Folder Note template.
 const tplFile = app.vault.getAbstractFileByPath("Templates/Folder Note.md");
 const tpl = tplFile ? await app.vault.read(tplFile) : "";
 const block = tpl.slice(tpl.indexOf("## Contents")).trimEnd() || "## Contents";
@@ -45,7 +63,6 @@ const block = tpl.slice(tpl.indexOf("## Contents")).trimEnd() || "## Contents";
 const content = `---
 banner: "attachments/banners/aurora.svg"
 title: "${title}"
-description: "${desc.replace(/"/g, '\\"')}"
 color: "${color}"
 icon: ${icon}
 tags:
@@ -53,14 +70,14 @@ tags:
 publish: true
 ---
 
-${desc}
+> [!abstract] Overview
+> _Topic in [[${section.section}/index|${section.title}]]. Overview coming: at most 100 words — what it is, how the notes connect, the reading order._
 
 ${block}
 `;
-await app.vault.createFolder(folder);
-const file = await app.vault.create(`${folder}/index.md`, content);
 
-// The home dashboard discovers sections dynamically from their folder-notes — nothing to register.
+await app.vault.createFolder(dir);
+const file = await app.vault.create(`${dir}/index.md`, content);
 await app.workspace.getLeaf(false).openFile(file);
-new Notice(`Created topic "${title}"`);
+new Notice(`Created topic "${title}" in ${section.title}`);
 -%>

@@ -19,7 +19,7 @@ vaults are rebuilt here, not copied.
 ## Done
 
 - `status` / `publish` model (`new` / `in-progress` / `done`) with the segmented progress bar.
-- Curriculum order in the Explorer; Section → sub-topic → note nesting with folder-note dashboards.
+- Curriculum order in the Explorer; Section → Topic → Note nesting with folder-note dashboards (no hub notes; topic overview ≤ 100 words in `index.md`).
 - Notion theme + covers in both surfaces ([covers.md](covers.md)); covers mirrored by the commit hook.
 - Commit = publish: Syncer local mode + pre-commit export; one-command `npm run setup`.
 - Quartz v5; plugins updated; Omnisearch, Attachment Management, Advanced Rename/Delete, Qard.

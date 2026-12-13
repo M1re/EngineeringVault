@@ -48,7 +48,7 @@ Middleware, Static, Const vs Readonly). Only the patterns are kept here, not the
 9. **Comparison tables** for "X vs Y" (Task vs ValueTask, multithreading vs parallelism).
 10. **Numbered rules** for "how to use it correctly" (ValueTask: await once, no `WhenAll` without
     `AsTask()`, …).
-11. **Key points** after each sub-topic: 3–5 bullets to remember.
+11. **Key points** after each section: 3–5 bullets to remember.
 12. **One short analogy at most**, only to anchor the idea, immediately followed by the mechanism.
 13. **Senior-level details** that a junior misses: `const` is inlined into the calling assembly, so
     changing it needs a rebuild of the caller; a `Release` build generates the async state machine
@@ -60,7 +60,7 @@ Middleware, Static, Const vs Readonly). Only the patterns are kept here, not the
 - Textbook register: grey, university-style delivery, the same "definition → why → mechanism"
   labels in every section.
 - Under-the-hood details that few tech leads know (spec sections, builder internals, OS I/O
-  plumbing) — they belong in a deep sub-note, if anywhere.
+  plumbing) — they belong in a deeper note, if anywhere.
 - Long paragraphs that mix three ideas.
 - Abstract wording that could describe any system ("отвечает за", "участвует в").
 - Explaining a term with another term that was never explained.

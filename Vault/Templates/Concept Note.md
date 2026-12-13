@@ -15,15 +15,15 @@ created: {{date:YYYY-MM-DD}}
 
 <!-- TOPIC SECTIONS — the body of the note, ordered from the basics to advanced.
      Short English noun-phrase headers (e.g. "## Thread Pool", "### Context Switching").
-     A deep sub-topic gets its own note; the hub gives a short overview and links to it.
-     Each sub-topic:
+     A part that needs real depth gets its own note; this note says it briefly and links to it.
+     Each section:
        1. Definition in plain words (1–2 sentences).
        2. Why it matters: the problem it solves.
        3. Mechanism step by step: who does what, in what order, what happens on failure.
        4. Example code from a real domain (orders, payments), comments tracing the steps;
           a ❌ BAD / ✅ GOOD pair for a common mistake.
        5. Key points as a short list.
-     One sentence = one thought. At most one short analogy per sub-topic, then the exact mechanism.
+     One sentence = one thought. At most one short analogy per section, then the exact mechanism.
      Version notes as text: "(.NET 8+)". -->
 
 ## <First Topic>
@@ -43,7 +43,7 @@ created: {{date:YYYY-MM-DD}}
 ## Questions
 
 <!-- Interview cards: the question is visible, the answer is folded (`-`). The answer is how a senior
-     answers: the direct answer, the mechanism behind it, and the trade-off. 4–8 cards per hub note. -->
+     answers: the direct answer, the mechanism behind it, and the trade-off. 4–6 cards per note. -->
 > [!qard]- <an interview question>
 > <how a senior answers it>
 

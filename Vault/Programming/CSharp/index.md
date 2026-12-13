@@ -6,11 +6,15 @@ tags:
   - FolderNote
 publish: true
 order: 1
+aliases:
+  - Programming/CSharp/CSharp Fundamentals
+  - Programming/CSharp/CSharp Type System
+  - Programming/CSharp/CSharp Language Features
 banner_y: 0.48
 ---
 
-> [!abstract] Scope
-> _Sub-topic of [[Programming/index|Programming]]. Overview coming._
+> [!abstract] Overview
+> C# — язык всего .NET-кода в этом vault. Сквозной вопрос топика: что решает компилятор при сборке, а что runtime при выполнении. Сначала основы: встроенные типы, преобразования, строки, enum, параметры, массивы и итераторы. Затем моделирование: свойства, classes и structs, const и readonly, наследование, интерфейсы, records, равенство и hashing. Потом надёжность и абстракции: исключения, nullable reference types, generics. В конце — функциональный C#: делегаты, extension methods, LINQ, pattern matching, лямбды, коллекции и source generators. Порядок списка ниже — порядок чтения.
 
 ## Contents
 

@@ -75,6 +75,14 @@ How this stays healthy (so it never bloats and drags down quality):
 
 <!-- Dated history. Newest first. Not required reading; kept for provenance. -->
 
+### 2026-12-11
+- "Зачем вообще хабы?" — two vocabularies (folders: section → sub-topic → note; topic-map: hub →
+  sub-note, with "sub-topic" meaning two things) confused the author. Decided: Section → Topic →
+  Note, hubs dropped, topic overview ≤ 100 words in `index.md`. Only the 4 retelling hubs (C#
+  Fundamentals, C# Type System, CLR Execution, Memory Management) merge into overviews; empty "hub"
+  stubs are future notes. Promoted the same day into AGENTS.md (Nesting), the note-writer skill,
+  topic-map, templates (New Section / New Topic) and `validate-vault.mjs` (overview word limit).
+
 ### 2026-12-10
 
 - The vault's goal, stated by the author: a knowledge base for senior interviews and for reference at

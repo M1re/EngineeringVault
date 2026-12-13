@@ -1,10 +1,10 @@
 # Cover images & GIFs (Notion-style banners)
 
-How to put a cover on a topic or sub-topic — the wide image/GIF header at the top
+How to put a cover on a section or topic — the wide image/GIF header at the top
 of the page, like a Notion cover. (Documentation — not published to the site.)
 
 > [!note] Covers are for **folder-notes only**
-> Only topics and sub-topics (the `index.md` folder-notes, `tags: [FolderNote]`) can
+> Only sections and topics (the `index.md` folder-notes, `tags: [FolderNote]`) can
 > have a cover. Regular concept notes can't — the "Set Cover" command refuses them.
 
 ## 1. Put the image / GIF in the vault
@@ -14,7 +14,7 @@ Keep GIFs reasonably small — they ship to the public repo and the site.
 
 ## 2. Set it as the cover
 
-1. Open the topic or sub-topic note (its `index.md`).
+1. Open the section or topic note (its `index.md`).
 2. Run **Set Cover** — via the hotkey you bound to it, or the command palette:
    `Templater: Insert Set Cover`.
 3. Pick your file from the list (it shows everything under `attachments/`), or choose
@@ -57,6 +57,6 @@ the cover shows on the site too.
 - **Cover shows in Obsidian but not on the site** — you skipped step 3: enable
   "Include all properties" and run `node scripts/sync-banners.mjs`, then republish.
 - **"Set Cover" says covers are folder-notes only** — you're on a concept note, not a
-  topic/sub-topic `index.md`. That's by design.
+  section/topic `index.md`. That's by design.
 - **Broken image on the site** — the file isn't in `content/attachments/`; re-run
   `node scripts/sync-banners.mjs`.

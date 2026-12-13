@@ -14,12 +14,11 @@ how the thing works, where it breaks, and how to answer questions about it.
 - **Reader:** an engineer moving to senior / tech lead. Cover the topic **from the basics to
   advanced**, but keep only what a typical senior / tech lead **knows, uses at work, or gets asked
   in an interview**. Deep internals (spec sections, compiler/runtime plumbing, OS I/O details) go to
-  a sub-note or are dropped. A note must be learnable for an interview in one sitting.
+  a deeper note or are dropped. A note must be learnable for an interview in one sitting.
 - **Goal of every note:** the vault serves two uses — preparing for senior interviews and coming back
   to it at work as a reference. After reading a note, the reader can **explain its concept out loud
   in 5–7 minutes with an example** (a real scenario or a short code snippet) and answer follow-up
-  questions. A hub reaches the same goal at overview level for its whole topic; whatever does not
-  fit into that talk belongs in a sub-note.
+  questions. Whatever does not fit into that talk belongs in a deeper note.
 - **Stack:** C# / .NET by default. Use another language only when the topic is not about .NET.
 - **Language:** the note body and `summary` are in **Russian**. Technical terms stay in **English**
   (`Thread Pool`, `state machine`, `deadlock`, `ConfigureAwait`). Frontmatter `title`, all `##`/`###`
@@ -28,26 +27,28 @@ how the thing works, where it breaks, and how to answer questions about it.
 - **How this reader learns** — the patterns, examples, and anti-patterns in
   [`references/reader-profile.md`](references/reader-profile.md). Read it before drafting.
 
-## Note shape: hub + sub-notes
+## Note shape: Section → Topic → Note
 
-- A **hub note** covers a whole topic: the basics and an overview of every sub-topic, so the reader
-  sees the full picture in one place (for example "Asynchronous Execution").
-- A sub-topic that needs real depth (`ValueTask`, `ConfigureAwait`) gets **its own note**. The hub
-  gives a short overview of it and links to it; the sub-note links back to the hub.
+- There are **no hub notes**. A section (`Programming`) holds topics (`C#`, `Concurrency`); a topic is
+  a folder whose notes are all ordinary notes.
+- The topic's big picture is its **overview** at the top of the topic's `index.md`: **at most 100
+  words** — what the topic is, how its notes connect, the reading order. It never retells a note.
+- A part of a note that needs real depth (`ValueTask`, `ConfigureAwait`) gets **its own note**. The
+  broader note says it in a sentence or two and links to it; no note retells another.
 - Every note follows `Vault/Templates/Concept Note.md`.
 - **Title style (one for the whole vault):** the term itself in 1–2 words, Title Case (`Vector Search`,
   `Query Rewriting`). No "and"-pairs, "in …", "at Scale", "How …"; no tool names (pgvector, .NET) unless the
   note is about that tool. Prefix "LLM" only when the bare word is too broad (`LLM Security`).
 - **Order: from simple to complex.** Each note and folder-note has `order` (integer); Explorer and the
-  dashboards sort by it. The hub gets the lowest number in its folder, then its sub-notes from basic to
-  advanced.
+  dashboards sort by it, from basic to advanced.
 
 ## Length budget
 
-- **Hub:** at most 7 topic sections, about 300 lines before `## Related`, 4–6 question cards.
-- **Sub-note:** at most 5 topic sections, about 250 lines before `## Related`. That is the ceiling
-  for a hard topic: a medium topic is about 180 lines, an easy one about 100.
-- `npm run validate` fails a `done` note longer than 350 lines before `## Related`.
+- **One hard limit: at most 1,000 words of prose in the topic sections** — the 5–7 minute talk. No
+  limit on the number of sections, but every section answers its own interview question; a piece
+  without one is not a section. An easy topic is simply shorter. 4–6 question cards.
+- `npm run validate` warns when a note's topic-section prose is over 1,000 words, and fails a `done`
+  note longer than 350 lines before `## Related` (a safety net for the tail, which has no word limit).
 - **Code, diagrams and interactive elements are outside the budget:** every fenced block (code,
   ```mermaid, ```viz) and the one paragraph that introduces it count toward neither the line budget
   nor the 1,000-word talk. They show the mechanism, so keep them when you cut prose; keep code few
@@ -74,7 +75,7 @@ These are the content of a section, not labels: do not print "Зачем:" / "М
 section.
 
 Use, where they fit:
-- **One short analogy per sub-topic** to anchor the idea, followed immediately by the exact mechanism.
+- **One short analogy per section** to anchor the idea, followed immediately by the exact mechanism.
 - **A comparison table** for "X vs Y".
 - **Numbered rules** ("ValueTask: rules of use").
 - **A real-life scenario** ("the user reloads the page 5 times").
@@ -112,7 +113,7 @@ Use, where they fit:
 - **Questions** — interview cards: `> [!qard]- <the interview question>` with the answer folded
   inside. The answer is how a senior answers: the direct answer, the mechanism behind it, and the
   trade-off or "it depends" a senior would add. 4–6 cards per note.
-- **Related** — wikilinks to the hub, sub-notes, and neighbouring notes.
+- **Related** — wikilinks to the topic `index.md`, the deeper and neighbouring notes.
 - **References** — primary sources.
 
 ## Facts: research first
