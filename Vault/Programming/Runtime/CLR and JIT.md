@@ -1,72 +1,84 @@
 ---
 title: "CLR and JIT"
-summary: "Что происходит до Main (host, runtimeconfig.json, roll-forward), как JIT встраивает и девиртуализирует вызовы, какие настройки tiering трогают в проде, почему ReadyToRun-код медленнее и как подготовить код к trimming и Native AOT."
+summary: "Как .NET превращает IL в машинный код: JIT и tiered compilation, inlining и devirtualization, ReadyToRun и Native AOT, и как подготовить код к trimming."
 tags: [clr, jit, native-aot, trimming]
 status: done
 publish: true
-order: 9
+order: 8
 prereqs:
-  - "[[CLR Execution]]"
+  - "[[Inheritance and Polymorphism]]"
 created: 2026-07-09
 ---
 
 > [!summary]
-> До `Main` native host выбирает версию runtime по `runtimeconfig.json`, а после старта JIT решает, какие вызовы встроить и как компилировать каждый метод. Это объясняет падение пода до первой строки кода, пользу `sealed`, цену `AggressiveOptimization` и сервис, который работает на JIT и ломается после Native AOT.
+> Компилятор C# пишет в `.dll` не машинный код, а IL. Машинный код создаёт JIT внутри CLR при первом вызове метода, а горячие методы позже перекомпилирует с оптимизациями.
+> Это объясняет медленные первые запросы после деплоя, пользу `sealed`, выбор между ReadyToRun и Native AOT и сервис, который работает на JIT и ломается после Native AOT.
 
-Основы (IL, первый вызов через stub, Tier 0 / Tier 1, ReadyToRun и Native AOT, `PublishReadyToRun` / `PublishAot`) — в хабе [[CLR Execution]]. Здесь то, что спрашивают дальше.
+## IL and the JIT
 
-## Host and Startup
+Что происходит между `dotnet build` и моментом, когда процессор выполняет ваш метод?
 
-Что запускается раньше вашего `Main`, и почему контейнер падает с «You must install or update .NET» ещё до первой строки кода?
+- `IL` (Intermediate Language, в документации CIL) — набор инструкций, не привязанный к процессору. Его пишет компилятор C#.
+- `Metadata` — описания типов, сигнатур членов и ссылок на чужие члены. IL и metadata вместе лежат в `.dll`.
+- `CLR` (Common Language Runtime) — runtime: загружает `.dll`, выполняет его и даёт коду сервисы, например [[Garbage Collection|garbage collection]].
+- `JIT` (just-in-time compiler) — компилятор внутри CLR, а не сам CLR. Он превращает IL в машинный код во время работы приложения.
 
-Ваш `.dll` сам не запускается. Его запускает `host` — native-программа, которая находит runtime и стартует его.
+Как метод получает машинный код:
 
-- `dotnet` — общий host, его ещё называют muxer: `dotnet OrdersApi.dll`.
-- `apphost` — исполняемый файл самого приложения: `OrdersApi.exe` на Windows, `OrdersApi` на Linux. SDK создаёт его по умолчанию (`UseAppHost=true`), и документация советует запускать через него.
+1. Build: компилятор C# пишет IL и metadata в `.dll`. Машинного кода там нет.
+2. Загрузка типа: loader CLR прикрепляет к каждому методу типа stub (заглушку).
+3. Первый вызов метода попадает в stub. Stub передаёт управление JIT.
+4. JIT компилирует IL метода в машинный код и переписывает stub: теперь stub указывает на готовый код.
+5. Следующие вызовы идут сразу в машинный код. Он хранится в памяти этого процесса.
 
-Что происходит до `Main`:
+Метод, который ни разу не вызвали, не компилируется вовсе.
 
-1. `dotnet` или apphost находит библиотеку `hostfxr` и передаёт ей управление.
-2. `hostfxr` читает `OrdersApi.runtimeconfig.json`: какой shared framework и какая минимальная версия нужны приложению.
-3. `hostfxr` выбирает установленную версию framework по правилу roll-forward. Подходящей нет — приложение не запускается, первая строка ошибки: «You must install or update .NET to run this application.»
-4. `hostfxr` загружает `hostpolicy`. Тот читает `.deps.json` и строит список путей к сборкам (TPA), см. [[Assemblies|Assemblies and Loading]].
-5. `hostpolicy` загружает и инициализирует CLR (`coreclr`) и запускает приложение. Только теперь JIT компилирует `Main`.
+Почему не компилировать сразу в машинный код? Один `.dll` запускается на любой архитектуре, для которой у CLR есть JIT. Цена — первый вызов каждого метода ждёт JIT, и старт медленнее.
 
-SDK генерирует `runtimeconfig.json` при build. Пример из документации, сокращённый:
+## Tiered Compilation
 
-```json
-{
-  "runtimeOptions": {
-    "tfm": "net8.0",
-    "framework": { "name": "Microsoft.NETCore.App", "version": "8.0.0" }
-  }
-}
+Почему первые запросы после деплоя медленнее, а через минуту тот же сервис отвечает быстрее?
+
+Оптимизированный код долго компилировать, а большинство методов на старте вызываются считанные разы. Поэтому runtime компилирует метод дважды: сначала быстро, потом хорошо. Так по умолчанию с .NET Core 3.0.
+
+- Tier 0 — код, который можно получить быстрее всего: quick JIT без оптимизаций или готовый код ReadyToRun.
+- Tier 1 — оптимизированный код. Его в фоне создаёт optimizing JIT.
+
+Перевод с Tier 0 на Tier 1 по design doc рантайма (не гарантия версии):
+
+1. На старте runtime заводит таймер на 100 ms. Каждая новая Tier 0 компиляция сбрасывает его. Пока таймер не истёк, вызовы не считаются.
+2. После паузы call counter считает вызовы Tier 0 методов.
+3. Метод, вызванный примерно 30 раз, идёт на перекомпиляцию.
+4. Фоновый поток компилирует Tier 1 версию, и runtime делает её активной.
+
+Долгий цикл, например ночной `ReconciliationJob` по миллиону заказов, вызывается один раз, и счётчик вызовов его не поймает. OSR (on-stack replacement) переключает такой метод на оптимизированный код прямо посреди выполнения. Переключение идёт в patchpoint, обычно на переходе к следующей итерации цикла. OSR включён по умолчанию с .NET 7.
+
+Dynamic PGO (profile-guided optimization, по умолчанию с .NET 8) добавляет в Tier 0 код счётчики реальных типов и веток, и Tier 1 оптимизируется под самые частые из них.
+
+Одна настройка задаётся в трёх местах. MSBuild property важнее `runtimeconfig.json`, а начиная с .NET 9 переменная окружения важнее обоих:
+
+```xml
+<!-- 1. MSBuild property в OrdersApi.csproj -->
+<TieredCompilation>false</TieredCompilation>
+<!-- 2. runtimeconfig.json, configProperties: "System.Runtime.TieredCompilation": false -->
+<!-- 3. переменная окружения: DOTNET_TieredCompilation=0 -->
 ```
 
-`"version": "8.0.0"` — минимальная версия, а не точная. ASP.NET Core-приложению нужен ещё framework `Microsoft.AspNetCore.App`: ASP.NET Core Runtime состоит из него и `Microsoft.NETCore.App`.
-
-| | Framework-dependent | Self-contained (и Native AOT) |
+| Настройка (MSBuild) | По умолчанию | Если выключить |
 |---|---|---|
-| Что в поставке | код приложения и зависимости | то же плюс сам .NET runtime |
-| Что нужно на машине | установленный подходящий runtime | ничего |
-| Размер | маленький | больше |
-| Патчи runtime | берёт последний security patch на машине | только новым релизом приложения |
+| `TieredCompilation` | вкл. с .NET Core 3.0 | каждый метод компилируется одним способом, с упором на steady-state, а не на старт |
+| `TieredCompilationQuickJitForLoops` | вкл. с .NET 7, вместе с OSR | методы с циклами не проходят Tier 0, как до .NET 7 |
+| `TieredPGO` | вкл. с .NET 8 | Tier 0 не инструментируется, Tier 1 строится без профиля |
 
-`Roll-forward` — правило, по которому host выбирает версию, если запрошенной точно нет. По умолчанию это `Minor`:
-
-- Есть запрошенная major.minor — host берёт её последний установленный patch.
-- Её нет — host берёт следующий minor и его последний patch. Пример из документации: приложение просит `8.0.0`, установлены `8.2.0`, `8.2.3`, `8.4.5`, `9.0.0`, `9.0.6`, `9.7.8` — выбран `8.2.3`.
-- Более низкую версию host не берёт никогда. Другой major по умолчанию тоже не берёт: будет ошибка.
-
-Другие значения: `LatestPatch` (не меняет minor), `LatestMinor`, `Major` (следующий major, если нужного нет), `LatestMajor` (самый новый major, даже если нужный есть), `Disable` (только точная версия, документация советует его лишь для тестов).
-
-Где задать: `<RollForward>` в csproj (SDK копирует его в `rollForward` в runtimeconfig.json), переменная `DOTNET_ROLL_FORWARD` (переопределяет файл), параметр `--roll-forward` (переопределяет всё).
+`MethodImplOptions.AggressiveOptimization` пропускает Tier 0. Метод теряет Dynamic PGO и оптимизации на основе инициализированных классов (см. [[Static Members and Type Initialization]]), а документация называет атрибут rarely appropriate.
 
 ## Inlining and Devirtualization
 
 Почему `sealed` на классе может ускорить код, хотя в логике ничего не поменялось?
 
 `Inlining` — JIT подставляет тело маленького метода в вызывающий код вместо инструкции `call`. Выигрыш двойной: нет цены вызова, и оптимизации вызывающего метода видят тело. Например, escape analysis считает объект, переданный в не встроенный метод, «убегающим», и такой объект не попадёт на стек, см. [[Stack vs Heap]].
+
+Вот что inlining делает с циклом:
 
 ```csharp
 public record OrderLine(decimal Price, int Quantity) { public decimal Total => Price * Quantity; }
@@ -85,12 +97,12 @@ public static class PricingEngine
 Что мешает inlining:
 
 - Virtual или interface-вызов, который JIT не смог девиртуализировать: он остаётся вызовом и блокирует inlining и stack allocation.
-- Большое тело: JIT не рассматривает методы больше определённого размера. В .NET 10 для горячих вызовов с профилем этот порог выше.
-- Обработка исключений. До .NET 10 методы с `try/catch` или `try/finally` не встраивались. В .NET 10 методы с `try/finally` встраиваться могут, а `try/catch` всё ещё проблема.
+- Большое тело: JIT не встраивает методы больше определённого размера.
+- Обработка исключений. С .NET 10 методы с `try/finally` встраиваться могут, а `try/catch` по-прежнему мешает инлайнингу.
 
-`MethodImplOptions.AggressiveInlining` — просьба «встроить, если возможно», а не гарантия; лишнее использование может замедлить код, поэтому меряйте. `MethodImplOptions.NoInlining` запрещает inlining.
+`Devirtualization` — JIT заменяет virtual-вызов прямым, когда знает точный тип объекта, и прямой вызов можно ещё и встроить. У `sealed` класса наследников нет, поэтому тип известен. Про обычный класс JIT не может предположить, что наследников нет.
 
-`Devirtualization` — JIT заменяет virtual-вызов прямым, когда точно знает тип объекта, и прямой вызов можно ещё и встроить. JIT знает тип, когда класс `sealed` или когда видно, где объект создан. Про не-sealed класс JIT не может предположить, что наследников нет.
+Одно слово `sealed` делает вызов прямым:
 
 ```csharp
 public abstract class DiscountPolicy { public abstract decimal Apply(decimal total); }
@@ -107,66 +119,69 @@ public static class Checkout
 }
 ```
 
-`sealed` ещё удешевляет проверки типа: `is` и cast сравнивают только сам тип, без иерархии, а запись в массив не требует проверки ковариантности. С .NET 8 `is T[]` для sealed `T` JIT проверяет без вызова helper-функции. Кандидатов находит analyzer CA1852 «Seal internal types» (с .NET 7): `internal`-типы без наследников, не помеченные `sealed`. По умолчанию он выключен.
+Если тип неизвестен (вызов через `DiscountPolicy`), Dynamic PGO знает самый частый тип. Тогда JIT делает guarded devirtualization (GDV): проверка на этот тип, внутри неё прямой встроенный вызов, для остальных типов обычный virtual-вызов.
 
-Если тип статически неизвестен (вызов через `DiscountPolicy`), Dynamic PGO (profile-guided optimization: Tier 0 код считает, какие типы реально приходят, и Tier 1 компилируется по этому профилю) даёт guarded devirtualization (GDV). JIT вставляет проверку на самый частый тип, внутри неё прямой встроенный вызов, а для остальных типов оставляет обычный virtual-вызов.
+## ReadyToRun and Native AOT
 
-## Tiering Settings
+Как сократить холодный старт сервиса в Kubernetes или в serverless-функции, и почему R2R-код медленнее JIT-кода?
 
-Какие настройки JIT меняют в проде, и что будет, если просто выключить tiered compilation?
+`Cold start` — время от запуска процесса до первого обслуженного запроса, включая работу JIT. ReadyToRun и Native AOT переносят компиляцию в `dotnet publish`.
 
-Одна и та же настройка задаётся в трёх местах. MSBuild property важнее `runtimeconfig.json`, а начиная с .NET 9 переменная окружения важнее обоих.
+`ReadyToRun` (R2R) — форма AOT-компиляции (ahead-of-time, до запуска): publish кладёт машинный код в `.dll` рядом с IL.
+
+- Быстрее первый вызов любого кода, например первый запрос к Web API.
+- JIT не исчезает. Он работает, например, для generic-типов из других сборок и для методов, созданных через reflection.
+- Сборка обычно вырастает в 2–3 раза. Маленькому приложению R2R почти ничего не даёт: библиотеки runtime уже скомпилированы в R2R.
+
+R2R-код не встраивает методы через границу version bubble — набора сборок, которые обновляют вместе. Иначе патч runtime поменял бы метод framework, а встроенная в ваш код копия осталась бы старой. Исключение — методы с `NonVersionableAttribute`. Поэтому R2R-код оптимизирован хуже JIT-кода, и tiered compilation заменяет горячие R2R-методы JIT-кодом. Generic из framework над вашим struct (`List<OrderId>`, см. [[Generics]]) R2R часто вовсе не компилирует, его делает JIT.
+
+`Native AOT` компилирует всё приложение при publish в один native файл.
+
+- В runtime нет ни JIT, ни IL, а установленный .NET runtime на машине не нужен.
+- Trimming обязателен.
+- Нельзя загружать сборки динамически (`Assembly.LoadFile`) и генерировать код (`System.Reflection.Emit`).
+- Один build — один RID (runtime identifier: OS и CPU). Собрать под другую OS нельзя, между x64 и arm64 — можно при установленном native toolchain.
+- Несовместимый код бросает исключение в runtime. Publish проверяет проект с зависимостями и предупреждает о каждом таком месте.
+
+ASP.NET Core поддерживает Native AOT с .NET 8, но не MVC.
+
+| | JIT (по умолчанию) | ReadyToRun | Native AOT |
+|---|---|---|---|
+| Что в поставке | IL + metadata | IL + машинный код | один native файл |
+| Старт | JIT на первом вызове каждого метода | меньше работы JIT | без JIT |
+| После прогрева | Tier 1 и Dynamic PGO | горячие методы перекомпилирует JIT | код из publish, JIT нет |
+| Reflection, загрузка сборок | без ограничений | без ограничений | только то, что видно при компиляции; без загрузки сборок и `Emit` |
+| Размер | базовый | в 2–3 раза больше | один self-contained файл |
+| Свойство MSBuild | — | `PublishReadyToRun` | `PublishAot` |
+
+Режим включает одно свойство в `.csproj`:
 
 ```xml
-<!-- 1. MSBuild property в OrdersApi.csproj -->
-<TieredCompilation>false</TieredCompilation>
-<!-- 2. runtimeconfig.json, configProperties: "System.Runtime.TieredCompilation": false -->
-<!-- 3. переменная окружения: DOTNET_TieredCompilation=0 -->
+<PropertyGroup>
+  <!-- R2R работает только при publish под конкретный RID -->
+  <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+
+  <!-- Вариант 1: ReadyToRun — машинный код рядом с IL, JIT остаётся -->
+  <PublishReadyToRun>true</PublishReadyToRun>
+
+  <!-- Вариант 2, вместо первого: Native AOT. Включает и анализ несовместимого кода при сборке -->
+  <!-- <PublishAot>true</PublishAot> -->
+</PropertyGroup>
 ```
-
-| Настройка (MSBuild) | По умолчанию | Если выключить |
-|---|---|---|
-| `TieredCompilation` | вкл. с .NET Core 3.0 | каждый метод компилируется одним способом, с упором на steady-state, а не на старт |
-| `TieredCompilationQuickJit` | вкл. с .NET Core 3.0 | в tiering участвует только ReadyToRun (R2R) код; метод без R2R компилируется так, будто tiering выключен |
-| `TieredCompilationQuickJitForLoops` | вкл. с .NET 7, вместе с OSR (On-Stack Replacement, см. ниже), на x64 и Arm64 | методы с циклами не проходят Tier 0, как до .NET 7 |
-| `TieredPGO` | вкл. с .NET 8 | Tier 0 не инструментируется, Tier 1 строится без профиля |
-
-- Зачем нужен OSR: до .NET 7 tiering не применялся к методам с циклами. Долгий цикл мог застрять в медленном Tier 0 коде, а счётчик вызовов его не поймает: метод вызван один раз.
-- Как работает OSR: метод с циклом стартует в Tier 0, а runtime переключает его на оптимизированный код в patchpoint — чаще всего это переход к следующей итерации цикла.
-- Где OSR заметен: ночной `ReconciliationJob`, где проход по миллиону заказов — один цикл в одном методе.
-
-`[MethodImpl(MethodImplOptions.AggressiveOptimization)]` — метод сразу компилируется оптимизированным и пропускает первый tier. Документация называет атрибут rarely appropriate. Метод теряет Dynamic PGO и оптимизации на основе уже инициализированных классов (чей static-конструктор уже выполнился). Атрибут может и увеличить расход памяти, поэтому любую настройку tiering меняют только после замера.
-
-## ReadyToRun Compilation
-
-Почему код из ReadyToRun медленнее того, что JIT создаёт сам, и что с этим делает composite?
-
-`PublishReadyToRun` с .NET 6 запускает компилятор `crossgen2`. `Version bubble` — набор сборок, которые обновляют только вместе. Внутри bubble inlining разрешён, через границу — нет. По умолчанию bubble в R2R — одна сборка.
-
-Почему так: если встроить в ваш R2R-код метод из framework, патч runtime поменяет этот метод, а встроенная копия останется старой. Поэтому вызовы в framework остаются вызовами. Исключение — методы с `NonVersionableAttribute`: владелец библиотеки отказался менять их тело.
-
-Ещё одна дыра: generic-типы из другой сборки над вашими struct, например `List<OrderId>`, где `List<T>` лежит в framework, а `OrderId` — `struct` в вашей сборке. Для reference types runtime использует один общий код на все инстанциации, а для каждого value type нужен свой. Документация называет их среди причин, по которым JIT работает и при R2R. Итог: R2R-код оптимизирован хуже JIT-кода, и tiered compilation заменяет часто вызываемые R2R-методы на JIT-код, который видит загруженные зависимости и реальный CPU.
-
-`Composite` R2R (`PublishReadyToRunComposite`) компилирует набор сборок вместе: больше оптимизаций и больше заранее скомпилированных методов. Это даёт inlining через границы сборок и код для generic-инстанциаций. Цена: компиляция и приложение заметно больше, только self-contained (иначе свойство игнорируется), а сборки поставляются только вместе. С .NET 7 composite включён по умолчанию для self-contained single-file publish с R2R.
 
 ## Trimming and AOT Compatibility
 
 Как узнать до деплоя, что сервис или библиотека сломается после trimming или Native AOT?
 
-`Trimming` (`PublishTrimmed`) удаляет из publish код, которым никто не пользуется. Инструмент — ILLink; под Native AOT trimming обязателен. Trimmer делает статический анализ от `Main` по вызовам и не видит тип, имя которого приходит строкой в runtime.
+`Trimming` (`PublishTrimmed`) удаляет из publish код, которым никто не пользуется. Trimmer анализирует код статически и не видит тип, имя которого приходит строкой в runtime.
 
-Где анализ не справляется, trimmer выдаёт warning. Warning означает возможную смену поведения или crash после trimming. Документация: приложение с trimming не должно выдавать trim warnings, а если они есть, его нужно тщательно протестировать. Главные коды:
+Где анализ не справляется, SDK выдаёт trim warning: поведение может измениться или приложение упадёт. Цель — ноль trim warnings. Главные коды:
 
-- IL2026 — вызван член с `[RequiresUnreferencedCode]`; после trimming функциональность может сломаться.
-- IL3050 — вызван член с `[RequiresDynamicCode]`; под Native AOT вызов может бросить исключение: генерировать native-код в runtime нельзя.
-- IL2057 — в `Type.GetType(string)` передана не константа. Если тип больше нигде не используется, trimmer может его удалить.
-- IL2067 — `Type`-параметр без аннотации передан туда, где она требуется, например в `Activator.CreateInstance(Type)`.
+- IL2026 — вызван член с `[RequiresUnreferencedCode]`.
+- IL3050 — вызван член с `[RequiresDynamicCode]`: под Native AOT он может бросить исключение. Пример — `Type.MakeGenericType`: native-кода для этой инстанциации может не быть, ведь Native AOT генерирует инстанциации заранее.
+- IL2057 — в `Type.GetType(string)` передана не константа, и trimmer может удалить тип.
 
-Атрибуты, которыми вы отвечаете анализатору:
-
-- `[RequiresUnreferencedCode("...")]` на методе передаёт warning его вызывающим.
-- `[RequiresDynamicCode("...")]` — то же для кода, которому нужна генерация кода в runtime.
-- `[DynamicallyAccessedMembers(...)]` на `Type`-параметре, поле или возвращаемом значении говорит trimmer, какие члены переданных типов сохранить. Trimmer проверяет этот контракт у вызывающих.
+`[RequiresUnreferencedCode]` и `[RequiresDynamicCode]` на методе передают warning его вызывающим, вплоть до публичного API. `[DynamicallyAccessedMembers]` на `Type`-параметре говорит trimmer, какие члены переданных типов сохранить:
 
 ```csharp
 using System.Diagnostics.CodeAnalysis;
@@ -182,25 +197,31 @@ public static class GatewayFactory
 
 Порядок исправлений из документации: убрать reflection, потом `DynamicallyAccessedMembers`, потом `RequiresUnreferencedCode`; подавлять warning — последний вариант.
 
-Библиотека: `<IsAotCompatible>true</IsAotCompatible>` включает `IsTrimmable`, trim-, AOT- и single-file-analyzer; для AOT-анализа нужен минимум `net8.0`. Приложение: `PublishAot` уже включает анализ при build.
+Библиотека: `<IsAotCompatible>true</IsAotCompatible>` включает `IsTrimmable` и analyzers; AOT-анализу нужен `net8.0` или новее. Приложение: `PublishAot` включает анализ при build.
 
 ## Pitfalls & Trade-offs
 
-1. **`AggressiveOptimization` «для скорости».** Разработчик не хочет, чтобы горячий `PricingEngine.ApplyDiscount` тратил время в Tier 0. Метод компилируется один раз, без инструментации, и Dynamic PGO не узнаёт, какой `DiscountPolicy` встречается чаще. Выигрыш: нет фазы Tier 0 для одного метода. Цена: нет Dynamic PGO и оптимизаций на основе инициализированных классов, возможен рост памяти. Решение: убрать атрибут и мерить в BenchmarkDotNet.
+1. **`AggressiveOptimization` «для скорости».** Разработчик не хочет, чтобы горячий `PricingEngine.ApplyDiscount` тратил время в Tier 0. Метод компилируется один раз, без инструментации, и JIT не узнаёт, какой `DiscountPolicy` встречается чаще. Выигрыш: нет фазы Tier 0 для одного метода. Цена: нет GDV по профилю, возможен рост памяти. Решение: убрать атрибут и сравнить оба варианта в [[Benchmarking|бенчмарке]].
 
    ```csharp
    [MethodImpl(MethodImplOptions.AggressiveOptimization)] // ❌ без tiering: нет Tier 0 и нет Dynamic PGO для этого метода
    public static decimal ApplyDiscount(Order order, DiscountPolicy policy) => policy.Apply(order.Total);
    ```
 
-2. **Выключить tiered compilation, чтобы ускорить первые запросы.** Без tiering каждый метод компилируется одним способом, с упором на steady-state, а не на старт. Dynamic PGO построен на инструментации Tier 0, поэтому steady-state после такого изменения тоже надо перемерить. Выигрыш: нет медленного Tier 0 кода. Цена: старт. Лучше: ReadyToRun и прогрев до readiness probe, см. [[CLR Execution]].
+2. **Выключить tiered compilation, чтобы ускорить первые запросы.** Медленного Tier 0 кода больше нет, но каждый метод на старте компилируется сразу с упором на steady-state. Профиля для Dynamic PGO тоже нет, поэтому steady-state после такого изменения надо перемерить. Выигрыш: нет Tier 0. Цена: старт и, возможно, steady-state. Лучше: ReadyToRun и прогрев до readiness probe.
 
    ```dockerfile
    # ❌ «чтобы первые запросы не шли через медленный Tier 0»; с .NET 9 env var перекрывает csproj и runtimeconfig.json
    ENV DOTNET_TieredCompilation=0
    ```
 
-3. **Образ с другим major runtime.** Общий Dockerfile перевели на базовый образ `aspnet:9.0`, а `OrdersApi` всё ещё собран под `net8.0`. Host печатает «You must install or update .NET to run this application.», а в списке найденных frameworks только 9.0.x. По умолчанию нужен тот же major. Kubernetes перезапускает упавший контейнер с растущей задержкой (10s, 20s, 40s… до 5 минут), под висит в `CrashLoopBackOff`. `RollForward=LatestMajor` «чинит» запуск на runtime 9, где приложение не тестировали, и поведение может измениться. Выигрыш: под стартует. Цена: непроверенный runtime в проде. Решение: тег образа совпадает с TFM приложения (тег содержит TFM) или self-contained publish.
+3. **Замер сразу после старта.** Разработчик оборачивает первый вызов `CalculateDiscount` в `Stopwatch` и получает цифру хуже реальной. В неё вошли работа JIT и неоптимизированный Tier 0 код. Решение: сначала прогреть метод, потом мерить, см. [[Benchmarking]].
+
+   ```csharp
+   var sw = Stopwatch.StartNew();
+   var discount = pricing.CalculateDiscount(order); // ❌ в замер вошли JIT и Tier 0 код
+   sw.Stop();
+   ```
 
 ## In Production
 
@@ -230,76 +251,77 @@ IPaymentGateway gateway = builder.Configuration["Payments:Gateway"] switch
 builder.Services.AddSingleton(gateway);
 ```
 
-Вторая часть исправления — CI. Trim warnings подчиняются обычным свойствам MSBuild: `TreatWarningsAsErrors` или `WarningsAsErrors` со списком IL-кодов. Один рекомендованный способ документация не называет; важно, чтобы IL2057 ронял сборку.
+Вторая часть исправления — CI. Trim warnings — обычные warnings сборки, поэтому `TreatWarningsAsErrors` или `WarningsAsErrors` со списком IL-кодов заставят IL2057 ронять сборку, а не уходить в лог.
 
 ## Questions
 
-> [!qard]- Что происходит до вызова `Main`: что делают `dotnet`, apphost и `runtimeconfig.json`?
-> `dotnet` или apphost находит `hostfxr`. `hostfxr` читает `runtimeconfig.json` и выбирает версию framework по roll-forward (по умолчанию `Minor`: последний patch запрошенной major.minor, а если её нет — следующий minor; чужой major не берётся, и приложение не запускается). Затем `hostpolicy` читает `.deps.json` и загружает `coreclr`, и только потом JIT компилирует `Main`.
-> Framework-dependent маленький и получает security patches с машины, но требует runtime в образе. Self-contained ничего не требует, зато runtime обновляется только новым релизом.
+> [!qard]- Что такое JIT, и почему .NET не компилирует код сразу в машинный?
+> JIT — компилятор внутри CLR (не сам CLR), который превращает IL в машинный код во время работы, при первом вызове метода.
+> Loader вешает на метод stub. Первый вызов через stub попадает в JIT, JIT компилирует метод и переписывает stub на готовый код. Следующие вызовы идут сразу в машинный код.
+> Выигрыш: один `.dll` работает на любой архитектуре, где у CLR есть JIT. Цена: время компиляции на старте. Если старт критичен, есть ReadyToRun и Native AOT.
+
+> [!qard]- Что такое tiered compilation, и почему сервис ускоряется через какое-то время после старта?
+> Runtime сначала компилирует метод быстро и без оптимизаций (Tier 0), а горячий метод позже перекомпилирует с оптимизациями (Tier 1). Это включено по умолчанию с .NET Core 3.0.
+> По design doc после ~30 вызовов фоновый поток компилирует Tier 1 версию и делает её активной. Долгий цикл переключает OSR (.NET 7+), а Dynamic PGO (по умолчанию с .NET 8) строит Tier 1 под реально встречающиеся типы.
+> Трогать настройки tiering или ставить `AggressiveOptimization` стоит только после замера: без Tier 0 метод теряет Dynamic PGO.
 
 > [!qard]- Что такое inlining, и почему `sealed` может ускорить код?
-> Inlining — JIT подставляет тело маленького метода вместо вызова: пропадает цена вызова, а оптимизации вызывающего кода, например escape analysis, видят тело. Virtual-вызов не встроить, пока JIT не знает точный тип; у `sealed` класса наследников нет, поэтому вызов прямой и встраиваемый, а проверки типа дешевле.
-> Если тип неизвестен, Dynamic PGO даёт GDV: проверка на частый тип, внутри прямой вызов, иначе обычный virtual. Мешают ещё большой размер и `try/catch` (с .NET 10 `try/finally` уже не мешает).
+> Inlining — JIT подставляет тело маленького метода вместо вызова: пропадает цена вызова, а оптимизации вызывающего кода, например escape analysis, видят тело.
+> Virtual-вызов не встроить, пока JIT не знает точный тип. У `sealed` класса наследников нет, поэтому вызов становится прямым и встраиваемым.
+> Если тип неизвестен, выручает GDV по профилю Dynamic PGO. Мешают ещё большой размер и `try/catch` (с .NET 10 `try/finally` уже не мешает).
 
-> [!qard]- Какие настройки tiered compilation вы бы трогали, и почему не стоит ставить `AggressiveOptimization` везде?
-> Обычно никакие: по умолчанию включены tiering, quick JIT, quick JIT для циклов с OSR и Dynamic PGO, и менять их стоит только после замера. Настройка задаётся MSBuild property, ключом в `runtimeconfig.json` или переменной `DOTNET_*`; MSBuild важнее файла, а с .NET 9 переменная окружения важнее обоих.
-> `AggressiveOptimization` пропускает Tier 0, и метод теряет Dynamic PGO и оптимизации на основе инициализированных классов. Документация называет атрибут rarely appropriate.
-
-> [!qard]- Почему ReadyToRun-код медленнее кода от JIT?
-> R2R-код не встраивает методы из других сборок: version bubble по умолчанию — одна сборка, а framework может обновиться патчем отдельно (исключение — `NonVersionableAttribute`). Generic из framework над вашими struct (`List<OrderId>`) часто остаётся JIT-у, а горячие R2R-методы tiered compilation заменяет JIT-кодом, который видит реальный CPU.
-> Composite R2R компилирует сборки вместе и даёт больше оптимизаций. Цена: долгий build, большой размер, только self-contained и поставка всех сборок вместе.
+> [!qard]- Чем ReadyToRun отличается от Native AOT, и почему R2R-код медленнее JIT-кода?
+> R2R кладёт машинный код рядом с IL, и JIT остаётся. Native AOT собирает один native файл без JIT и IL, с обязательным trimming и без `Assembly.LoadFile` и `Reflection.Emit`.
+> R2R-код не встраивает методы через границу version bubble (кроме `NonVersionableAttribute`), поэтому он оптимизирован хуже JIT-кода, и горячие R2R-методы tiered compilation заменяет JIT-кодом. Generics из framework над вашими struct R2R часто вовсе не компилирует.
+> R2R — настройка publish, которую проверяют замером. Native AOT выбирают для сервиса на Minimal APIs или gRPC с большим числом инстансов, если все зависимости его поддерживают.
 
 > [!qard]- Как подготовить сервис или библиотеку к trimming и Native AOT?
-> Читать trim и AOT warnings (IL2026, IL3050, IL2057, IL2067) как будущие runtime-ошибки: цель — ноль warnings, а если они есть, тщательно тестировать trimmed-сборку. Сначала убрать reflection (регистрация при компиляции, source generators из [[CLR Execution]]), потом `DynamicallyAccessedMembers`, потом `RequiresUnreferencedCode` / `RequiresDynamicCode`.
-> Библиотеке — `IsAotCompatible`: он включает analyzers и `IsTrimmable`. В CI — `TreatWarningsAsErrors` или `WarningsAsErrors` с IL-кодами.
+> Читать trim и AOT warnings (IL2026, IL3050, IL2057) как будущие runtime-ошибки: цель — ноль warnings.
+> Сначала убрать reflection (регистрация при компиляции, source generators из [[Reflection]]), потом `DynamicallyAccessedMembers`, потом `RequiresUnreferencedCode` / `RequiresDynamicCode`.
+> Библиотеке — `IsAotCompatible`: он включает analyzers и `IsTrimmable`. В CI warnings должны ронять сборку.
 
 ## Related
 
-- [[CLR Execution]] — хаб: IL, первый вызов, Tier 0 / Tier 1, ReadyToRun и Native AOT.
-- [[Stack vs Heap]] — escape analysis и кадры стека, которые зависят от inlining.
-- [[Assemblies|Assemblies and Loading]] — `.deps.json`, probing, `AssemblyLoadContext`.
-- [[Reflection]] — reflection, `UnsafeAccessor`, source generators.
+- [[Programming/Runtime/index|Runtime & Memory]] — тема целиком.
+- [[Inheritance and Polymorphism]] — virtual-вызовы, которые JIT девиртуализирует.
+- [[Generics]] — инстанциации над struct, R2R и Native AOT.
+- [[Stack vs Heap]] — escape analysis, который зависит от inlining.
+- [[Garbage Collection]] — главный сервис CLR после JIT.
+- [[Reflection]] — reflection и source generators вместо него под Native AOT.
+- [[Assemblies|Assemblies and Loading]] — как CLR находит и загружает сборки.
 - [[Static Members and Type Initialization]] — инициализированные классы и `beforefieldinit`.
-- [[Garbage Collection]] — GC-настройки в `runtimeconfig.json`.
+- [[Benchmarking]] — как мерить после прогрева.
+- [[Runtime Host]] — что запускается до `Main`: host, `runtimeconfig.json`, roll-forward.
 
 ## References
 
-- dotnet/runtime — Host components: https://github.com/dotnet/runtime/blob/main/docs/design/features/host-components.md
-- dotnet/runtime — Framework version resolution: https://github.com/dotnet/runtime/blob/main/docs/design/features/framework-version-resolution.md
-- Microsoft Learn — .NET application publishing overview: https://learn.microsoft.com/en-us/dotnet/core/deploying/
-- Microsoft Learn — MSBuild properties for Microsoft.NET.Sdk: https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props
-- Microsoft Learn — Troubleshoot app launch failures: https://learn.microsoft.com/en-us/dotnet/core/runtime-discovery/troubleshoot-app-launch
-- Microsoft Learn — Select the .NET version to use: https://learn.microsoft.com/en-us/dotnet/core/versions/selection
+- Microsoft Learn — Trimming options: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trimming-options
+- Microsoft Learn — Cross-compilation (Native AOT): https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/cross-compile
+- Microsoft Learn — Managed execution process: https://learn.microsoft.com/en-us/dotnet/standard/managed-execution-process
+- dotnet/runtime — Method descriptor (Book of the Runtime): https://github.com/dotnet/runtime/blob/main/docs/design/coreclr/botr/method-descriptor.md
 - Microsoft Learn — Runtime configuration options: https://learn.microsoft.com/en-us/dotnet/core/runtime-config/
 - Microsoft Learn — Runtime configuration options for compilation: https://learn.microsoft.com/en-us/dotnet/core/runtime-config/compilation
-- Microsoft Learn — .NET container images: https://learn.microsoft.com/en-us/dotnet/core/docker/container-images
-- Kubernetes — Pod lifecycle: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+- Microsoft Learn — MSBuild properties for Microsoft.NET.Sdk: https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props
 - Microsoft Learn — MethodImplOptions: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.methodimploptions
-- Microsoft Learn — What's new in the .NET 10 runtime: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/runtime
-- Microsoft Learn — What's new in the .NET 8 runtime: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-8/runtime
 - Microsoft Learn — What's new in .NET Core 3.0: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-core-3-0
-- .NET Blog — Performance improvements in RyuJIT in .NET Core and .NET Framework: https://devblogs.microsoft.com/dotnet/performance-improvements-in-ryujit-in-net-core-and-net-framework/
+- Microsoft Learn — What's new in .NET 7: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-7
+- Microsoft Learn — What's new in the .NET 8 runtime: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-8/runtime
+- Microsoft Learn — What's new in the .NET 10 runtime: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/runtime
+- dotnet/runtime — Tiered compilation design: https://github.com/dotnet/runtime/blob/main/docs/design/features/tiered-compilation.md
+- dotnet/runtime — On-stack replacement design: https://github.com/dotnet/runtime/blob/main/docs/design/features/OnStackReplacement.md
 - .NET Blog — Performance improvements in .NET 7: https://devblogs.microsoft.com/dotnet/performance_improvements_in_net_7/
 - .NET Blog — Performance improvements in .NET 8: https://devblogs.microsoft.com/dotnet/performance-improvements-in-net-8/
 - .NET Blog — Performance improvements in .NET 10: https://devblogs.microsoft.com/dotnet/performance-improvements-in-net-10/
-- dotnet/runtime — Shared generics design: https://github.com/dotnet/runtime/blob/main/docs/design/coreclr/botr/shared-generics.md
-- dotnet/runtime — Issue 49944, analyzer to seal internal types: https://github.com/dotnet/runtime/issues/49944
-- Microsoft Learn — CA1852: https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1852
-- dotnet/runtime — clrconfigvalues.h: https://github.com/dotnet/runtime/blob/main/src/coreclr/inc/clrconfigvalues.h
-- dotnet/runtime — Tiered compilation design: https://github.com/dotnet/runtime/blob/main/docs/design/features/tiered-compilation.md
-- dotnet/runtime — On-stack replacement design: https://github.com/dotnet/runtime/blob/main/docs/design/features/OnStackReplacement.md
 - dotnet/runtime — ReadyToRun overview (Book of the Runtime): https://github.com/dotnet/runtime/blob/main/docs/design/coreclr/botr/readytorun-overview.md
-- .NET Blog — Conversation about crossgen2: https://devblogs.microsoft.com/dotnet/conversation-about-crossgen2/
 - Microsoft Learn — ReadyToRun deployment overview: https://learn.microsoft.com/en-us/dotnet/core/deploying/ready-to-run
+- Microsoft Learn — Native AOT deployment: https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/
+- Microsoft Learn — Cross-compilation with Native AOT: https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/cross-compile
+- Microsoft Learn — ASP.NET Core support for Native AOT: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/native-aot
 - Microsoft Learn — Trimming concepts: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trimming-concepts
-- Microsoft Learn — Trimming options: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trimming-options
-- Microsoft Learn — Trim self-contained deployments: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trim-self-contained
 - Microsoft Learn — Fixing trim warnings: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/fixing-warnings
 - Microsoft Learn — Prepare .NET libraries for trimming: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/prepare-libraries-for-trimming
 - Microsoft Learn — IL2057: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trim-warnings/il2057
 - Microsoft Learn — IL2067: https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trim-warnings/il2067
 - Microsoft Learn — IL3050: https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/warnings/il3050
-- Microsoft Learn — Native AOT deployment: https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/
 - Microsoft Learn — Type.GetType: https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype
-- dotnet/runtime — Activator.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Activator.cs
+- BenchmarkDotNet — How it works: https://benchmarkdotnet.org/articles/guides/how-it-works.html

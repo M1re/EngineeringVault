@@ -1,30 +1,41 @@
 ---
 title: "Assemblies and Loading"
-summary: "Какие версии есть у сборки и какую видит runtime, зачем .NET Framework нужны binding redirects, как .NET ищет сборки через .deps.json и TPA, как AssemblyLoadContext изолирует плагины и почему выгрузка не происходит сразу."
+summary: "Что такое сборка и когда runtime её загружает, какая версия входит в identity, зачем .NET Framework нужны binding redirects, как .NET ищет сборки через .deps.json и TPA, как AssemblyLoadContext изолирует плагины и почему выгрузка не происходит сразу."
 tags: [clr, assembly-loading, plugins]
 status: done
 publish: true
-order: 10
+order: 9
 prereqs:
-  - "[[CLR Execution]]"
+  - "[[CLR and JIT]]"
 created: 2026-07-09
 ---
 
 > [!summary]
-> Из всех номеров версии в identity сборки входит только `AssemblyVersion`. .NET Framework требует точную версию strong-named сборки и чинит расхождения binding redirects, а .NET принимает версию не ниже запрошенной.
-> Default context ищет файлы по списку из `.deps.json`, а свой `AssemblyLoadContext` даёт плагину свои версии зависимостей и может быть выгружен.
-> Главные вопросы: почему DLL в папке «не находится», как построить систему плагинов без конфликта типов и почему `Unload()` не освобождает память сразу.
+> Сборка — `.dll` с IL, metadata и manifest; runtime грузит её не на старте, а когда она понадобилась, поэтому отсутствующая DLL падает посреди работы.
+> Из номеров версии в identity входит только `AssemblyVersion`. .NET Framework требует точную версию strong-named сборки и чинит расхождения binding redirects, а .NET принимает версию не ниже запрошенной.
+> Default context ищет файлы по списку из `.deps.json`, а свой `AssemblyLoadContext` даёт плагину свои версии зависимостей и может быть выгружен, но не сразу после `Unload()`.
 
-Что такое сборка, когда она загружается и почему отсутствующая DLL падает не на старте — в хабе [[CLR Execution]]. Здесь то, что спрашивают дальше: версии, поиск файлов, свои контексты загрузки и плагины.
+## Assembly and Lazy Loading
+
+Почему сервис стартует нормально, а ошибка «Could not load file or assembly» появляется, только когда пользователь впервые нажимает «Экспорт»?
+
+`Assembly` (сборка) — единица деплоя и версионирования, файл `.dll` или `.exe`. Внутри IL, metadata (см. [[CLR and JIT]]) и manifest. Manifest хранит identity сборки и список сборок, на которые она ссылается. Identity — имя, версия, culture и strong name; имя файла в неё не входит.
+
+Когда сборка загружается:
+1. На старте должны быть только сборки, которые приложение вызывает сразу.
+2. Когда код использует тип из другой сборки, компилятор записывает ссылку на неё.
+3. Runtime загружает сборку, когда она понадобилась; точный момент не определён и зависит от inlining и версии runtime.
+4. Если файла нет, загрузка падает с «Could not load file or assembly». Если сборка понадобилась static-инициализатору, вызывающий код получит `TypeInitializationException` с `FileNotFoundException` внутри (см. [[Static Members and Type Initialization]]).
+
+Так и в вопросе: в publish `OrdersApi` не попал `ClosedXML.dll`, и падает первый экспорт заказов в Excel. Гарантии нет: ошибка может всплыть и раньше.
 
 ## Assembly Identity and Versions
 
 Пакет `Orders.Contracts` обновили с 2.3.0 до 2.3.1, а `typeof(OrderDto).Assembly.GetName().Version` показывает 2.0.0.0. Какую версию видит runtime?
 
-У проекта .NET несколько номеров версии. В identity сборки (имя, версия, culture, public key) входит только один:
-- `AssemblyVersion` — часть identity. По ней runtime решает, какую сборку подставить по ссылке; две сборки, которые отличаются только версией, для него разные. Если её не задали, SDK берёт числовую часть `Version`: из `1.2.3-beta.4` получится `1.2.3`.
-- `FileVersion` — версия файла, которую Windows показывает в свойствах `.dll`. По умолчанию это копия `AssemblyVersion`, а не `Version`.
-- `InformationalVersion` — свободная строка для людей; runtime её не использует. По умолчанию это `Version`, а с .NET 8 SDK к ней через `+` добавляется commit hash: `2.3.1+<commit>`. Суффикс отключает `IncludeSourceRevisionInInformationalVersion=false`.
+В identity сборки входит только один номер версии:
+- `AssemblyVersion`. По ней runtime решает, какую сборку подставить по ссылке; две сборки, которые отличаются только версией, для него разные. Если её не задали, SDK берёт числовую часть `Version`: из `1.2.3-beta.4` получится `1.2.3.0`.
+- `FileVersion` — версия в свойствах файла, по умолчанию копия `AssemblyVersion`.
 - `Version` в `.csproj` — версия NuGet-пакета.
 
 Гайд Microsoft для авторов библиотек советует включать в `AssemblyVersion` только major: у 2.3.0 и 2.3.1 она `2.0.0.0`. В .NET Framework strong-named ссылка на 2.0.0.0 находит 2.3.1 без redirect: identity не изменилась. В .NET более новая версия загрузилась бы и так. Цена: `FileVersion` по умолчанию тоже станет 2.0.0.0. Чтобы патч был виден в файле, `FileVersion` задают явно:
@@ -37,10 +48,7 @@ created: 2026-07-09
 </PropertyGroup>
 ```
 
-`Strong name` — identity сборки плюс public key и цифровая подпись.
-- Это уникальная identity, не защита: документация прямо говорит не полагаться на strong name для security.
-- В .NET (Core и 5+) runtime подпись не проверяет и для binding strong name не использует.
-- В .NET Framework strong-named сборка может ссылаться только на strong-named сборки. Поэтому open-source авторам документация советует рассмотреть хранение private key в репозитории.
+`Strong name` — identity плюс public key и цифровая подпись; это не защита. Runtime .NET подпись не проверяет, а в .NET Framework strong-named сборка может ссылаться только на strong-named.
 
 ## Version Binding: .NET Framework vs .NET
 
@@ -50,7 +58,8 @@ created: 2026-07-09
 1. `Orders.Web` ссылается на `System.Memory` 4.0.2.0. Библиотека, которую он использует, собрана против более старой версии `System.Memory`.
 2. Для strong-named сборок binder .NET Framework (часть runtime, которая по ссылке находит файл сборки) по умолчанию ищет ровно ту версию, с которой собрана ссылка.
 3. Binder находит в `bin` файл `System.Memory.dll` и останавливается на первом файле с подходящим простым именем. Версия не та, и библиотека получает `FileLoadException`: «The located assembly's manifest definition does not match the assembly reference» (HRESULT 0x80131040).
-4. Исправление — `binding redirect`: запись в config-файле, которая отправляет диапазон старых версий на одну новую.
+
+Исправление — `binding redirect`: запись в config-файле, которая отправляет диапазон старых версий на одну новую.
 
 ```xml
 <!-- внутри <configuration><runtime> -->
@@ -63,19 +72,21 @@ created: 2026-07-09
 </assemblyBinding>
 ```
 
-Без `xmlns` binder запись не применит. Кто пишет redirects:
-- desktop-приложение (.NET Framework 4.5.1+): build сам добавляет их в выходной `app.config`, исходный файл не меняется; выключает это `AutoGenerateBindingRedirects`;
-- web-приложение: в `web.config` они сами не попадают; Visual Studio показывает предупреждение о конфликте и предлагает их добавить.
+Без `xmlns` binder запись не применит.
 
-`GAC` (global assembly cache) — общая на машину папка strong-named сборок в .NET Framework. Binder проверяет её раньше папки приложения и только для strong-named сборок.
+В .NET один `AssemblyLoadContext` держит одну версию сборки на простое имя. Ссылка разрешается, если загруженная версия равна запрошенной или выше, поэтому redirects не нужны. Если загруженная версия ниже, загрузка падает; для `LoadFromAssemblyName` документация называет `FileLoadException`.
 
-В .NET правило другое. Один `AssemblyLoadContext` держит одну версию сборки на простое имя. Ссылка разрешается, если загруженная версия равна запрошенной или выше. Поэтому библиотека, собранная против старой версии, работает с новой, и redirects не нужны: их документация относится только к .NET Framework. Если загруженная версия ниже, загрузка падает; для `LoadFromAssemblyName` документация называет `FileLoadException`.
+Конфликты версий в .NET приходят из NuGet: в проекте одна версия каждого пакета.
+- Прямая зависимость понижает пакет ниже версии, нужной другой библиотеке: NU1605 «Detected package downgrade», который .NET SDK считает ошибкой.
+- Выбрана более новая версия, где убрали метод. Вызывающая его библиотека собрана против старой версии, компилятор изменения не видел, и в runtime летит `MissingMethodException`, иногда ещё до начала метода, который ссылается на пропавший. Пример со сменой сигнатуры — в [[Parameters]].
+
+`GAC` — общая на машину папка strong-named сборок .NET Framework; binder проверяет её раньше папки приложения.
 
 | | .NET Framework | .NET |
 |---|---|---|
 | Общие сборки | GAC | GAC нет; shared frameworks в `shared/` |
 | Совпадение версии | точное для strong-named, иначе redirect | равная или выше |
-| Изоляция наборов сборок | AppDomain | `AssemblyLoadContext`; AppDomain один |
+| Изоляция наборов сборок | AppDomain | `AssemblyLoadContext`; новые AppDomain не создать |
 | Откуда binding берёт данные | `app.config` / `web.config` | `.deps.json` + `.runtimeconfig.json` |
 
 ## Probing and .deps.json
@@ -84,16 +95,14 @@ DLL лежит в папке приложения, а runtime всё равно 
 
 `Probing` — поиск файла сборки по её имени. Что `dotnet publish` кладёт рядом с `OrdersApi.dll`:
 - `OrdersApi.deps.json` — все зависимости проекта и относительные пути к их файлам;
-- `OrdersApi.runtimeconfig.json` — какой shared runtime нужен приложению и опции runtime, например тип GC; roll-forward разобран в [[CLR and JIT]];
+- `OrdersApi.runtimeconfig.json` — какой shared runtime нужен приложению; выбор версии — в [[Runtime Host]];
 - DLL зависимостей, скопированные из NuGet cache.
 
-`Shared framework` — набор библиотек, установленный на машину один раз для всех приложений. Это `shared/Microsoft.NETCore.App/<version>` (runtime и его библиотеки) и `shared/Microsoft.AspNetCore.App/<version>` (ASP.NET Core); разные версии стоят рядом.
-- Framework-dependent приложение берёт `System.*` и ASP.NET Core оттуда, и на машине должен стоять подходящий runtime.
-- Self-contained приложение несёт runtime в своей папке и ищет все сборки там.
+Framework-dependent приложение берёт `System.*` из shared framework, установленного на машину (`shared/Microsoft.NETCore.App/<version>`), а self-contained несёт runtime в своей папке.
 
 Как строится список файлов при старте runtime:
 1. Host (программа, которая запускает runtime: `dotnet` или apphost) читает `OrdersApi.deps.json` и `.deps.json` каждого shared framework. Без `.deps.json` host считает, что все зависимости лежат в папке приложения.
-2. Из них он строит `TRUSTED_PLATFORM_ASSEMBLIES` (TPA, из хаба) — список полных путей к файлам сборок.
+2. Из них он строит `TRUSTED_PLATFORM_ASSEMBLIES` (TPA) — список полных путей к файлам сборок.
 3. `APP_PATHS` — список папок для поиска. У большинства приложений он пуст.
 4. Когда сборка нужна по имени, Default context ищет файл с этим именем сначала в TPA, потом в папках `APP_PATHS`.
 
@@ -109,35 +118,31 @@ DLL лежит в папке приложения, а runtime всё равно 
 }
 ```
 
-Блок `runtime` перечисляет managed-сборки зависимости, а `"type": "project"` значит ссылку на проект, а не на NuGet-пакет. Из таких записей host и строит TPA.
+Из блоков `runtime` таких записей host и строит TPA.
 
 Отсюда баг из вопроса. `CardPaymentPlugin.dll` скопировали в папку приложения руками и грузят через `Assembly.Load("CardPaymentPlugin")`. В `.deps.json` его нет, значит, нет и в TPA, а `APP_PATHS` пуст. Поэтому default probing этот файл не видит.
 
-API загрузки в .NET ведут себя по-разному:
-- `Assembly.Load(name)` ищет по имени в контексте вызывающего кода, то есть через тот же probing.
-- `Assembly.LoadFrom(path)` грузит файл в Default и добавляет обработчик `AppDomain.AssemblyResolve`, который ищет зависимости в папке файла.
-- `Assembly.LoadFile(path)` грузит файл в новый ALC, созданный для этой загрузки. API оставлен для совместимости; документация советует методы `AssemblyLoadContext`.
-
-Решение: сослаться на сборку из проекта или грузить плагин через свой ALC (ниже).
+`Assembly.LoadFrom(path)` грузит файл по пути в Default и добавляет обработчик `AppDomain.AssemblyResolve`, который ищет зависимости в папке файла. Решение чище: сослаться на сборку из проекта или грузить плагин через свой ALC (ниже).
 
 ## AssemblyLoadContext and Plugins
 
 Как загрузить плагин, которому нужна другая версия `Newtonsoft.Json`, чем хосту?
 
-`AssemblyLoadContext` (ALC, из хаба) — словарь «простое имя → загруженная `Assembly`».
+`AssemblyLoadContext` (ALC) — словарь «простое имя → загруженная `Assembly`».
 - `AssemblyLoadContext.Default` держит приложение и всё из TPA.
 - Свой ALC — второй такой словарь. Под тем же именем `Newtonsoft.Json` в нём может лежать другая версия.
 - Изоляция только по имени: контексты не находят сборки друг друга, но бинарной изоляции нет.
-- В Native AOT ничего из этого раздела нет: динамическая загрузка сборок там запрещена.
 
-Когда код `CardPaymentPlugin` впервые использует тип из другой сборки, runtime грузит её по имени в том контексте, который загрузил плагин. Контекст плагина ищет её так:
+AppDomain эту задачу в .NET не решает: создавать новые domains нельзя, `AppDomain.CreateDomain` бросает `PlatformNotSupportedException`.
+
+Когда код `CardPaymentPlugin` использует тип из другой сборки, контекст, который загрузил плагин, ищет её так:
 1. свой cache по имени;
 2. override метода `Load`;
 3. Default: его cache и default probing по TPA;
 4. событие `Resolving` контекста плагина;
 5. событие `AppDomain.AssemblyResolve`.
 
-Первый ненулевой результат останавливает поиск. `Load` может загрузить и вернуть сборку или вернуть `null`, и тогда поиск идёт дальше. Значит, `null` из `Load` отдаёт зависимость в Default.
+Первый ненулевой результат останавливает поиск, поэтому `null` из `Load` отдаёт зависимость дальше, в Default.
 
 `AssemblyDependencyResolver` (.NET Core 3.0+) читает `.deps.json` плагина. По имени сборки он возвращает путь к её файлу или `null`, если в `.deps.json` её нет. Так папка плагина работает как маленькая папка приложения. Схема из документации, `isCollectible: true` нужен для выгрузки:
 
@@ -157,24 +162,24 @@ public sealed class PluginLoadContext(string pluginPath)
 }
 ```
 
-Главное правило: контракт `Orders.Plugins.Abstractions` с `IPaymentProvider` грузится только в Default. Два типа с одним полным именем из разных контекстов — разные типы. Тип один, только если он пришёл из одного экземпляра `Assembly`. Документация советует держать общие зависимости в Default, а сборки runtime и ASP.NET Core могут жить только там.
+Главное правило: контракт `Orders.Plugins.Abstractions` с `IPaymentProvider` грузится только в Default. Два типа с одним полным именем из разных контекстов — разные типы: тип один, только если он пришёл из одного экземпляра `Assembly`. Общие зависимости документация советует держать в Default, а сборки runtime и ASP.NET Core могут жить только там.
 
 ## Unloading
 
 Почему после `Unload()` сборка плагина всё ещё в памяти?
 
-Выгрузка нужна для hot reload платёжных плагинов без рестарта `OrdersApi`. `Collectible context` — контекст, созданный с `isCollectible: true` (.NET Core 3.0+). Выгрузить можно только его; у обычного `Unload()` бросает `InvalidOperationException`. По умолчанию флаг `false`, потому что выгрузка стоит производительности.
+Выгрузить можно только collectible контекст, созданный с `isCollectible: true` (.NET Core 3.0+); у обычного `Unload()` бросает `InvalidOperationException`.
 
 Как идёт выгрузка:
 1. `Unload()` только запускает выгрузку и сразу возвращается.
 2. Пока на контекст, его сборки, типы или объекты есть ссылки, выгрузка ждёт.
 3. Когда ссылок нет и ни один поток не выполняет код плагина, GC собирает контекст.
 
-Выгрузка кооперативная: AppDomain в .NET Framework выгружали принудительно, обрывая его потоки. Что держит контекст живым, по списку документации:
-- обычная ссылка снаружи на сборку, тип или объект из контекста: локальная переменная (в том числе созданная JIT), static поле, strong GC handle (`Normal` или `Pinned`, созданный внутри или снаружи). Пример: singleton хоста держит в своём событии обработчик из плагина;
+Выгрузка кооперативная, а AppDomain в .NET Framework выгружали принудительно, обрывая его потоки.
+
+Что держит контекст живым:
+- ссылка снаружи на сборку, тип или объект из контекста: локальная переменная, static поле, strong GC handle. Пример: singleton хоста держит в своём событии обработчик из плагина;
 - поток, который выполняет код из контекста;
-- экземпляр обычного, не collectible, ALC, созданный внутри контекста;
-- ожидающий `RegisteredWaitHandle` с callback в код контекста;
 - поля вашего наследника ALC, которые указывают на его сборки или объекты. Пока идёт выгрузка, runtime держит strong GC handle на сам контекст, поэтому такие поля надо обнулить.
 
 Проверить, что выгрузка прошла, можно через `WeakReference` — ссылку, которая не мешает GC (см. [[Memory Leaks]]):
@@ -198,11 +203,11 @@ for (int i = 0; contextRef.IsAlive && i < 10; i++)
 }
 ```
 
-`NoInlining` держит загрузку в отдельном методе, чтобы контекст и `Assembly` не остались живы через ссылки на стеке, в том числе созданные JIT. Обычно циклу хватает одного прохода; больше нужно, если у объектов плагина есть finalizers. Ждать конца выгрузки в проде обычно не нужно; нужно, например, чтобы удалить старый файл плагина с диска.
+`NoInlining` держит загрузку в отдельном методе, чтобы контекст и `Assembly` не остались живы через ссылки на стеке, в том числе созданные JIT.
 
 ## Pitfalls & Trade-offs
 
-1. **Плагин собран против более нового контракта.** В `Orders.Plugins.Abstractions` `AssemblyVersion` не задана, поэтому SDK берёт её из `Version`, и она меняется с каждым minor-релизом. `CardPaymentPlugin` собран против 2.1.0.0, а хост поставляет 2.0.0.0. Контекст плагина отдаёт имя в Default, там версия ниже, и загрузка падает. Какое исключение получит статическая ссылка, документация не пишет; для `LoadFromAssemblyName` это `FileLoadException`. Решение: плагины собирают против контракта не новее, чем у хоста. Trade-off: если оставить в `AssemblyVersion` только major, плагин загрузится и на другой minor-версии. Платите тем, что плагин, вызвавший член, которого нет в копии хоста, получит `MissingMethodException` уже в работе.
+1. **Плагин собран против более нового контракта.** В `Orders.Plugins.Abstractions` `AssemblyVersion` не задана, поэтому SDK берёт её из `Version`, и она меняется с каждым minor-релизом. `CardPaymentPlugin` собран против 2.1.0.0, а хост поставляет 2.0.0.0. Контекст плагина отдаёт имя в Default, там версия ниже, и загрузка падает (для `LoadFromAssemblyName` — `FileLoadException`). Решение: плагины собирают против контракта не новее, чем у хоста. Trade-off: если оставить в `AssemblyVersion` только major, плагин загрузится и на другой minor-версии. Платите тем, что плагин, вызвавший член, которого нет в копии хоста, получит `MissingMethodException` уже в работе.
 
 2. **Выгрузка, которая не происходит.** Хост кэширует типы провайдеров в static словаре:
    ```csharp
@@ -242,15 +247,20 @@ for (int i = 0; contextRef.IsAlive && i < 10; i++)
 
 ## Questions
 
+> [!qard]- Почему «Could not load file or assembly» появляется не на старте, а когда впервые срабатывает какая-то фича?
+> Runtime грузит сборку по ссылке не заранее, а когда она понадобилась; точный момент не определён и меняется с inlining и версией runtime. Поэтому пропавшая из publish DLL всплывает на первой фиче, которая её тянет, а иногда раньше.
+> Если сборку тянет static-конструктор, наверх придёт `TypeInitializationException`, а настоящая причина — `FileNotFoundException` в `InnerException`.
+> Диагностика: сравнить папку publish с `.deps.json` и ссылками проекта.
+
 > [!qard]- Чем `AssemblyVersion` отличается от `FileVersion` и версии NuGet-пакета, и почему в `AssemblyVersion` часто оставляют только major?
-> В identity входит только `AssemblyVersion`, по ней runtime разрешает ссылки. `FileVersion` — версия файла для людей, `Version` — версия NuGet-пакета, `InformationalVersion` runtime не использует.
+> В identity входит только `AssemblyVersion`, по ней runtime разрешает ссылки. `FileVersion` — версия файла для людей, `Version` — версия NuGet-пакета.
 > Если `AssemblyVersion` не задана, SDK выводит её из `Version`, а `FileVersion` копирует из `AssemblyVersion`. С `AssemblyVersion` = `2.0.0.0` патч не меняет identity, и потребителю на .NET Framework не нужен redirect. В .NET это помогает в обратную сторону: плагин, собранный против 2.3.1, загрузится и с 2.3.0 у хоста.
 > Цена: identity больше не показывает патч, поэтому `FileVersion` задают явно, а новый член из minor-версии может дать `MissingMethodException` у того, кто запустился со старой копией.
 
 > [!qard]- Что такое binding redirect, и почему в .NET (Core) он не нужен?
 > Это запись в `app.config`/`web.config` .NET Framework, которая отправляет диапазон старых версий strong-named сборки на одну новую.
-> Framework по умолчанию требует точную версию, с которой собрана ссылка, иначе `FileLoadException` «manifest definition does not match». Desktop-сборки пишут redirects в выходной `app.config` сами, web-приложения получают только предупреждение.
-> В .NET ALC держит одну версию на имя и принимает её, если она не ниже запрошенной. Redirects не нужны, но более низкая версия всё равно не загрузится.
+> Framework по умолчанию требует точную версию, с которой собрана ссылка, иначе `FileLoadException` «manifest definition does not match».
+> В .NET ALC держит одну версию на имя и принимает её, если она не ниже запрошенной. Redirects не нужны, но более низкая версия всё равно не загрузится. Конфликт переезжает в NuGet: понижение пакета — ошибка NU1605 при сборке, удалённый метод — `MissingMethodException` в работе.
 
 > [!qard]- Где .NET ищет сборку при загрузке по имени, и почему DLL, скопированная в папку приложения, может не найтись?
 > Default context ищет файл с этим именем в TPA, потом в `APP_PATHS`. TPA host строит при старте из `.deps.json` приложения и shared frameworks.
@@ -262,22 +272,29 @@ for (int i = 0; contextRef.IsAlive && i < 10; i++)
 > Контракт должен приходить только из Default: тип из двух контекстов — два разных типа. Если DLL контракта лежит в папке плагина, хост не найдёт реализаций интерфейса. Поэтому в `.csproj` плагина у ссылки на контракт `Private=false` и `ExcludeAssets=runtime`.
 > Цена: копии зависимостей в памяти, и это не граница безопасности: для чужого кода нужен отдельный процесс.
 
+> [!qard]- Почему после `Unload()` сборка плагина остаётся в памяти, и как убедиться, что выгрузка прошла?
+> `Unload()` лишь начинает выгрузку. Она кооперативная: runtime ничего не обрывает и ждёт, пока на контекст не перестанут ссылаться и потоки не выйдут из кода плагина.
+> Чаще всего держат подписка плагина на событие хоста, ссылка на стеке вызывающего метода или поле в наследнике ALC.
+> Проверка — тест: загрузка и `Unload()` в отдельном методе с `NoInlining`, наружу только `WeakReference` на контекст, затем `GC.Collect()` и `GC.WaitForPendingFinalizers()` в цикле, пока `IsAlive` не станет `false`.
+
 ## Related
 
-- [[CLR Execution]] — хаб: что такое сборка, ленивая загрузка, NU1605 и `MissingMethodException`, AppDomain.
 - [[Programming/Runtime/index|Runtime & Memory]] — раздел с соседними заметками.
-- [[CLR and JIT]] — host, `runtimeconfig.json` и roll-forward, Native AOT и trimming.
+- [[CLR and JIT]] — IL, metadata, host, Native AOT и trimming.
 - [[Reflection]] — `Type`, `Activator.CreateInstance`.
+- [[Static Members and Type Initialization]] — откуда берётся `TypeInitializationException`.
 - [[Memory Leaks]] — `WeakReference`, retention paths, поиск того, кто держит объект.
 - [[Garbage Collection]] — как GC находит недостижимые объекты.
 
 ## References
 
+- Microsoft Learn — Assemblies in .NET: https://learn.microsoft.com/en-us/dotnet/standard/assembly/
+- Microsoft Learn — Assembly names: https://learn.microsoft.com/en-us/dotnet/standard/assembly/names
+- Microsoft Learn — TypeInitializationException: https://learn.microsoft.com/en-us/dotnet/api/system.typeinitializationexception
 - Microsoft Learn — Versioning and .NET libraries: https://learn.microsoft.com/en-us/dotnet/standard/library-guidance/versioning
 - Microsoft Learn — Assembly versioning: https://learn.microsoft.com/en-us/dotnet/standard/assembly/versioning
 - Microsoft Learn — Strong-named assemblies: https://learn.microsoft.com/en-us/dotnet/standard/assembly/strong-named
 - dotnet/sdk — Microsoft.NET.GenerateAssemblyInfo.targets: https://github.com/dotnet/sdk/blob/main/src/Tasks/Microsoft.NET.Build.Tasks/targets/Microsoft.NET.GenerateAssemblyInfo.targets
-- Microsoft Learn — Source Link included in the .NET SDK (.NET 8 breaking change): https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/8.0/source-link
 - Microsoft Learn — MSBuild reference for .NET SDK projects: https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props
 - Microsoft Learn — NuGet pack and restore as MSBuild targets: https://learn.microsoft.com/en-us/nuget/reference/msbuild-targets
 - Microsoft Learn — How the runtime locates assemblies (.NET Framework): https://learn.microsoft.com/en-us/dotnet/framework/deployment/how-the-runtime-locates-assemblies
@@ -285,6 +302,9 @@ for (int i = 0; contextRef.IsAlive && i < 10; i++)
 - Microsoft Learn — Enable or disable autogenerated binding redirects: https://learn.microsoft.com/en-us/dotnet/framework/configure-apps/how-to-enable-and-disable-automatic-binding-redirection
 - Microsoft Learn — Manifest definition does not match the assembly reference: https://learn.microsoft.com/en-us/previous-versions/troubleshoot/dotnet/framework/manifest-definitions-do-not-match-reference
 - Microsoft Learn (archive) — The located assembly's manifest definition does not match the assembly reference: https://learn.microsoft.com/en-us/archive/blogs/junfeng/the-located-assemblys-manifest-definition-with-name-xxx-dll-does-not-match-the-assembly-reference
+- Microsoft Learn — NuGet dependency resolution: https://learn.microsoft.com/en-us/nuget/concepts/dependency-resolution
+- Microsoft Learn — NuGet warning NU1605: https://learn.microsoft.com/en-us/nuget/reference/errors-and-warnings/nu1605
+- Microsoft Learn — MissingMethodException: https://learn.microsoft.com/en-us/dotnet/api/system.missingmethodexception
 - Microsoft Learn — SYSLIB0005: https://learn.microsoft.com/en-us/dotnet/fundamentals/syslib-diagnostics/syslib0005
 - Microsoft Learn — FileLoadException: https://learn.microsoft.com/en-us/dotnet/api/system.io.fileloadexception
 - Microsoft Learn — dotnet publish: https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-publish
@@ -295,6 +315,8 @@ for (int i = 0; contextRef.IsAlive && i < 10; i++)
 - dotnet/runtime — Host probing design: https://github.com/dotnet/runtime/blob/main/docs/design/features/host-probing.md
 - Microsoft Learn — Managed assembly loading algorithm: https://learn.microsoft.com/en-us/dotnet/core/dependency-loading/loading-managed
 - Microsoft Learn — About AssemblyLoadContext: https://learn.microsoft.com/en-us/dotnet/core/dependency-loading/understanding-assemblyloadcontext
+- Microsoft Learn — .NET Framework technologies unavailable on .NET: https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable
+- Microsoft Learn — AppDomain.CreateDomain: https://learn.microsoft.com/en-us/dotnet/api/system.appdomain.createdomain
 - Microsoft Learn — AssemblyLoadContext.Load: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.loader.assemblyloadcontext.load
 - Microsoft Learn — AssemblyLoadContext.LoadFromAssemblyName: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.loader.assemblyloadcontext.loadfromassemblyname
 - Microsoft Learn — AssemblyLoadContext constructors: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.loader.assemblyloadcontext.-ctor
@@ -302,4 +324,3 @@ for (int i = 0; contextRef.IsAlive && i < 10; i++)
 - Microsoft Learn — AssemblyDependencyResolver.ResolveAssemblyToPath: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.loader.assemblydependencyresolver.resolveassemblytopath
 - Microsoft Learn — Create a .NET application with plugins: https://learn.microsoft.com/en-us/dotnet/core/tutorials/creating-app-with-plugin-support
 - Microsoft Learn — How to use and debug assembly unloadability: https://learn.microsoft.com/en-us/dotnet/standard/assembly/unloadability
-- Microsoft Learn — Native AOT deployment: https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/

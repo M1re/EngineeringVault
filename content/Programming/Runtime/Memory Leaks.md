@@ -2,16 +2,16 @@
 publish: true
 title: Memory Leaks
 created: 2026-07-09
-modified: 2026-12-08T14:13:58.370Z
-published: 2026-12-08T14:13:58.370Z
+modified: 2026-12-14T10:51:34.959Z
+published: 2026-12-14T10:51:34.959Z
 tags:
   - memory-leaks
   - memory-management
   - garbage-collection
   - diagnostics
-summary: Как отличить утечку памяти в .NET от нормального роста кучи, какие ссылки держат ненужные объекты, когда помогают weak references и как найти виновника через dotnet-counters, dotnet-gcdump, dotnet-dump и gcroot.
+summary: Что такое утечка памяти в языке с GC, как отличить её от нормального роста кучи, какие ссылки держат ненужные объекты (события, lambda, static кэши) и как найти виновника по метрикам и дампу.
 status: done
-order: 6
+order: 7
 prereqs:
   - "[[Garbage Collection]]"
   - "[[IDisposable and Finalizers]]"
@@ -22,13 +22,32 @@ prereqs:
 > Признак утечки не размер памяти, а минимум после full GC, который растёт от сборки к сборке.
 > Главное — доказать утечку метриками, найти по дампу, кто держит объект, и разрезать нужное звено.
 
+## Leaks with a GC
+
+Как в .NET может течь память, если есть GC?
+
+Утечка в .NET — объект, который коду больше не нужен, но на который ещё есть ссылка. GC освобождает только недостижимые объекты, поэтому такой объект он не тронет.
+
+`Retention path` (путь удержания) — цепочка ссылок от root до объекта. Root — место, с которого GC начинает обход: static поле, локальная переменная на стеке, регистр CPU, GC handle, finalize queue. Как GC обходит граф — в [[Garbage Collection]].
+
+Пример: static поле → `ConcurrentDictionary` → узел словаря → `PriceQuote`. Починить утечку значит разрезать одно звено такой цепочки.
+
+Частые источники (DI-случаи подробно — в [[Dependency Injection]]):
+
+| Источник | Кто держит объект | Как разрезать звено |
+|---|---|---|
+| Подписка на событие | делегат в издателе | `-=` с method group в `Dispose` |
+| Lambda у долгоживущего объекта (static событие, поле singleton с `Timer`) | делегат → closure → `this` | не отдавать lambda с захватом `this` долгоживущему объекту; `static` lambda запрещает такой захват при компиляции |
+| Linked `CancellationTokenSource` | регистрация на исходном token | `using` или `Dispose` |
+| Static коллекция или кэш | static поле, это root | лимит размера и срок жизни записи |
+| Transient `IDisposable` из root provider | DI-контейнер, до остановки приложения | resolve из scope |
+| Незакрытый ресурс | native memory вне кучи GC, GC её не освобождает | `using` / `Dispose` |
+
 ## Leak or Growth
 
 Память сервиса после релиза выросла с 400 MB до 1.5 GB. Это утечка или GC просто держит больше памяти?
 
-Не каждый рост памяти — утечка. ASP.NET Core по умолчанию работает на Server GC. Без DATAS (.NET 8 или DATAS выключен) Server GC может агрессивно растить кучу, если память есть, и не обязательно уменьшает её, когда нагрузка спадает. Поэтому 1.5 GB после пика нагрузки сами по себе ничего не доказывают.
-
-С .NET 9 Server GC по умолчанию работает в режиме DATAS: куча примерно пропорциональна долгоживущим данным и уменьшается при спаде нагрузки. Режимы GC — в [[Memory Management#Workstation vs Server GC]].
+Не каждый рост памяти — утечка. Server GC без DATAS (.NET 8 или DATAS выключен) может растить кучу и не обязательно уменьшает её, когда нагрузка спадает. С .NET 9 по умолчанию включён DATAS, режим Server GC, который подстраивает размер кучи под нагрузку и уменьшает её при спаде.
 
 Утечку выдаёт «пол» памяти. Как его увидеть:
 
@@ -39,26 +58,24 @@ prereqs:
 
 При расследовании документация советует вызвать blocking `GC.Collect()` и смотреть размер кучи после него. В проде `GC.Collect` явно не вызывают.
 
-`Retention path` (путь удержания) — цепочка ссылок от root до объекта. Root — место, с которого GC начинает обход: static поле, локальная переменная на стеке, GC handle. Пример: static поле → `ConcurrentDictionary` → узел словаря → `PriceQuote`. Починить утечку значит разрезать одно звено такой цепочки.
-
 Дальше важно понять, какая память течёт:
 
 - растёт куча GC (`dotnet.gc.last_collection.heap.size`, память managed-объектов) → managed утечка, ищем в куче;
-- куча GC стоит, а растёт working set (страницы процесса, которые сейчас лежат в RAM) → ищем вне кучи GC; чаще всего это native memory объектов без `Dispose`. Native memory GC не собирает: её освобождает объект-владелец, и забытый `Dispose` её копит. Механика `Dispose` — в [[IDisposable and Finalizers]].
+- куча GC стоит, а растёт working set (страницы процесса, которые сейчас лежат в RAM) → ищем вне кучи GC; чаще всего это native memory объектов без `Dispose`. Её освобождает `Dispose`, а `SafeHandle` или финализатор — только запасной путь. Механика — в [[IDisposable and Finalizers]].
 
-В Kubernetes утечка выглядит как рестарты пода. Если весь процесс превысил memory limit, контейнер убивают со статусом `OOMKilled`, и kubelet его перезапускает. В контейнере куча GC по умолчанию ограничена 75% memory limit, поэтому managed-утечка может закончиться и `OutOfMemoryException` раньше, чем `OOMKilled`. Рестарт прячет утечку, но не чинит её.
+В Kubernetes утечка выглядит как рестарты пода: процесс превысил memory limit, контейнер убивают со статусом `OOMKilled`, kubelet его перезапускает. Куча GC в контейнере по умолчанию ограничена 75% лимита, поэтому managed-утечка может раньше закончиться `OutOfMemoryException`. Рестарт прячет утечку, но не чинит её. Лимиты кучи — в [[GC Tuning]].
 
-## Retention Paths
+## Events and Lambdas
 
-Какие ссылки держат объекты, которые коду уже не нужны, и в какую сторону они направлены?
+Подписка на событие держит объект в памяти: кто кого держит?
 
-Делегат хранит target, объект, у которого он вызывает метод. После `publisher.Event += subscriber.Handler` делегат лежит в издателе и ссылается на подписчика. Пока издатель держит эту ссылку, GC не соберёт подписчика. Подписчик на издателя не ссылается.
+Делегат хранит target, объект, у которого он вызывает метод ([[Delegates and Events]]). После `publisher.Event += subscriber.Handler` делегат лежит в издателе и ссылается на подписчика. Пока издатель держит эту ссылку, GC не соберёт подписчика. Подписчик на издателя не ссылается.
 
 - издатель живёт меньше подписчика → безопасно, ссылка умрёт вместе с издателем;
 - издатель живёт дольше подписчика → подписчик живёт столько же, сколько издатель;
 - static событие хуже всего: static поле — root, и подписчик живёт до отписки.
 
-В сервисе заказов singleton `CurrencyRates` публикует `RatesChanged`, а scoped `CheckoutService` на него подписывается и отписывается в `Dispose`. С lambda отписка не срабатывает. Документация говорит прямо: от подписки анонимной функцией сложно отписаться, и такую подписку не советуют, если отписка понадобится.
+В сервисе заказов singleton `CurrencyRates` публикует `RatesChanged`, а scoped `CheckoutService` на него подписывается и отписывается в `Dispose`. С lambda отписка не срабатывает.
 
 Причина в равенстве делегатов. `-=` удаляет делегат, равный переданному, а равны делегаты с тем же target и тем же методом. Компилятор превращает каждое lambda-выражение в свой метод. Вторая lambda с тем же текстом — другой метод, поэтому `-=` ничего не находит.
 
@@ -91,16 +108,6 @@ public sealed class CheckoutService : IDisposable // AddScoped
 
 Захват `this` держит объект незаметно. Lambda `(s, e) => Recalculate(e)` вызывает метод экземпляра, поэтому захватывает `this`, то есть весь `CheckoutService`. Захваченное не собирается, пока жив делегат. Если такую lambda сохранит singleton, вместе с `CheckoutService` живёт всё, на что он ссылается. С C# 9 модификатор `static` у lambda запрещает случайный захват `this`.
 
-Другие источники коротко (DI-случаи подробно — в [[Dependency Injection]]):
-
-| Источник | Кто держит объект | Как разрезать звено |
-|---|---|---|
-| Подписка на событие | делегат в издателе | `-=` с method group в `Dispose` |
-| Lambda у долгоживущего объекта | делегат → closure → `this` | не сохранять lambda или сделать её `static` |
-| Linked `CancellationTokenSource` | регистрация на исходном token | `using` или `Dispose` |
-| Static коллекция или кэш | static поле, это root | лимит размера и срок жизни записи |
-| Transient `IDisposable` из root provider | DI-контейнер | resolve из scope |
-
 ## Weak References
 
 Как сослаться на объект и при этом не мешать GC его собрать?
@@ -131,27 +138,22 @@ public sealed class OrderDashboardHub // AddSingleton; упрощено, без 
 }
 ```
 
-Внутри `WeakReference<T>` (в реализации dotnet/runtime) — GC handle типа `Weak`, который GC обнуляет при сборке объекта. `new WeakReference<T>(target, true)` — long weak reference (`WeakTrackResurrection`): она переживает финализатор, но состояние объекта после него непредсказуемо (resurrection — в [[IDisposable and Finalizers]]).
-
-В WPF для слабых подписок есть `WeakEventManager`; в бэкенде основное решение — отписка в `Dispose`.
+Внутри `WeakReference<T>` — GC handle типа `Weak`, который GC обнуляет при сборке объекта.
 
 Цена weak references:
 
 - каждый `WeakReference` — отдельный объект плюс GC handle; для маленького объекта ссылка весит столько же или больше;
 - объект может исчезнуть между двумя строками кода, поэтому результат `TryGetTarget` проверяют каждый раз;
-- если на слушателя ссылается только хаб, GC соберёт его почти сразу.
+- если на слушателя ссылается только `OrderDashboardHub`, GC соберёт его почти сразу.
 
 ## Finding the Leak
 
 Под растёт до лимита памяти: как найти, какой объект течёт и кто его держит?
 
-1. **Подтвердить рост и его вид.** `dotnet-counters` показывает кучу GC и working set рядом. На .NET 9+ это метрики `dotnet.gc.last_collection.heap.size` и `dotnet.process.memory.working_set`, на .NET 8 и ниже — counters `gc-heap-size` и `working-set`.
-2. **Найти растущий тип.** Два `dotnet-gcdump collect` с интервалом. `dotnet-gcdump report` печатает статистику кучи с колонками `Size (Bytes) Count Type`. Растущий тип — тот, чей Count увеличивается с нагрузкой.
-3. **Снять полный дамп, если нужен конкретный экземпляр.** `dotnet-dump collect` по умолчанию снимает дамп типа `Full`, всю память процесса. Запускать его нужно от того же пользователя, что и процесс, или от root. `dotnet-dump analyze` открывает интерактивную оболочку с командами SOS.
-4. **Пройти от типа к root.**
-   - `dumpheap -stat` выводит типы с колонками `MT Count TotalSize Class Name`, отсортированные по суммарному размеру. Самые многочисленные ищут по колонке Count.
-   - `MT` (method table) — адрес описания типа в runtime. `dumpheap -mt <MT>` выводит адреса всех экземпляров этого типа.
-   - `gcroot <address>` показывает цепочку ссылок от root до объекта.
+1. **Подтвердить рост и его вид.** `dotnet-counters` показывает кучу GC и working set рядом: на .NET 9+ это метрики `dotnet.gc.last_collection.heap.size` и `dotnet.process.memory.working_set`, на .NET 8 и ниже — counters `gc-heap-size` и `working-set`.
+2. **Найти растущий тип.** Два `dotnet-gcdump collect` с интервалом, затем `dotnet-gcdump report` печатает статистику по типам. Растущий тип — тот, чей Count увеличивается с нагрузкой. `collect` запускает полную gen 2 сборку.
+3. **Снять полный дамп, если нужен конкретный экземпляр.** `dotnet-dump collect` по умолчанию снимает дамп типа `Full`, всю память процесса. `dotnet-dump analyze` открывает оболочку с командами SOS, расширения отладчика .NET для разбора кучи.
+4. **Пройти от типа к root.** `dumpheap -stat` выводит типы с числом экземпляров, `dumpheap -mt <MT>` — адреса экземпляров одного типа (MT, method table — описание типа в runtime), `gcroot <address>` — цепочку ссылок от root до объекта. Разбор вывода SOS — в [[Memory Dumps]].
 
 ```bash
 # 1. .NET 9+: куча GC и working set рядом (1 — PID сервиса в этом примере)
@@ -170,22 +172,15 @@ dotnet-dump analyze orders.dmp
 > gcroot <адрес одного PriceQuote>
 ```
 
-Вывод `gcroot` начинается с root: `HandleTable:` со строкой handle или `Thread <id>:` с кадром стека. Ниже идут строки `-> <адрес> <тип>`, по одной на звено, до вашего объекта, и в конце `Found N roots.`. Эта цепочка и есть retention path. В ней ищут первое звено из своего кода, которое не должно держать объект.
+Вывод `gcroot` начинается с root: `HandleTable:` или `Thread <id>:`. Ниже идут строки `-> <адрес> <тип>`, по одной на звено, до вашего объекта. Это и есть retention path. В нём ищут первое звено из своего кода, которое не должно держать объект.
 
-`finalizequeue` в той же оболочке показывает объекты, зарегистрированные для финализации. Если их тысячи и число растёт, память может держать застрявший finalizer thread, а не ваш код (см. [[IDisposable and Finalizers]]).
-
-| | `dotnet-gcdump` | `dotnet-dump` (Full) |
-|---|---|---|
-| Что внутри | граф объектов, восстановленный из событий GC | вся память процесса, включая секреты и персональные данные |
-| Цена для процесса | gen 2 сборка, на большой куче может надолго остановить runtime | ОС подгружает много памяти процесса; в контейнере с лимитом это может убить контейнер |
-| Кто держит объект | на уровне типа: Paths to Root в Visual Studio | `gcroot` для конкретного экземпляра |
-| Ограничения | граф и Paths to Root — только на Windows (Visual Studio, PerfView); `report` печатает статистику на любой ОС; до .NET 11 на большой куче бывает неполным | большой файл, раз в нём вся память |
+Full дамп дороже gcdump. В нём вся память процесса, поэтому он может содержать чувствительные данные. В контейнере с memory limit его сбор может подгрузить столько памяти, что контейнер убьют. Поэтому сначала смотрят gcdump.
 
 Снимайте дамп, когда куча уже заметно выросла. В дампе сразу после старта растущий тип теряется среди обычных объектов.
 
 ## Pitfalls & Trade-offs
 
-1. **Кэш на `WeakReference`.** Кэш цен растёт, и кто-то «чинит» его, храня значения через `WeakReference<PriceQuote>`. Объект, на который остались только weak references, GC может собрать при любой сборке. Попадания в кэш становятся непредсказуемыми. Выигрыш: нет утечки. Цена: кэш перестаёт кэшировать. Документация предлагает вместо weak references политику кэширования: лимит размера и срок жизни записи.
+1. **Кэш на `WeakReference`.** Кэш цен растёт, и кто-то «чинит» его, храня значения через `WeakReference<PriceQuote>`. Объект, на который остались только weak references, GC может собрать при любой сборке. Попадания в кэш становятся непредсказуемыми. Выигрыш: нет утечки. Цена: кэш перестаёт кэшировать. Документация предлагает вместо weak references политику кэширования, например лимит размера и срок жизни записи.
 
    ```csharp
    // ❌ BAD: GC очищает такой «кэш» когда захочет
@@ -199,8 +194,6 @@ dotnet-dump analyze orders.dmp
    3. Запрос завершается, `Dispose` не вызван, регистрация на `ApplicationStopping` остаётся.
    4. `ApplicationStopping` срабатывает только при остановке хоста. Регистрации копятся до неё: один запрос — одна лишняя.
 
-   В реализации dotnet/runtime linked-источник регистрирует callback на каждом исходном token, а `Dispose` снимает регистрации.
-
    ```csharp
    // ❌ BAD: без Dispose регистрация на ApplicationStopping живёт до остановки приложения
    var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.ApplicationStopping);
@@ -212,6 +205,8 @@ dotnet-dump analyze orders.dmp
    using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.ApplicationStopping);
    await _payments.ChargeAsync(cart, cts.Token);
    ```
+
+3. **`dotnet-gcdump collect` на проде с большой кучей.** Под держит кучу в несколько GB, и дамп снимают в час пик. Сборка gen 2, нужная для обхода кучи, может надолго приостановить runtime, и тем вероятнее, чем больше куча. Документация прямо не советует запускать `collect` в чувствительной к производительности среде с большой кучей. Ещё буфер событий в самом сервисе может вырасти до 256 MB. Выигрыш: Count по типам и корни без Full дампа со всей памятью процесса. Цена: пауза runtime, поэтому дамп снимают с одного инстанса, выведенного из балансировки, или в спокойное время.
 
 ## In Production
 
@@ -255,13 +250,17 @@ public sealed class PriceQuoteCache(PricingEngine pricing) : IDisposable // AddS
 `GetOrCreate` возвращает запись из кэша, а если её нет, вызывает factory и кладёт результат в кэш. Что важно в исправлении:
 
 - без `SizeLimit` кэш растёт без предела: runtime не урезает его по давлению памяти;
-- у `SizeLimit` нет единиц, размер записи задаёт ваш код. Запись, которая не влезает в лимит, не кэшируется;
-- при `SizeLimit` запись без `Size` в текущей реализации даёт `InvalidOperationException`;
+- у `SizeLimit` нет единиц, размер записи задаёт ваш код, и запись без `Size` даёт `InvalidOperationException`. Запись, которая не влезает в лимит, не кэшируется;
 - кэш отдельный, а не общий `IMemoryCache` из DI: лимит на общем кэше заставит указывать `Size` и чужие библиотеки.
 
 Симптом после исправления: пол после full GC стоит на месте, рестарты по `OOMKilled` прекратились. Цена: промахи кэша для редких клиентов и повторный расчёт их цен.
 
 ## Questions
+
+> [!qard]- Как может течь память в языке с GC?
+> GC собирает только то, до чего нельзя дойти от root. Ненужный объект, на который ещё ссылается живой код, для него не мусор.
+> Частые причины: подписка на событие singleton, static кэш без лимита, lambda или callback `Timer` в поле долгоживущего объекта, transient `IDisposable` из root DI-провайдера. Отдельный случай — native memory без `Dispose`: GC её не освобождает.
+> Чинят всегда одинаково: находят цепочку ссылок и убирают звено, которое не должно держать объект.
 
 > [!qard]- Как отличить утечку памяти от того, что сервис просто держит много памяти?
 > Смотрят на минимум после full GC: после него в куче только достижимые объекты. При утечке этот минимум растёт от сборки к сборке.
@@ -269,25 +268,26 @@ public sealed class PriceQuoteCache(PricingEngine pricing) : IDisposable // AddS
 > Дальше делят: растёт куча GC → managed утечка; куча стоит, растёт working set → ищут вне кучи GC, чаще всего native memory объектов без `Dispose`.
 
 > [!qard]- Подписка на событие держит объект в памяти: кто кого держит, и почему `-=` с lambda не помогает?
-> Издатель держит подписчика: делегат события хранит target, то есть подписчика. Опасно, когда издатель живёт дольше, например singleton и scoped подписчик.
+> Издатель держит подписчика: делегат события хранит target, то есть подписчика. Опасно, когда издатель живёт дольше, например singleton и scoped подписчик. В `gcroot` такой путь от root идёт через делегат события.
 > `-=` ищет делегат с тем же target и тем же методом. Каждая lambda компилируется в свой метод, поэтому вторая такая же lambda не равна первой, и подписка остаётся.
 > Решение: method group или lambda, сохранённая в поле, и отписка в `Dispose`.
 
 > [!qard]- Что такое `WeakReference`, и почему на нём не строят кэш?
 > Ссылка, которую GC не учитывает: если остались только weak references, объект можно собрать. Читают через `TryGetTarget`, `false` значит объекта уже нет.
-> Внутри это GC handle типа `Weak` или `WeakTrackResurrection`.
 > Для кэша не годится: объект может исчезнуть при любой сборке, и попадания становятся случайными. Нужен кэш с лимитом размера и сроком жизни записей.
 
 > [!qard]- Как по дампу процесса найти, кто держит объект?
 > `dotnet-dump collect`, затем `dotnet-dump analyze`. В оболочке: `dumpheap -stat` (растущий тип по Count), `dumpheap -mt <MT>` (адреса экземпляров), `gcroot <address>` (цепочка от root до объекта).
 > В цепочке ищут первое звено из своего кода, которое не должно держать объект.
-> Компромисс: Full дамп содержит всю память, включая секреты, и в контейнере с лимитом сбор может привести к `OOMKilled`. Сначала пробуют `dotnet-gcdump` и Paths to Root в Visual Studio.
+> Компромисс: Full дамп несёт всю память процесса с возможными секретами а в контейнере с memory limit его сбор может привести к тому, что контейнер убьют. Два `dotnet-gcdump` дешевле, но их `collect` делает full GC и на большой куче надолго приостанавливает runtime.
 
 ## Related
 
-- [[Memory Management]] — хаб: определение утечки, типичные источники, базовые шаги диагностики.
-- [[Garbage Collection]] — поколения, `Pinned` handles, POH, метрики GC.
-- [[IDisposable and Finalizers]] — Dispose pattern, финализаторы, resurrection.
+- [[Programming/Runtime/index|Runtime & Memory]] — тема целиком и порядок чтения.
+- [[Garbage Collection]] — roots, поколения, Server GC и DATAS, метрики GC.
+- [[IDisposable and Finalizers]] — Dispose pattern, финализаторы, finalization queue, resurrection.
+- [[Memory Dumps]] — виды дампов, `dotnet-gcdump` против `dotnet-dump`, команды SOS.
+- [[GC Tuning]] — лимит кучи в контейнере и настройки GC.
 - [[Dependency Injection]] — captive dependency и transient `IDisposable` из root provider.
 - [[Delegates and Events]] — как устроены делегаты и события.
 - [[Generic Host]] — `IHostApplicationLifetime` и остановка хоста.
@@ -298,7 +298,10 @@ public sealed class PriceQuoteCache(PricingEngine pricing) : IDisposable // AddS
 - Microsoft Learn — Memory management and patterns in ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/performance/memory
 - Microsoft Learn — Fundamentals of garbage collection: https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals
 - Microsoft Learn — Dynamic adaptation to application sizes (DATAS): https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/datas
+- Microsoft Learn — Runtime configuration options for garbage collection: https://learn.microsoft.com/en-us/dotnet/core/runtime-config/garbage-collector
+- Microsoft Learn — Implement a Dispose method: https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-dispose
 - Microsoft Learn — dotnet-counters: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters
+- Microsoft Learn — .NET runtime metrics: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/built-in-metrics-runtime
 - Microsoft Learn — Well-known EventCounters: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/available-counters
 - Microsoft Learn — dotnet-gcdump: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-gcdump
 - Microsoft Learn — dotnet-dump: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-dump
@@ -307,13 +310,12 @@ public sealed class PriceQuoteCache(PricingEngine pricing) : IDisposable // AddS
 - Microsoft Learn — Delegate.Equals: https://learn.microsoft.com/en-us/dotnet/api/system.delegate.equals
 - Microsoft Learn — Delegate.Target: https://learn.microsoft.com/en-us/dotnet/api/system.delegate.target
 - Microsoft Learn — Lambda expressions: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions
-- Microsoft Learn — What's new in .NET 10 runtime: https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/runtime
+- Microsoft Learn — System.Threading.Timer: https://learn.microsoft.com/en-us/dotnet/api/system.threading.timer
 - Microsoft Learn — CancellationTokenSource.CreateLinkedTokenSource: https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource.createlinkedtokensource
 - Microsoft Learn — IHostApplicationLifetime.ApplicationStopping: https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.hosting.ihostapplicationlifetime.applicationstopping
 - Microsoft Learn — Weak references: https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/weak-references
 - Microsoft Learn — WeakReference<T>: https://learn.microsoft.com/en-us/dotnet/api/system.weakreference-1
 - Microsoft Learn — GCHandleType: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.interopservices.gchandletype
-- Microsoft Learn — Weak event patterns (WPF): https://learn.microsoft.com/en-us/dotnet/desktop/wpf/events/weak-event-patterns
 - Microsoft Learn — Cache in-memory in ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory
 - Microsoft Learn — Dependency injection guidelines: https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines
 - Kubernetes — Assign Memory Resources to Containers and Pods: https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/

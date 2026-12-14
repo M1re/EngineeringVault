@@ -2,49 +2,84 @@
 publish: true
 title: Value vs Reference Types
 created: 2026-07-09
-modified: 2026-12-08T14:13:58.369Z
-published: 2026-12-08T14:13:58.369Z
+modified: 2026-12-14T10:51:34.955Z
+published: 2026-12-14T10:51:34.955Z
 tags:
   - value-types
   - reference-types
+  - boxing
   - equality
-  - memory-management
-summary: Как семантика копирования value и reference types влияет на аргументы методов, равенство, default, ловушки mutable struct, in и readonly struct и выбор между struct и class.
+summary: Как семантика копирования value и reference types влияет на аргументы методов, boxing, равенство, default, ловушки mutable struct, in и readonly struct и выбор между struct и class.
 status: done
-order: 2
+order: 1
 prereqs:
-  - "[[Memory Management]]"
+  - "[[Classes and Structs]]"
 ---
 
 > [!summary]
 > Присваивание value type копирует все поля, а присваивание reference type копирует только ссылку на объект.
-> Из этого следует, что видит вызывающий код после вызова метода, как сравниваются struct, почему `default` обходит конструктор и почему mutable struct теряет изменения.
+> Из этого следует, что видит вызывающий код после вызова метода, почему struct, приведённый к `object` или интерфейсу, аллоцирует в куче, как сравниваются struct, почему `default` обходит конструктор и почему mutable struct теряет изменения.
 > Главное — найти баг, где метод изменил копию, и обосновать выбор между struct и class.
 
 ## Copy Semantics
 
 Метод получил `Order` и поменял его. Почему вызывающий код видит изменение, а после `order = new Order()` внутри метода — нет?
 
-Основа описана в [[Memory Management]]: присваивание копирует value type целиком, а у reference type копирует только ссылку.
-`Pass by value` — передача по значению: метод получает копию аргумента. В C# так по умолчанию передаётся каждый аргумент. У class значение переменной — это ссылка, поэтому метод получает свою копию ссылки на тот же объект. Отсюда два следствия:
+Настоящая разница между видами типов — в копировании:
 
-- Метод меняет поля объекта через параметр, и вызывающий код видит изменение, потому что объект один.
-- Метод присваивает параметру новый объект, и меняется только его копия ссылки. Вызывающий код по-прежнему держит старый объект.
+- Value type (`struct`, `enum`, `int`) при присваивании копируется целиком.
+- Переменная reference type (`class`, массив, `string`) хранит ссылку. Копия переменной указывает на тот же объект.
+
+Где лежит значение, на стеке или в куче, — деталь runtime. Она разобрана в [[Stack vs Heap]].
+
+`Pass by value` — передача по значению: метод получает копию аргумента. В C# так по умолчанию передаётся каждый аргумент. У class значение переменной — это ссылка, поэтому метод получает свою копию ссылки на тот же объект.
 
 ```csharp
 void Cancel(Order order)
 {
     order.IsCancelled = true; // вызывающий видит изменение: тот же объект
-    order = new Order();      // меняется только копия ссылки в методе
+    order = new Order();      // меняется только копия ссылки в методе, вызывающий держит старый объект
 }
 public sealed class Order { public bool IsCancelled { get; set; } }
 ```
 
 С `ref` метод получает саму переменную вызывающего кода, поэтому `order = new Order()` заменит и её. `out` и `params` разобраны в [[Parameters]].
 
-Struct-аргумент метод получает как копию всех полей, и изменения этой копии вызывающий код не видит. Но копия поверхностная (shallow): если в struct есть поле `List<OrderLine>`, копируется только ссылка, и обе копии работают с одним списком.
+Struct-аргумент метод получает как копию всех полей, и изменения этой копии вызывающий код не видит.
+
+Но копия поверхностная (shallow): если в struct есть поле `List<OrderLine>`, копируется только ссылка, и обе копии работают с одним списком.
 
 `string` — reference type, но содержимое строки нельзя изменить после создания. Общий объект никто не поменяет, поэтому строка ведёт себя как значение.
+
+## Boxing
+
+Откуда в профайлере аллокации, если метод работает только с `int`?
+
+`Boxing` — превращение value type в `object` или в интерфейс, который этот тип реализует. Runtime создаёт новый объект в куче и копирует в него значение. `Unboxing` — явное обратное приведение: runtime проверяет, что объект — box именно этого value type, и копирует значение обратно в переменную.
+
+Box и исходная переменная лежат в разных местах памяти. Это две независимые копии, и изменение одной не видно в другой.
+
+Unboxing к другому value type не работает. Если в `object` упакован `int`, то `(short)boxed` бросит `InvalidCastException`.
+
+Boxing дороже простого присваивания: runtime должен создать новый объект. Чем больше объектов создаётся в куче, тем чаще и дольше работает GC. Почему это стоит времени, разобрано в [[Garbage Collection]].
+
+Где boxing прячется:
+
+- параметр типа `object`: `string.Concat("Answer", 42, true)` боксит `42` и `true`;
+- коллекция объектов: каждый `int`, добавленный в `List<object>`, боксится;
+- struct, приведённый к интерфейсу.
+
+Решение — generics. `List<int>` хранит `int` как есть, без boxing.
+
+```csharp
+// ❌ BAD: количества товаров для пакетной обработки
+var quantities = new List<object>();
+foreach (var line in order.Lines) quantities.Add(line.Quantity); // каждый Add боксит int
+
+// ✅ GOOD
+var quantities = new List<int>();
+foreach (var line in order.Lines) quantities.Add(line.Quantity); // int хранится как есть
+```
 
 ## Equality and Default Values
 
@@ -56,15 +91,17 @@ Struct-аргумент метод получает как копию всех �
 - Экземпляры struct равны, если у них один тип и одинаковые значения полей. Это делает `ValueType.Equals`: он вызывает `Equals` на каждом поле.
 - `==` на своём struct не компилируется (ошибка CS0019), пока тип не объявит `operator ==`.
 
-Сравнение по умолчанию у struct медленное. `Equals(object)` принимает `object`, поэтому struct-аргумент боксится, а поля читаются через reflection. В CoreCLR без reflection сравниваются только struct без ссылочных полей. В `Money` есть поле `string`, так что это всегда reflection.
+Сравнение по умолчанию у struct медленное. `Equals(object)` принимает `object`, поэтому struct-аргумент боксится. Если в struct есть ссылочные поля, CoreCLR читает поля через reflection. В `Money` есть поле `string`, так что это reflection.
 
-Hash code по умолчанию тоже слабый: документация пишет, что он вряд ли подойдёт для ключа хэш-таблицы. В CoreCLR для struct со ссылкой он хэширует только первое поле. Два `Money` с одной суммой в разных валютах получат одинаковый hash code.
+Hash code по умолчанию тоже слабый: документация пишет, что он вряд ли подойдёт для ключа хэш-таблицы. Как CoreCLR сравнивает и хэширует поля, разобрано в [[Equality and Hashing]].
 
-Решение: реализовать `IEquatable<T>` и переопределить `GetHashCode` (и `Equals(object)`), или объявить `record struct` (C# 10), для которого компилятор генерирует `IEquatable<Money>`, `Equals(Money)`, `==`, `!=` и `GetHashCode`. `Dictionary` сравнивает ключи через `EqualityComparer<TKey>.Default`. Если тип реализует `IEquatable<T>`, comparer вызывает `Equals(T)` без boxing. Иначе он уходит в `Equals(object)` и боксит ключ.
+`Dictionary` сравнивает ключи через `EqualityComparer<TKey>.Default`. Если тип реализует `IEquatable<T>`, comparer вызывает `Equals(T)` без boxing. Иначе он уходит в `Equals(object)` и боксит ключ.
+
+Решение: реализовать `IEquatable<T>` и переопределить `GetHashCode` (и `Equals(object)`), или объявить `record struct` (C# 10): компилятор сам генерирует `IEquatable<Money>`, `Equals(Money)`, `==`, `!=` и `GetHashCode`.
 
 ```csharp
-// ❌ BAD: ключ Dictionary<Money, decimal> боксится и сравнивается через reflection
-public struct Money { public decimal Amount; public string Currency; }
+// ❌ BAD: ключ Dictionary<MoneyMutable, decimal> боксится и сравнивается через reflection
+public struct MoneyMutable { public decimal Amount; public string Currency; }
 
 // ✅ GOOD: компилятор сгенерировал Equals(Money), ==, != и GetHashCode
 public readonly record struct Money(decimal Amount, string Currency);
@@ -102,11 +139,11 @@ public struct OrderLine
 
 Прямое присваивание `lines[0].DiscountPercent = 10` компилятор ловит (ошибка CS1612). Поэтому тихий случай — именно вызов метода, который меняет поля.
 
-Где ещё встречается та же копия, и одно исключение:
+Та же ловушка в других местах; массив — исключение:
 
 - Массив отдаёт сам элемент, а не копию. `array[0].ApplyDiscount(10)` меняет элемент в массиве.
 - `foreach` кладёт в переменную цикла readonly-копию элемента. Присвоить `line.DiscountPercent` нельзя (CS1654), а `line.ApplyDiscount(10)` компилируется и меняет копию.
-- Приведение struct к интерфейсу — это boxing, который копирует значение. Метод, вызванный через интерфейс, меняет копию внутри box, а не исходную переменную.
+- Приведение struct к интерфейсу — это boxing: метод, вызванный через интерфейс, меняет копию внутри box, а не исходную переменную.
 
 Отсюда правило: делайте struct immutable, как советует Microsoft. Чтобы «изменить» такое значение, создайте новое через `with` (для struct с C# 10) и запишите его обратно.
 
@@ -121,17 +158,17 @@ public readonly record struct OrderLine(decimal Price, decimal DiscountPercent);
 
 Зачем передавать struct через `in`, и почему это иногда делает код медленнее?
 
-`PriceQuote` — четыре поля `decimal` по 16 байт, всего 64 байта. Передача по значению копирует весь экземпляр на каждый вызов. На горячем пути в цикле это заметно. Типы до трёх машинных слов копируются почти бесплатно.
+`PriceQuote` — четыре поля `decimal` по 16 байт, всего 64 байта. Передача по значению копирует весь экземпляр на каждый вызов. На горячем пути в цикле это заметно.
 
-`in` (C# 7.2) передаёт readonly-ссылку на переменную вызывающего кода: копии нет, и метод не может присвоить параметру новое значение. Если аргумент не переменная (литерал, значение свойства), компилятор всё равно создаёт временную копию.
+`in` (C# 7.2) передаёт readonly-ссылку на переменную вызывающего кода: копии нет, и метод не может присвоить параметру новое значение.
 
-`Defensive copy` — защитная копия. Если struct не `readonly` и вызываемый метод не `readonly`, компилятор считает, что метод может изменить поля. Через `in`-параметр или `readonly` поле менять struct нельзя. Поэтому перед каждым таким вызовом компилятор копирует struct во временную переменную и вызывает метод на копии. Итог: `in` убрал одну копию при вызове `Total`, а компилятор добавил по копии на каждый вызов метода struct.
+`Defensive copy` — защитная копия. Если struct не `readonly` и вызываемый метод не `readonly`, компилятор считает, что метод может изменить поля. Через `in`-параметр менять struct нельзя, поэтому перед каждым таким вызовом компилятор копирует struct во временную переменную и вызывает метод на копии. Итог: `in` убрал одну копию при вызове `Total`, а компилятор добавил по копии на каждый вызов метода struct.
 
 ```csharp
-// ❌ BAD: PriceQuote не readonly
-static decimal Total(in PriceQuote q) => q.GetTotal(); // компилятор скопировал q перед вызовом GetTotal
+// ❌ BAD: PriceQuoteMutable не readonly
+static decimal Total(in PriceQuoteMutable q) => q.GetTotal(); // компилятор скопировал q перед вызовом GetTotal
 
-public struct PriceQuote
+public struct PriceQuoteMutable
 {
     public decimal Base, Tax, Shipping, Discount;
     public decimal GetTotal() => Base + Tax + Shipping - Discount;
@@ -141,20 +178,23 @@ public struct PriceQuote
 public readonly struct PriceQuote
 {
     public readonly decimal Base, Tax, Shipping, Discount;
-    public PriceQuote(decimal b, decimal t, decimal s, decimal d) => (Base, Tax, Shipping, Discount) = (b, t, s, d);
+    public PriceQuote(decimal @base, decimal tax, decimal shipping, decimal discount)
+        => (Base, Tax, Shipping, Discount) = (@base, tax, shipping, discount);
     public decimal GetTotal() => Base + Tax + Shipping - Discount;
 }
 ```
 
-`readonly struct` (C# 7.2): каждое поле обязано быть `readonly`, и компилятор это проверяет. Все методы, кроме конструкторов, неявно `readonly`, поэтому защитных копий нет. Модификатор `readonly` на отдельном методе (C# 8) убирает копию только для этого метода.
+`readonly struct` (C# 7.2): каждое поле обязано быть `readonly`, и компилятор это проверяет. Все методы, кроме конструкторов, неявно `readonly`, поэтому защитных копий нет.
 
-Вывод: `in` окупается для struct больше ссылки, у которого вызываемые методы readonly: `readonly struct` или struct с `readonly`-методами.
+Вывод: `in` окупается для struct больше ссылки, у которого вызываемые методы readonly: `readonly struct` или struct с `readonly`-методами (C# 8).
 
 ## Struct or Class
 
 Когда вы сделаете тип struct, а не class?
 
 Framework Design Guidelines советуют избегать struct, если у типа нет всех четырёх признаков: одно логическое значение, как `int` или `double`; экземпляр меньше 16 байт; immutable; его не придётся часто боксить. Во всех остальных случаях — class. Это редакция 2008 года, и страница сама предупреждает, что часть советов могла устареть.
+
+`Guid` и `decimal` занимают по 16 байт и не проходят «меньше 16 байт», так что это число — ориентир, а не жёсткий предел.
 
 Главный trade-off: struct экономит аллокацию и платит копией всех полей при каждой передаче. Class платит одной аллокацией и дальше передаётся одной ссылкой.
 
@@ -166,9 +206,7 @@ Framework Design Guidelines советуют избегать struct, если �
 | `default` и `null` | поля обнулены; `null` только через `Nullable<T>` | `null` |
 | Наследование | нет, struct неявно sealed; интерфейсы можно | есть |
 
-Что даёт struct: нет отдельной аллокации на экземпляр, а массив struct хранит сами экземпляры подряд. Чем платите: копия на каждое присваивание и вызов, поэтому большой struct присваивать дороже, чем ссылку. Ещё нет наследования, а каждый boxing создаёт объект в куче и нагружает GC.
-
-Примеры из BCL: `DateTime` хранит одно поле `ulong`, 8 байт; `Guid` и `decimal` занимают по 16 байт. `DateTime`, `Guid` и `KeyValuePair<TKey,TValue>` объявлены как `readonly struct`. `Guid` и `decimal` не проходят «меньше 16 байт», так что это число — ориентир, а не жёсткий предел.
+Struct, который часто приводят к `object` или интерфейсу, теряет выигрыш: boxing создаёт объект в куче.
 
 В сервисе заказов `Money` — значение без identity, поэтому `readonly record struct`. `Order` — class: у заказа есть identity, и его статус меняется за время жизни.
 
@@ -178,10 +216,12 @@ Framework Design Guidelines советуют избегать struct, если �
 2. **Struct за интерфейсом.** Метод `Apply(IDiscount d)` получает struct через интерфейс. Вызов боксит копию: аллокация на каждый вызов, и изменение уходит в box, а не в переменную вызывающего кода. Решение: `Apply<T>(ref T d) where T : IDiscount`. Constraint убирает boxing (constrained call: метод вызывается на самой переменной), а `ref` делает изменение видимым вызывающему коду. Ещё лучше — immutable struct.
 
 ```csharp
-// ❌ BAD: boxing копии; discount.Used у вызывающего не меняется
+public interface IDiscount { void MarkUsed(); }
+
+// ❌ BAD: d — boxed копия; у вызывающего discount не помечен
 static void Apply(IDiscount d) => d.MarkUsed();
 
-// ✅ GOOD: без boxing, изменение видно в переменной вызывающего кода
+// ✅ GOOD: без boxing, вызов Apply(ref discount) меняет переменную вызывающего кода
 static void Apply<T>(ref T d) where T : IDiscount => d.MarkUsed();
 ```
 
@@ -227,12 +267,17 @@ public struct StockCounter
 > Вызывающий код ничего не увидит: C# передаёт аргументы по значению, а для class значение — это ссылка. Метод перезаписал свою копию ссылки.
 > Изменения полей через параметр видны, потому что объект один. С `ref` метод получает саму переменную вызывающего кода, и `order = new Order()` заменит объект и у него.
 
+> [!qard]- Что такое boxing, где он прячется и как его избежать?
+> Boxing — приведение value type к `object` или к интерфейсу: runtime создаёт объект в куче и копирует в него значение. Unboxing проверяет тип box и копирует значение обратно; к чужому value type он бросает `InvalidCastException`.
+> Прячется в параметрах типа `object`, в `List<object>` и других коллекциях объектов, в приведении struct к интерфейсу.
+> Лечится generics: `List<int>` вместо `List<object>`, `where T : IDiscount` вместо параметра-интерфейса. Цена boxing — лишние объекты в куче и больше работы для GC.
+
 > [!qard]- Почему mutable struct считают ошибкой дизайна?
 > Изменения теряются молча: индексатор `List<T>` возвращает копию, `foreach` даёт readonly-копию, приведение к интерфейсу боксит копию, а вызов метода на `readonly` поле идёт на защитной копии. Мутирующий метод во всех случаях компилируется и меняет копию.
 > Решение: immutable struct (`readonly struct`, `readonly record struct`) и `with` с записью обратно. Тогда такой баг становится ошибкой компиляции.
 
 > [!qard]- Как struct сравниваются по умолчанию, и что нужно struct, чтобы быть быстрым ключом `Dictionary`?
-> `ValueType.Equals(object)` сравнивает поля по одному: аргумент боксится, а при ссылочных полях работает reflection. `GetHashCode` по умолчанию в CoreCLR для таких struct хэширует только первое поле, что даёт коллизии.
+> `ValueType.Equals(object)` сравнивает поля по одному: аргумент боксится, а при ссылочных полях работает reflection. `GetHashCode` по умолчанию, по документации, плохо подходит для ключа хэш-таблицы.
 > `Dictionary` использует `EqualityComparer<T>.Default`, а тот вызывает `IEquatable<T>.Equals` без boxing, если тип его реализует. Поэтому нужен `IEquatable<T>` со своим `GetHashCode` или `record struct`, где компилятор генерирует оба.
 
 > [!qard]- Что такое defensive copy, и как `readonly struct` с `in` от неё избавляют?
@@ -242,8 +287,10 @@ public struct StockCounter
 
 ## Related
 
-- [[Memory Management]] — хаб: где живут значения, основы boxing, GC.
+- [[Programming/Runtime/index|Runtime & Memory]] — тема целиком.
 - [[Stack vs Heap]] — где хранятся struct и объекты, escape analysis.
+- [[Garbage Collection]] — почему каждая аллокация, в том числе box, стоит времени.
+- [[Generics]] — constraints, коллекции value types без boxing.
 - [[Spans|Span and Memory]] — `ref struct`, `Span<T>`, `scoped`.
 - [[Parameters]] — `ref`, `out`, `params` полностью.
 - [[Equality and Hashing]] — `==` против `Equals`, контракт `GetHashCode`.
@@ -258,6 +305,10 @@ public struct StockCounter
 - Expressions (C# language specification): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/expressions
 - Statements (C# language specification): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/statements
 - Conversions (C# language specification): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/conversions
+- Boxing and unboxing (C# programming guide): https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing
+- Generics in .NET: https://learn.microsoft.com/en-us/dotnet/standard/generics/
+- List<T>: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1
+- Fundamentals of garbage collection: https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals
 - Structure types (C# reference): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/struct
 - Value types (C# reference): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types
 - Built-in reference types (C# reference): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types
@@ -278,5 +329,5 @@ public struct StockCounter
 - SpinLock: https://learn.microsoft.com/en-us/dotnet/api/system.threading.spinlock
 - Choosing between class and struct (Framework Design Guidelines): https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/choosing-between-class-and-struct
 - Performance (C# advanced topics): https://learn.microsoft.com/en-us/dotnet/csharp/advanced-topics/performance/
+- OpCodes.Constrained: https://learn.microsoft.com/en-us/dotnet/api/system.reflection.emit.opcodes.constrained
 - dotnet/runtime ValueType.cs: https://github.com/dotnet/runtime/blob/main/src/coreclr/System.Private.CoreLib/src/System/ValueType.cs
-- dotnet/runtime DateTime.cs: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/DateTime.cs

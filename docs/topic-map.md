@@ -40,24 +40,25 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
   - TPL Dataflow — STUB (P3)
 
 ### Runtime — P1
-- **Memory Management** — MERGE: its basics move into its notes (each note opens with them), the overview goes to `Runtime/index.md`, then the file is deleted; pending, was DONE
-  - Stack vs Heap — DONE
-  - Value vs Reference Types (incl. boxing) — DONE
-  - Garbage Collection (generations, LOH, workstation vs server GC) — DONE
-  - IDisposable and Finalizers — DONE
-  - Memory Leaks — DONE
-  - Span and Memory — DONE (file `Runtime/Spans.md`, title "Span and Memory")
-  - Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`, reducing allocations) — STUB
-- **CLR Execution** — MERGE: its basics move into its notes (each note opens with them), the overview goes to `Runtime/index.md`, then the file is deleted; pending, was DONE
-  - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
-  - Assemblies and Loading — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
-  - Reflection — DONE
-  - Static Members and Type Initialization — DONE
-- **Performance Diagnostics** — STUB (P2)
-  - Benchmarking (BenchmarkDotNet, measuring in Release) — STUB
-  - Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — STUB
-  - Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps) — STUB
-  - GC Tuning (server GC in containers, `GCHeapHardLimit`, DATAS) — STUB
+Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Performance Diagnostics were merged into their notes and deleted (aliases on the index keep the old URLs).
+- Value vs Reference Types (incl. boxing) — DONE
+- Stack vs Heap — DONE
+- Garbage Collection (generations, LOH, workstation vs server GC) — DONE
+- IDisposable and Finalizers — DONE
+- Span and Memory — DONE (file `Runtime/Spans.md`, title "Span and Memory")
+  - System.IO.Pipelines (`PipeReader`/`PipeWriter`, `ReadOnlySequence<T>`, `IBufferWriter<T>`, back-pressure — moved out of Span and Memory) — NEW
+- Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`/`SkipLocalsInit`, reducing allocations; incl. the LOH buffer story moved out of Span and Memory and Garbage Collection) — DONE
+- Memory Leaks — DONE
+- CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
+  - Runtime Host (host and startup before `Main`, roll-forward, framework-dependent vs self-contained, the `aspnet` image version pitfall — moved out of CLR and JIT) — NEW
+- Assemblies and Loading — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
+  - Library Versioning (`InformationalVersion` `+<commit>`, `AssemblyVersion` policy, source vs binary breaking changes, strong naming for OSS libraries — moved out of Assemblies and Loading) — NEW
+- Static Members and Type Initialization — DONE
+- Reflection — DONE
+- Benchmarking (BenchmarkDotNet, measuring in Release) — DONE
+- Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — DONE
+- Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps; incl. gcdump vs dump, `finalizequeue`, dump permissions — moved out of Memory Leaks) — DONE
+- GC Tuning (server GC in containers, `GCHeapHardLimit`, DATAS, config precedence, LOH settings — moved out of Garbage Collection and Memory Leaks) — DONE
 
 ### C# — P1
 Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# Language Features were merged into their notes and deleted (aliases on the index keep the old URLs).
@@ -76,18 +77,19 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - Interfaces vs Abstract Classes (incl. default interface methods) — DONE
 - Records — DONE
 - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — DONE
-- Exceptions — STUB
+- Exceptions — DONE
 - Nullable Reference Types — DONE
 - Generics (constraints, variance) — DONE
   - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — NEW
-- Delegates and Events (incl. delegate variance — moved out of Generics) — STUB
+- Delegates and Events (incl. delegate variance — moved out of Generics) — DONE
 - Extension Methods — DONE
-- LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — STUB
-- Pattern Matching — STUB
-- Lambdas and Closures (captured variables, hidden allocations) — STUB
-- Collections Internals (`List`, `Dictionary`, `HashSet`; incl. the cached empty enumerator and HashSet layout / resize steps — moved out of Arrays and Iterators and Equality and Hashing) — STUB
-- Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — STUB (P2)
-- Source Generators (incl. partial methods and partial members C# 9/13/14, `[LoggerMessage]`, `[GeneratedRegex]`, SYSLIB1010/1032 — moved out of Classes and Structs) — STUB (P3)
+- LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — DONE
+  - Expression Trees (building trees by hand, `ExpressionVisitor`, custom `IQueryProvider`, dynamic predicates — moved out of LINQ) — NEW
+- Pattern Matching — DONE
+- Lambdas and Closures (captured variables, hidden allocations) — DONE
+- Collections Internals (`List`, `Dictionary`, `HashSet`; incl. the cached empty enumerator and HashSet layout / resize steps — moved out of Arrays and Iterators and Equality and Hashing) — DONE
+- Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — DONE
+- Source Generators (incl. partial methods and partial members C# 9/13/14, `[LoggerMessage]`, `[GeneratedRegex]`, SYSLIB1010/1032 — moved out of Classes and Structs) — DONE
 
 ### .NET Hosting — P1
 - **Application Hosting** — STUB (folder `DotNet`)
@@ -136,6 +138,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - Creational Patterns (factory, builder, singleton vs DI lifetime) — STUB
   - Structural Patterns (decorator, adapter, facade) — STUB
   - Behavioral Patterns (strategy, mediator, chain of responsibility, observer, state) — STUB
+  - Result Pattern (FluentResults, OneOf, ErrorOr, railway-oriented design; errors as values vs exceptions — from Exceptions) — NEW
   - Composition over Inheritance — STUB
   - Functional Programming — STUB
 - **Code Quality** — STUB (folder `CleanCode`)
@@ -401,21 +404,12 @@ Running example for all notes: a learning project, AI search over a small catalo
 
 1. Asynchronous Execution (calibration run — compare with the author's own note) — DONE
 2. Multithreading — DONE
-3. Memory Management — DONE
-4. Runtime & Memory notes, in this order (each builds on the one before):
-   1. Stack vs Heap
-   2. Value vs Reference Types (REWRITE: the current note is English, old format)
-   3. Garbage Collection
-   4. IDisposable and Finalizers
-   5. Memory Leaks
-   6. Span and Memory
-   7. CLR Execution, then CLR and JIT, Assemblies and Loading, Reflection,
-      Static Members and Type Initialization
-5. C#: the notes in `CSharp/` in their `order` (see the topic overview)
-6. Application Hosting
-7. ASP.NET Core Request Pipeline
-8. Relational Databases, Entity Framework Core
-9. Distributed Systems, Architecture Styles
-10. Messaging, Caching, System Design
-11. Containers, CI/CD, Observability
-12. The rest by priority; System Design Cases after the building blocks they use
+3. Runtime & Memory: the notes in `Runtime/` in their `order` (see the topic overview) — DONE
+4. C#: the notes in `CSharp/` in their `order` (see the topic overview) — DONE
+5. Application Hosting
+6. ASP.NET Core Request Pipeline
+7. Relational Databases, Entity Framework Core
+8. Distributed Systems, Architecture Styles
+9. Messaging, Caching, System Design
+10. Containers, CI/CD, Observability
+11. The rest by priority; System Design Cases after the building blocks they use

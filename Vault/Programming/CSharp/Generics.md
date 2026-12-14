@@ -206,12 +206,7 @@ public sealed class Payment { public Guid Id { get; init; } public decimal Amoun
    - ключ — только тип, известный при компиляции. Для `Type` из runtime нужен `MakeGenericType` или обычный словарь, а под Native AOT `typeof(SchemaCache<>).MakeGenericType(runtimeType)` даёт warning IL3050 при публикации;
    - если инициализатор `SchemaCache<Refund>` бросил исключение, каждое обращение к `SchemaCache<Refund>` даёт `TypeInitializationException` до перезапуска процесса. `SchemaCache<Order>` продолжает работать: каждый закрытый тип инициализируется отдельно.
 3. **Generic над value types.** Получаете `Dictionary<OrderId, Order>` без boxing ключей. Платите отдельной версией кода на каждый struct аргумент, а под Native AOT инстанциация, которую компилятор не увидел, в runtime может быть недоступна ([[CLR and JIT]]).
-4. **Комбинирование variant делегатов.** Variance разрешает присвоить `Action<OrderEvent>` переменной `Action<OrderPlaced>`, но `Delegate.Combine` и `+=` требуют точного совпадения типов. Компилятор пропускает код, а в runtime летит `ArgumentException`.
-   ```csharp
-   Action<OrderEvent> audit = e => Console.WriteLine($"audit {e.OrderId}");
-   Action<OrderPlaced> notify = e => Console.WriteLine($"placed {e.OrderId}");
-   notify += audit; // ❌ компилируется через variance, в runtime ArgumentException: типы делегатов разные
-   ```
+4. **Комбинирование variant делегатов.** Variance позволяет переменной `Action<OrderPlaced>` хранить `Action<OrderEvent>`, но `+=` с таким экземпляром падает в runtime с `ArgumentException`: склеиваются только делегаты одного runtime-типа. Исправление — обернуть в lambda нужного типа: `notify += e => audit(e);`. Разбор — в [[Delegates and Events#Delegate Variance]].
 
 ## In Production
 

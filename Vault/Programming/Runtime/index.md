@@ -6,10 +6,14 @@ tags:
   - FolderNote
 publish: true
 order: 3
+aliases:
+  - Programming/Runtime/Memory Management
+  - Programming/Runtime/CLR Execution
+  - Programming/Runtime/Performance Diagnostics
 ---
 
-> [!abstract] Scope
-> _Sub-topic of [[Programming/index|Programming]]. Overview coming._
+> [!abstract] Overview
+> Как .NET хранит данные и исполняет код. Сквозной вопрос топика: где живёт объект, сколько он стоит и когда исчезает. Сначала память: value и reference types, стек и куча, сборка мусора, `IDisposable`, spans, пулы объектов и утечки. Затем исполнение: CLR и JIT, сборки и их загрузка, static-инициализация, reflection. В конце — измерения и диагностика: бенчмарки, профилирование, дампы памяти и настройка GC. Порядок списка ниже — порядок чтения.
 
 ## Contents
 

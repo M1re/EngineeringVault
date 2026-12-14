@@ -2,32 +2,69 @@
 publish: true
 title: Stack vs Heap
 created: 2026-07-09
-modified: 2026-12-08T14:13:58.369Z
-published: 2026-12-08T14:13:58.369Z
+modified: 2026-12-14T10:51:34.955Z
+published: 2026-12-14T10:51:34.955Z
 tags:
   - memory-management
   - stack
   - jit
-summary: "Кадры стека, цена аллокации в куче, размер стека потока, StackOverflowException и escape analysis в JIT: что важно о стеке в .NET сверх базовой разницы."
+summary: "Стек потока и managed heap: где на самом деле лежат значения, сколько стоит аллокация, размер стека, StackOverflowException и escape analysis в JIT."
 status: done
-order: 3
-prereqs:
-  - "[[Memory Management]]"
+order: 2
 ---
 
 > [!summary]
-> Стек потока растёт и сжимается вместе с вызовами методов, а объекты живут в куче, пока до них можно дойти. База разобрана в хабе [[Memory Management]], здесь то, что спрашивают дальше.
-> Это четыре вопроса: сколько стоит аллокация, сколько стека у потока и что будет, когда стек кончится, и может ли `new` обойтись без кучи. Переполнение стека нельзя поймать, и оно роняет весь процесс.
+> Стек — память потока для вызовов методов: кадр появляется при вызове и исчезает при возврате. Куча — общая память процесса для объектов, их освобождает GC. Где лежит значение, решает место объявления, а не value/reference type.
+> Дальше спрашивают про цену аллокации, размер стека, переполнение стека (его нельзя поймать, оно роняет процесс) и про то, может ли `new` обойтись без кучи.
+
+## Stack and Heap
+
+Правда ли, что value types живут на стеке, а reference types — в куче?
+
+`Stack` (стек) — память потока для вызовов методов. У каждого потока свой стек. Каждый вызов метода получает на стеке свой кадр (frame) для локальных переменных. Когда метод возвращается, кадр снимается сразу, и собирать его никому не нужно.
+
+`Managed heap` (управляемая куча) — память для объектов. Куча одна на процесс, и все потоки создают объекты в ней. Объект живёт там, пока его не освободит GC.
+
+Настоящая разница между видами типов — в копировании:
+
+- Value type (`struct`, `enum`, `int`) при присваивании копируется целиком.
+- Переменная reference type (`class`, массив, `string`) хранит ссылку. Копия переменной указывает на тот же объект.
+
+Копирование подробно разобрано в [[Value vs Reference Types]].
+
+Где лежит value type, зависит от того, где он объявлен, а не от его вида:
+
+- локальная переменная обычно лежит в кадре стека;
+- поле класса лежит внутри объекта, в куче;
+- элемент массива лежит внутри массива, в куче.
+
+Сама ссылка тоже маленькое значение: локальная ссылка лежит в кадре, а объект, на который она указывает, в куче.
+
+```csharp
+public readonly record struct Money(decimal Amount, string Currency);
+public sealed class Order { public Money Total { get; set; } }
+
+public Order CreateOrder(int quantity)   // quantity: в кадре стека
+{
+    var price = new Money(19.90m * quantity, "EUR"); // поля Money в кадре; строка "EUR" — объект в куче
+    var order = new Order();                          // ссылка в кадре, объект в куче
+    order.Total = price; // копия Money теперь внутри Order, в куче
+    return order;
+}
+```
+
+Локальная переменная может уйти со стека.
+
+- Переменную, которую захватила lambda, компилятор делает полем closure class (сгенерированного класса-замыкания). Объект closure создаётся в куче. Подробнее в [[Lambdas and Closures]].
+- Локальные переменные, нужные после `await`, компилятор переносит в поля async state machine. Если метод приостанавливается, state machine копируется в кучу. Если он завершается синхронно, state machine так и не покидает стек. Подробнее в [[Async State Machine]].
+
+Правило «reference type всегда в куче» тоже не абсолютно: JIT может разместить объект reference type на стеке (раздел Escape Analysis ниже).
 
 ## Stack Frames
 
 Что происходит со стеком потока, когда метод вызывает другой метод?
 
-`Call stack` (стек вызовов) — цепочка кадров (stack frames) одного потока. На вершине лежит кадр метода, который выполняется сейчас. `Stack pointer` — регистр CPU, который указывает на вершину стека.
-
-- Вызов метода: новый кадр кладётся сверху, stack pointer сдвигается.
-- Возврат из метода: stack pointer сдвигается обратно, и кадра больше нет.
-- Порядок строго LIFO: последний вызванный метод возвращается первым.
+`Call stack` (стек вызовов) — цепочка кадров одного потока. Сверху лежит кадр метода, который выполняется сейчас. Вызов кладёт новый кадр сверху, возврат снимает его, поэтому последний вызванный метод возвращается первым.
 
 ```csharp
 public decimal PlaceOrder(Order order)
@@ -51,48 +88,42 @@ private static decimal LineTotal(OrderLine line)
 }
 ```
 
-Stack trace в исключении показывает эти кадры на момент `throw`. Trace может показать меньше вызовов, чем написано в коде, из-за оптимизаций. Например, в Release JIT встраивает (inline) маленький метод в вызывающий, и кадра этого метода в trace нет.
-
-У каждого потока свой стек, поэтому локальная переменная одного вызова не видна другим потокам. Исключение: переменная, которую захватила lambda, становится полем closure в куче (см. хаб).
+`Exception.StackTrace` содержит кадры от метода с `throw` до метода, который поймал исключение. В Release кадров может быть меньше, чем вызовов в коде: JIT встраивает (inline) маленький метод в вызывающий, и отдельного кадра у него нет.
 
 ## Allocation Cost
 
 Почему выделение на стеке дешевле, чем в куче, если в .NET `new` тоже просто сдвигает указатель?
 
-На стеке выделить память значит сдвинуть stack pointer, а освободить значит вернуться из метода. Стек принадлежит одному потоку, поэтому синхронизация не нужна.
+Память кадра освобождает возврат из метода, и GC в этом не участвует. Стек принадлежит одному потоку, поэтому синхронизация не нужна.
 
 `new` в куче тоже дешёвый:
 
 - Куча хранит указатель на адрес следующего объекта. Аллокация прибавляет к нему размер объекта и поэтому почти так же быстра, как на стеке.
-- `Allocation context` — небольшой участок кучи, отданный одному потоку. Пока он не кончился, аллокация идёт без lock. Новый участок аллокатор берёт кусками, обычно по 8 KB.
+- `Allocation context` — небольшой участок кучи, отданный одному потоку. Пока он не кончился, аллокация идёт без lock.
 
 Сразу при аллокации в куче:
 
-- Каждый объект хранит в первом поле указатель на свой тип (`MethodTable`), поэтому объект в куче занимает больше своих полей.
-- GC всегда обнуляет память нового объекта.
+- Первое поле каждого объекта (смещение 0, туда указывает ссылка) — указатель на его `MethodTable`. Перед ним, по отрицательному смещению, лежит заголовок объекта (`ObjHeader`). Поэтому объект в куче занимает больше своих полей.
+- Память нового объекта уже обнулена.
 
-Позже:
+Позже новые объекты заполняют gen 0. Когда он заполнен, следующая аллокация запускает сборку. Поколения разобраны в [[Garbage Collection]].
 
-- Новые объекты попадают в gen 0. Когда он заполнен, аллокация запускает сборку (поколения — в хабе и в [[Garbage Collection]]).
-
-Частоту и длительность сборок определяют объём аллокаций и объём выживших объектов.
-
-Итог: аллокация в куче дешёвая, дорого стоят сборки, которые она вызывает. Поколения разобраны в [[Garbage Collection]].
+Итог: аллокация в куче дешёвая, дорого стоят сборки, которые она вызывает.
 
 ## Thread Stack Size
 
 Сколько памяти у стека одного потока и можно ли её увеличить?
 
-Размер стека по умолчанию для .NET-приложений: 1.5 MB на Windows и macOS, 8 MB на Linux. Цифра 1 MB, которую часто называют, — это default линкера Win32 и .NET Framework.
-
-Размер стека не равен потраченной RAM. На Windows ОС резервирует адреса под весь стек, а страницы выделяет по мере роста стека. Выделенная страница не занимает физическую память, пока к ней не обратились. Поэтому сотня потоков не съедает сразу 150 MB.
+Размер стека по умолчанию для .NET-приложений: 1.5 MB на Windows и macOS, 8 MB на Linux. Цифра 1 MB, которую часто называют, — размер по умолчанию из документации .NET Framework 4.
 
 Как изменить размер:
 
 - Для одного потока: конструктор `Thread(ThreadStart start, int maxStackSize)`, размер в байтах, 0 значит default. Значение меньше минимума поднимается до минимума.
-- Для потоков, которые создаёт runtime, например через Thread API (.NET 10+): переменная `DOTNET_Thread_DefaultStackSize` (hex, байты) или `System.Threading.DefaultStackSize` в runtimeconfig. Допустимо от 64 KB до 2 GB.
+- Для потоков, которые создаёт runtime, например через `Thread` (.NET 10+): `System.Threading.DefaultStackSize` в runtimeconfig или переменная `DOTNET_Thread_DefaultStackSize`. Подробнее в [[Threads and the Thread Pool]].
 
-Конструктор на потоки Thread Pool не влияет: они берут размер по умолчанию. Меняет ли переменная стек потоков пула, документация не говорит. Подробнее в [[Threads and the Thread Pool]].
+Каждый поток Thread Pool использует размер стека по умолчанию.
+
+Конструктор меняет стек только того потока, который он создаёт:
 
 ```csharp
 // 4 MB только для этого потока; запросы в Thread Pool живут со стеком по умолчанию
@@ -106,7 +137,7 @@ exporter.Start();
 
 Можно ли поймать `StackOverflowException`, и что останется в логах после такого падения?
 
-Нельзя. `try`/`catch` её не ловит, и runtime завершает процесс. Так работает начиная с .NET Framework 2.0. Значит, не сработает ни ваш `catch`, ни middleware обработки ошибок в ASP.NET Core.
+Нельзя. `try`/`catch` её не ловит, и по умолчанию runtime завершает процесс. Значит, не сработает ни ваш `catch`, ни middleware обработки ошибок в ASP.NET Core.
 
 Перед выходом runtime печатает в консоль `Stack overflow.` и повторяющиеся кадры. По ним ищут метод, который вызывает сам себя.
 
@@ -114,7 +145,9 @@ exporter.Start();
 
 - бесконечная или очень глубокая рекурсия;
 - рекурсия по данным без лимита глубины: вложенные наборы, дерево категорий, цикл в данных;
-- слишком большой `stackalloc`. `stackalloc` выделяет буфер в кадре текущего метода, буфер освобождается при возврате. Подробно в [[Spans|Span and Memory]].
+- слишком большой `stackalloc`: буфер лежит в кадре метода, см. [[Spans|Span and Memory]].
+
+Самый короткий вариант такой рекурсии — опечатка в свойстве:
 
 ```csharp
 public sealed class Order
@@ -130,8 +163,8 @@ public sealed class Order
 Как защититься:
 
 - Заменить рекурсию циклом с явным `Stack<T>`. Глубина обхода теперь хранится в куче.
-- Ограничить глубину счётчиком, как советует документация.
-- Проверять запас стека. `RuntimeHelpers.TryEnsureSufficientExecutionStack()` возвращает `false`, если стека мало. `RuntimeHelpers.EnsureSufficientExecutionStack()` в той же ситуации бросает `InsufficientExecutionStackException`. Её можно поймать: проверка срабатывает с запасом стека на исключение и восстановление.
+- Ограничить глубину счётчиком.
+- Проверять запас стека. `RuntimeHelpers.TryEnsureSufficientExecutionStack()` возвращает `false`, если стека мало. `RuntimeHelpers.EnsureSufficientExecutionStack()` в той же ситуации бросает `InsufficientExecutionStackException` — обычное исключение, которое можно поймать.
 
 Тот же приём, лимит глубины, есть в `System.Text.Json`: `MaxDepth`, default 0 означает 64. Более глубокий JSON даёт `JsonException`, а не падение процесса.
 
@@ -146,7 +179,7 @@ public sealed class Order
 - .NET 9: boxes, которые не убегают (64-bit JIT).
 - .NET 10: маленькие массивы фиксированного размера из value types без ссылок, например `int[]`.
 - .NET 10: маленькие массивы reference types, например `string[]`.
-- .NET 10: делегаты, которые не переживают свою область видимости. Closure (объект с захваченными переменными) по-прежнему в куче.
+- .NET 10: объект делегата (`Func`), который не убегает. Closure (объект с захваченными переменными) по-прежнему в куче.
 
 Объект с finalizer на стек не попадает никогда. Точный предел «маленького» массива документация не называет. Выигрыш: GC отслеживает меньше объектов.
 
@@ -160,12 +193,12 @@ public (int Pending, int Paid, int Shipped) CountByStatus(IReadOnlyList<Order> o
 }
 ```
 
-Это оптимизация runtime, а не гарантия языка. Передайте `counts` в метод, который JIT не встроит, и массив снова уйдёт в кучу. Проверяйте измерением: в BenchmarkDotNet атрибут `[MemoryDiagnoser]` добавляет колонку `Allocated`.
+Это оптимизация runtime, а не гарантия языка. Передайте `counts` в метод, который JIT не встроит, и массив снова уйдёт в кучу. Проверяйте измерением: `[MemoryDiagnoser]` в [[Benchmarking]].
 
 ## Pitfalls & Trade-offs
 
 1. **Рекурсия по данным, которые прислал клиент.** Вложенные наборы, дерево категорий, JSON. Глубину рекурсии выбирает не ваш код, а данные. Один заказ с циклом в наборах переполняет стек, и процесс падает вместе со всеми запросами, которые он обрабатывал. Код и исправление в [In Production](#in-production).
-2. **Увеличить `maxStackSize` вместо исправления рекурсии.** Выигрыш: переполнение наступает позже. Цена: каждый такой поток резервирует больше адресов, а потоки Thread Pool этот параметр не получают вовсе. Рекурсия без предела всё равно упадёт, только глубже.
+2. **Увеличить `maxStackSize` вместо исправления рекурсии.** Выигрыш: переполнение наступает позже. Цена: потоки Thread Pool всё равно работают со стеком по умолчанию, а рекурсия без предела всё равно упадёт, только глубже.
 3. **Рассчитывать на escape analysis.** Метод без аллокаций в бенчмарке на .NET 10 начинает аллоцировать после рефакторинга: массив передали в метод, который JIT не встроил. На .NET 8 массивы на стек не попадают: это появилось в .NET 10. Выигрыш: оптимизация бесплатна. Цена: её нельзя гарантировать, только измерить. Нужна гарантия — пишите `stackalloc` в `Span<T>` или используйте value type.
 
 ## In Production
@@ -219,25 +252,30 @@ private static decimal LineTotal(OrderLine root)
 
 ## Questions
 
+> [!qard]- Правда ли, что value types всегда живут на стеке?
+> Нет. Место зависит от объявления: локальная переменная обычно в кадре стека, поле класса и элемент массива — в куче вместе с объектом.
+> Локальная переменная тоже уходит в кучу, если её захватила lambda (поле closure) или она нужна после `await` (поле state machine, которая при приостановке копируется в кучу).
+> Важна семантика копирования, а не место.
+
 > [!qard]- Почему выделение на стеке дешевле, чем в куче, если `new` в .NET — это тоже сдвиг указателя?
 > Сама аллокация в куче почти так же быстра: runtime прибавляет размер объекта к указателю, а у каждого потока свой allocation context без lock.
-> Разница в том, что идёт следом: память объекта обнуляется, каждый объект приближает сборку gen 0, а выживших GC переносит в старшие поколения.
+> Разница в том, что идёт следом: память объекта обнулена, каждый объект приближает сборку gen 0, а выживших GC переносит в старшие поколения.
 > Кадр стека освобождается возвратом из метода, и GC о нём не знает. Поэтому в горячем коде считают не скорость `new`, а объём аллокаций и выживших объектов.
 
 > [!qard]- Сколько стека у потока в .NET и как его изменить?
-> По документации .NET: 1.5 MB на Windows и macOS, 8 MB на Linux. 1 MB — это default линкера Win32 и .NET Framework.
-> Для одного потока размер задаёт конструктор `Thread(start, maxStackSize)`, для потоков, которые создаёт runtime, в .NET 10+ есть `DOTNET_Thread_DefaultStackSize`. Конструктор на потоки Thread Pool не влияет: они берут размер по умолчанию.
-> Документация советует размер не менять: нехватка стека почти всегда значит бесконечную рекурсию, и её надо убрать, а не отодвинуть.
+> По документации .NET: 1.5 MB на Windows и macOS, 8 MB на Linux; 1 MB — default из .NET Framework 4.
+> Для одного потока — `Thread(start, maxStackSize)`, для потоков, которые создаёт runtime, в .NET 10+ — `DOTNET_Thread_DefaultStackSize`. Потоки Thread Pool работают со стеком по умолчанию.
+> Документация советует размер не менять: нехватка стека почти всегда значит бесконечную рекурсию, её надо убрать, а не отодвинуть.
 
 > [!qard]- Можно ли поймать `StackOverflowException`? Как защитить сервис от глубокой рекурсии?
-> Нельзя: с .NET Framework 2.0 `catch` её не ловит, и runtime завершает процесс. В ASP.NET Core это падение всего процесса со всеми запросами.
+> Нельзя: `catch` её не ловит, и runtime завершает процесс. В ASP.NET Core это падение всего процесса со всеми запросами.
 > Защищаются до переполнения: рекурсию заменяют циклом с `Stack<T>`, ставят лимит глубины, проверяют запас через `RuntimeHelpers.TryEnsureSufficientExecutionStack()`.
 > Похожий лимит есть у `System.Text.Json`: `MaxDepth` (по умолчанию 64): слишком глубокий JSON даёт `JsonException`, а не крэш.
 
 > [!qard]- Может ли объект reference type оказаться на стеке?
 > Да, если JIT докажет, что объект не убегает из метода: его не вернули, не сохранили в нелокальную переменную и не передали в метод, который JIT не встроил.
 > В .NET 9 на стек попадают boxes, в .NET 10 ещё маленькие массивы и делегаты. Closure пока остаётся в куче, объект с finalizer тоже.
-> Это оптимизация, а не гарантия: небольшой рефакторинг возвращает аллокацию. Проверяют её BenchmarkDotNet с `[MemoryDiagnoser]`.
+> Это оптимизация, а не гарантия: небольшой рефакторинг возвращает аллокацию. Проверяют её бенчмарком с `[MemoryDiagnoser]`.
 
 > [!qard]- Почему локальные переменные потокобезопасны, и когда это перестаёт быть правдой?
 > Каждый вызов получает свой кадр на стеке своего потока, и другие потоки этот кадр не видят.
@@ -246,26 +284,31 @@ private static decimal LineTotal(OrderLine root)
 
 ## Related
 
-- [[Memory Management]] — хаб: стек, куча, где лежит value type
+- [[Programming/Runtime/index|Runtime & Memory]]
+- [[Value vs Reference Types]] — копирование, boxing
 - [[Garbage Collection]] — поколения, стек как GC root
-- [[Threads and the Thread Pool]]
-- [[CLR and JIT]] — inlining, physical promotion (поля struct в регистрах)
-- [[Spans|Span and Memory]] — `stackalloc` и `Span<T>`, включая `stackalloc` с длиной из запроса
-- [[Value vs Reference Types]]
+- [[Threads and the Thread Pool]] — потоки и настройка размера стека
+- [[CLR and JIT]] — inlining
+- [[Spans|Span and Memory]] — `stackalloc`, `ref struct`
+- [[Lambdas and Closures]], [[Async State Machine]] — как локальная переменная уходит в кучу
+- [[Benchmarking]] — `[MemoryDiagnoser]`
 
 ## References
 
 - [Fundamentals of garbage collection (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals)
 - [Garbage collection design (BOTR, dotnet/runtime)](https://github.com/dotnet/runtime/blob/main/docs/design/coreclr/botr/garbage-collection.md)
 - [Type loader design (BOTR, dotnet/runtime)](https://github.com/dotnet/runtime/blob/main/docs/design/coreclr/botr/type-loader.md)
-- [StackTrace class (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.stacktrace)
-- [Caveats about System.Diagnostics.StackTrace (Microsoft archive blog)](https://learn.microsoft.com/en-us/archive/blogs/jmstall/caveats-about-system-diagnostics-stacktrace)
+- [object.h (dotnet/runtime)](https://github.com/dotnet/runtime/blob/main/src/coreclr/vm/object.h)
+- [Value types (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types)
+- [Structure types (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/struct)
+- [Choosing between class and struct (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/choosing-between-class-and-struct)
+- [Lambda expressions (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions)
+- [How async/await really works in C# (.NET Blog)](https://devblogs.microsoft.com/dotnet/how-async-await-really-works/)
+- [Exception.StackTrace property (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.exception.stacktrace)
 - [Runtime configuration options for threading (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/threading)
-- [Thread stack size (Win32, Microsoft Learn)](https://learn.microsoft.com/en-us/windows/win32/procthread/thread-stack-size)
 - [Thread constructors (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.threading.thread.-ctor)
 - [ThreadPool class (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.threading.threadpool)
 - [StackOverflowException class (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.stackoverflowexception)
-- [Capture a StackOverflowException and make a dump (Microsoft archive blog)](https://learn.microsoft.com/en-us/archive/blogs/benjaminperkins/capture-a-stackoverflowexception-and-make-a-dump-0xc00000fd)
 - [Debug StackOverflow errors (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-stackoverflow)
 - [RuntimeHelpers.EnsureSufficientExecutionStack (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.runtimehelpers.ensuresufficientexecutionstack)
 - [RuntimeHelpers.TryEnsureSufficientExecutionStack (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.runtimehelpers.tryensuresufficientexecutionstack)
