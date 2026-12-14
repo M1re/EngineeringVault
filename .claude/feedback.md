@@ -75,6 +75,15 @@ How this stays healthy (so it never bloats and drags down quality):
 
 <!-- Dated history. Newest first. Not required reading; kept for provenance. -->
 
+### 2026-12-14
+- "frame в Stack vs Heap переведен как кадр, но никто так не говорит" — the notes used dictionary
+  translations of terms (кадр стека, встраивание, упаковка, издатель, корзина, продолжение).
+  Decided: write a term the way .NET developers say it aloud; nouns in Latin script, slang verbs
+  where established («инлайнит», «боксится»); docs-only Russian terms count as calques too. Promoted
+  the same day into structure: `note-writer/references/terminology.md` (the list), the skill's
+  Language rule, the drafter and reviewer prompts, and `validate-vault.mjs` (fails Programming notes
+  on the listed calques).
+
 ### 2026-12-11
 - "Зачем вообще хабы?" — two vocabularies (folders: section → sub-topic → note; topic-map: hub →
   sub-note, with "sub-topic" meaning two things) confused the author. Decided: Section → Topic →

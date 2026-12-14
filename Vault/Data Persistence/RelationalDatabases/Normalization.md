@@ -3,7 +3,7 @@ title: "Normalization"
 tags: []
 status: new
 publish: true
-order: 6
+order: 8
 created: 2026-12-10
 ---
 

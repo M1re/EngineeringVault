@@ -2,21 +2,21 @@
 publish: true
 title: Multithreading
 created: 2026-11-12
-modified: 2026-12-08T11:41:05.941Z
-published: 2026-12-08T11:41:05.941Z
+modified: 2026-12-14T16:20:28.174Z
+published: 2026-12-14T16:20:28.174Z
 tags:
   - concurrency
   - multithreading
   - parallelism
   - thread-safety
-summary: "Несколько потоков одного процесса работают над общей памятью: это даёт concurrency и parallelism, но требует защиты общего состояния от race conditions и deadlock-ов."
+summary: "Несколько потоков одного процесса работают над общей памятью: это даёт concurrency и parallelism, но общее изменяемое состояние нужно защищать. Заметка — карта: какая проблема, какой инструмент, где подробно."
 status: done
 order: 1
 ---
 
 > [!summary]
 > Multithreading — несколько потоков внутри одного процесса, которые видят одну и ту же память. На нём стоят и concurrency (много задач «в работе» сразу), и parallelism (много задач выполняются в один момент на разных ядрах).
-> Общая память — источник всех проблем: race conditions, deadlock-и, сломанные коллекции. Задача — выбрать правильный инструмент (`async`, `Parallel`, `lock`, concurrent-коллекцию) и понимать, что сломается без него.
+> Общая изменяемая память — источник гонок и deadlock-ов. Заметка — карта: какая проблема, какой инструмент и в какой заметке это разобрано подробно.
 
 ## Concurrency vs Parallelism
 
@@ -25,11 +25,11 @@ order: 1
 Concurrency — да, parallelism — нет. Rob Pike формулирует так: concurrency — это умение _иметь дело_ со многими вещами сразу, parallelism — _делать_ много вещей одновременно.
 
 - **Concurrency** — несколько задач находятся «в работе» одновременно, а планировщик чередует их. На одном ядре они выполняются по очереди, кусочками.
-- **Parallelism** — несколько задач выполняются в один и тот же момент на разных ядрах. Одновременно выполняется не больше потоков, чем в машине логических процессоров.
+- **Parallelism** — несколько задач выполняются в один и тот же момент на разных ядрах. Одновременно выполняется не больше потоков, чем в машине процессоров.
 
 Аналогия: один повар, пока жарится яичница, режет хлеб для тоста, потом возвращается к сковороде. Это concurrency. Второй повар у второй плиты — parallelism.
 
-Как это устроено на самом деле. ОС даёт потоку квант времени (time slice). Когда квант истёк, появился поток с более высоким приоритетом или поток сам ушёл ждать, ОС делает **context switch**: сохраняет контекст текущего потока (регистры процессора, включая указатель стека; сами стеки остаются в памяти), выбирает готовый поток с наивысшим приоритетом, восстанавливает его контекст и продолжает его. Так одно ядро создаёт эффект одновременной работы.
+Когда time slice потока истёк и готов другой поток того же или более высокого приоритета, появился поток с более высоким приоритетом или поток сам ушёл ждать, ОС делает **context switch**. Windows сохраняет регистры потока (включая указатель стека), ставит поток в конец очереди готовых потоков его приоритета, берёт первый поток из самой приоритетной непустой очереди и восстанавливает его регистры. Так потоки одного приоритета ходят по очереди.
 
 | | Concurrency | Parallelism |
 |---|---|---|
@@ -38,47 +38,25 @@ Concurrency — да, parallelism — нет. Rob Pike формулирует т
 | Инструмент в .NET | `async` / `await` | `Parallel.For/ForEach`, PLINQ |
 | Цена | координация доступа к общим данным | накладные расходы + последовательная часть работы |
 
-**Multithreading** — механизм под обоими: несколько потоков в одном процессе. Все потоки процесса делят его адресное пространство и ресурсы. Два потока могут одновременно читать и писать одно поле — из-за этого существует вся остальная часть заметки.
-
 Инструмент выбирают по одному вопросу: пока операция идёт, работает ли поток?
 
-- **I/O-bound** (база, HTTP): поток просто ждёт. Нужна concurrency через `async`, подробно — в [[Async and Await|Asynchronous Execution]]. Так небольшой пул потоков обслуживает тысячи одновременных запросов к магазину.
-- **CPU-bound** (расчёты, генерация отчёта): поток считает. Нужен parallelism — например, ночной пересчёт цен миллиона товаров раскладывают по ядрам.
+- **I/O-bound** (база, HTTP): поток просто ждёт. Нужна concurrency через `async`, подробно — в [[Async and Await|Asynchronous Execution]]. Вместо ожидания поток берёт другой запрос, поэтому небольшой пул потоков обслуживает тысячи одновременных запросов к магазину.
+- **CPU-bound** (расчёты, генерация отчёта): поток считает. Нужен parallelism — например, ночной пересчёт цен миллиона товаров раскладывают по ядрам через `Parallel`. Подробно — в [[Parallel Programming]].
 
-## Threads and the Thread Pool
+## Threads and Shared Memory
 
-**Почему нельзя создать по потоку на каждый заказ — и чем `Task` отличается от `Thread`?**
+**Что общего у потоков одного процесса и что у каждого своё?**
 
-Потому что поток ОС дорогой, а `Task` — это единица работы, которую выполнит уже готовый поток.
+**Thread** — единица, которой ОС выделяет процессорное время; в одном процессе работает один или несколько потоков. Все потоки процесса делят его адресное пространство и ресурсы.
 
-`new Thread(...)` создаёт поток ОС. У каждого потока свой стек: по умолчанию 1.5 MB на Windows и macOS и 8 MB на Linux. Создание потока дороже, чем выдача работы уже существующему, поэтому пул переиспользует потоки. А когда готовых к работе потоков больше, чем ядер, ОС тратит время на context switches между ними.
+- **Своё у каждого потока:** стек (локальные переменные, frame-ы вызовов) и регистры.
+- **Общее:** куча и `static`-поля, потому что адресное пространство одно. Любой объект, до которого дотягиваются два потока, — общий.
 
-Поток из `new Thread` по умолчанию **foreground**, потоки пула — **background**. Процесс живёт, пока жив хотя бы один foreground-поток; когда они закончились, runtime останавливает background-потоки и завершает процесс.
+Локальная переменная тоже может стать общей. Если её захватила lambda, переменная живёт в closure-объекте в куче, пока жив делегат, и все, кто вызывает делегат, работают с одной переменной. Подробно — в [[Lambdas and Closures]].
 
-**Thread Pool** — набор переиспользуемых потоков, один на процесс. Там выполняются `Task.Run`, задачи TPL, таймеры, завершения асинхронного I/O, а в ASP.NET Core — и продолжение метода после `await`. Пул создаёт потоки по требованию до минимума, дальше добавляет их постепенно; если все заняты, новая работа ждёт в очереди. Поэтому пачка блокирующих вызовов заставляет запросы стоять в очереди — это [[Thread Pool Starvation]].
+В ASP.NET Core код приложения выполняется на обычных потоках Thread Pool — наборе переиспользуемых потоков процесса ([[Threads and the Thread Pool|Thread Pool]]). Singleton и `static`-поле одни на все запросы, поэтому их одновременно трогают много потоков.
 
-| | `Thread` | `Task` |
-|---|---|---|
-| Что это | поток ОС | единица работы, обещание результата |
-| Где выполняется | на своём потоке | по умолчанию на потоке пула |
-| Результат и исключения | передавать вручную | `Task<T>` + `await`, исключение пробрасывается |
-| Отмена | `Thread.Abort` на .NET 5+ бросает `PlatformNotSupportedException` | кооперативная, через `CancellationToken` (для `Thread` тоже работает) |
-| Цена | свой стек и создание потока ОС | объект в куче, поток из пула |
-
-В коде приложения работают с `Task`. Свой поток нужен, если работа надолго блокирует поток, нужен foreground-поток, особый приоритет, STA-поток (COM, UI) или стабильная identity потока. В TPL для этого есть `TaskCreationOptions.LongRunning`, но это только подсказка планировщику, что может понадобиться дополнительный поток.
-
-```csharp
-// ❌ BAD: 10 000 заказов = 10 000 потоков ОС, у каждого свой стек
-foreach (Order order in pendingOrders)
-    new Thread(() => _invoiceRenderer.RenderPdf(order)).Start();   // foreground: держит процесс живым
-
-// ✅ GOOD: CPU-работа (рендер счетов в PDF) на переиспользуемых потоках пула
-Parallel.ForEach(pendingOrders, order => _invoiceRenderer.RenderPdf(order));
-```
-
-Очереди пула, work-stealing и рост числа потоков — в [[Threads and the Thread Pool|Thread Pool]].
-
-## Race Conditions
+## Shared Mutable State
 
 **Два потока одновременно резервируют последний товар на складе. Почему продаются оба?**
 
@@ -86,189 +64,76 @@ Parallel.ForEach(pendingOrders, order => _invoiceRenderer.RenderPdf(order));
 
 **Race condition** — результат зависит от того, в каком порядке потоки выполнили свои шаги. Возникает на **shared mutable state** — поле, которое читают и пишут несколько потоков. Две классические формы:
 
-- **Read-modify-write.** `count++` — три шага: загрузить значение в регистр, увеличить, записать. Поток A прочитал и увеличил, но его вытеснили до записи. Поток B выполнил все три шага. A продолжил и перезаписал значение: увеличение от B потеряно.
+- **Read-modify-write.** `count++` читает, изменяет и записывает; спецификация C# не гарантирует, что это атомарно. Запись одного потока затирает увеличение от другого.
 - **Check-then-act.** «Если товар есть — списать». Оба потока проверили, оба увидели 1, оба списали.
+
+Резервирование на складе — check-then-act в чистом виде:
 
 ```csharp
 // ❌ BAD: проверка и списание не защищены
-if (_stock[productId] > 0)   // Поток A прочитал 1. Поток B тоже прочитал 1.
+public bool TryReserve(int productId)
 {
-    _stock[productId]--;     // A записал 0. B вычел из своей единицы и тоже записал 0.
-    return true;             // Оба вернули true: один товар продан дважды.
+    if (_stock[productId] > 0)   // Поток A прочитал 1. Поток B тоже прочитал 1.
+    {
+        _stock[productId]--;     // A записал 0. B прочитал уже 0 и записал −1.
+        return true;             // Оба вернули true: остаток −1, товар продан дважды.
+    }
+    return false;
 }
 
 // ✅ GOOD: проверка и списание — один неделимый шаг под lock (_sync — private readonly object)
-lock (_sync)
+public bool TryReserve(int productId)
 {
-    if (_stock[productId] == 0) return false;
-    _stock[productId]--;
-}
-Interlocked.Increment(ref _processedOrders);   // один счётчик: хватает атомарной операции
-return true;
-```
-
-`Interlocked.Increment` увеличивает и сохраняет значение одной атомарной операцией и возвращает новое значение. Для одной переменной это дешевле `lock`.
-
-В тестах гонка почти не видна: окно между чтением и записью короткое, и потоки попадают в него редко. Под нагрузкой на многих ядрах — регулярно.
-
-Вторая проблема — **visibility**, видимость записи из другого потока. Компилятор, runtime и процессор могут переставлять чтения и записи ради скорости. Если поток крутит `while (!_stopRequested)`, а другой ставит флаг в `true`, без синхронизации поведение непредсказуемо: доступ к полю может быть оптимизирован, и цикл будет читать устаревшее значение. `volatile` на поле флага запрещает такую оптимизацию: в примере Microsoft именно так останавливают рабочий поток. На этом его польза кончается. Он не делает `++` атомарным, не предотвращает гонки и не упорядочивает остальные операции с памятью. Поэтому Microsoft советует в большинстве случаев брать `Interlocked`, `lock` (взаимное исключение плюс memory barriers) или класс `Volatile`. В прикладном коде флаг остановки обычно заменяют на `CancellationToken`. Подробно — в [[Memory Model and volatile]] и [[Race Conditions]].
-
-## Locks and Synchronization
-
-**`lock`, `Interlocked`, `SemaphoreSlim` — что выбрать для защиты общего состояния?**
-
-Зависит от того, что защищаешь: одну переменную, блок кода или блок с `await` внутри.
-
-`lock` пропускает в блок один поток, остальные блокируются и ждут. Поток-владелец может войти в тот же `lock` повторно (reentrancy). Компилятор превращает `lock (x)` в `Monitor.Enter(x, ref lockWasTaken)` внутри `try` и `Monitor.Exit` в `finally`, поэтому при исключении lock освобождается. С .NET 9 и C# 13 рекомендуют отдельный объект типа `System.Threading.Lock`; для него `lock` превращается в `using (x.EnterScope())`.
-
-Правила и их причины:
-
-1. Lock на приватный `readonly`-объект. Не на `this` (вызывающий код тоже может его заблокировать), не на `Type` (его достанет любой через `typeof`), не на строку (строки интернируются). Чужой код на том же объекте даёт неожиданное ожидание или deadlock.
-2. Блок короткий, без I/O: все остальные потоки в это время стоят. Один lock-объект — на один ресурс.
-
-**`await` внутри `lock` — ошибка компиляции CS1996**. Документация объясняет: пауза с удержанием lock грозит deadlock, lock остаётся захваченным при переходе на другие потоки. Причина на уровне `Monitor`: он привязан к потоку, отпустить его должен тот же поток, что захватил, а после `await` метод может продолжиться на другом. Асинхронный код берёт `SemaphoreSlim(1, 1)`:
-
-```csharp
-private readonly SemaphoreSlim _refreshGate = new(1, 1);   // в блоке не больше одного вызова
-
-public async Task RefreshAsync(CancellationToken ct)
-{
-    await _refreshGate.WaitAsync(ct);   // асинхронно ждём входа, поток не блокируется
-    try { _prices = await _priceRepository.LoadAllAsync(ct); }   // await внутри — можно
-    finally { _refreshGate.Release(); } // в finally: иначе исключение навсегда закроет вход
-}
-```
-
-`SemaphoreSlim` не проверяет, какой поток или задача вызывает `WaitAsync` и `Release`: парность вызовов — забота программиста.
-
-| | Защищает | С `await` | Повторный вход | Типичное применение |
-|---|---|---|---|---|
-| `lock` | блок кода | нет, CS1996 | да, для владельца | проверить и обновить состояние |
-| `Interlocked` | одну переменную | — (одна операция) | — | счётчик, сумма |
-| `SemaphoreSlim` | блок или N слотов | да, `WaitAsync` | владельца нет: второй `WaitAsync` на (1, 1) просто ждёт | async-секция, лимит вызовов |
-| `ReaderWriterLockSlim` | много читателей или один писатель | нет: привязан к потоку | по умолчанию нет | кэш, который часто читают |
-
-Все эти примитивы работают внутри одного процесса; `SemaphoreSlim`, например, локален для приложения. Два экземпляра сервиса за балансировщиком снова продадут последний товар дважды. Там решает база (условный `UPDATE ... WHERE stock > 0`, optimistic concurrency) или distributed lock. Остальные примитивы — в [[Locks and Synchronization]].
-
-## Deadlocks
-
-**Два перевода между одними и теми же счетами пошли навстречу друг другу, и оба зависли. Почему?**
-
-**Deadlock** — каждый поток держит ресурс, нужный другому, и ждёт его. Ни один не продолжит.
-
-1. Поток A переводит со счёта 1 на счёт 2 и берёт lock счёта 1.
-2. Поток B переводит со счёта 2 на счёт 1 и берёт lock счёта 2.
-3. A пытается взять счёт 2 и ждёт B.
-4. B пытается взять счёт 1 и ждёт A. Оба ждут вечно.
-
-Классические условия Коффмана (1971): deadlock возможен, только если одновременно выполнены все четыре. **Mutual exclusion** — ресурсом владеет один поток. **Hold and wait** — поток держит один ресурс и ждёт другой. **No preemption** — ресурс нельзя отнять. **Circular wait** — потоки ждут друг друга по кругу. Достаточно сломать одно. На практике ломают circular wait: все берут ресурсы в одном порядке, счета — по возрастанию `Id`.
-
-```csharp
-// ❌ BAD: порядок lock зависит от направления перевода
-lock (from.Sync)      // A (1 → 2) взял счёт 1, B (2 → 1) взял счёт 2
-lock (to.Sync)        // A ждёт счёт 2, B ждёт счёт 1: круг замкнулся
-    _ledger.Move(from, to, amount);
-
-// ✅ GOOD: всегда сначала счёт с меньшим Id — круга не бывает
-(Account first, Account second) = from.Id < to.Id ? (from, to) : (to, from);
-lock (first.Sync)     // Sync — internal readonly object внутри Account
-lock (second.Sync)
-    _ledger.Move(from, to, amount);
-```
-
-Другие средства:
-
-- `Monitor.TryEnter(account.Sync, TimeSpan.FromSeconds(2))` возвращает `false`, если lock не взят за это время: можно записать в лог, откатить и повторить.
-- Не вызывать чужой код (события, callbacks) под lock: неизвестно, какие lock он возьмёт. Так делает и `ConcurrentDictionary`: свои фабрики он вызывает вне внутренних lock.
-
-Асинхронный вариант — `.Result` под `SynchronizationContext` — разобран в [[Async and Await|Asynchronous Execution]]. Livelock и поиск deadlock в дампе — в [[Deadlocks]].
-
-## Concurrent Collections and Channels
-
-**Почему `Dictionary` в singleton-сервисе ломается под нагрузкой, и чем его заменить?**
-
-`List<T>` и `Dictionary<TKey,TValue>` сами потоки не синхронизируют: при записи из нескольких потоков это делает ваш код. `Dictionary` выдерживает нескольких читателей, только пока его никто не меняет. Параллельная запись портит его внутреннее состояние (история — в In Production).
-
-**`ConcurrentDictionary`** — каждый отдельный вызов (`TryAdd`, `TryRemove`, `GetOrAdd`, `AddOrUpdate`) потокобезопасен: запись идёт под мелкими внутренними lock, чтение без lock. Но два вызова подряд — снова check-then-act: оба потока проверили `ContainsKey`, оба не нашли, оба пошли в базу.
-
-`GetOrAdd(key, factory)` тоже атомарен не целиком. Фабрика вызывается вне внутренних lock, и при одновременных вызовах может выполниться несколько раз. Добавится одна пара ключ–значение, и все получат её значение. У `AddOrUpdate` фабрики тоже вызываются вне внутренних lock и могут выполниться несколько раз. Если фабрика ходит в базу или списывает деньги, двойной вызов — реальная проблема. Тогда в словарь кладут `Lazy<T>`: `Lazy<T>(Func<T>)` полностью потокобезопасен, значение создаёт ровно один поток.
-
-```csharp
-// ❌ BAD: две операции — check-then-act, оба потока загрузят цену
-if (!_prices.ContainsKey(productId))
-    _prices[productId] = _priceRepository.Load(productId);
-
-// ✅ GOOD: лишний Lazy может создаться, но Value выполнит загрузку один раз
-// (здесь _prices: ConcurrentDictionary<int, Lazy<decimal>>)
-decimal price = _prices.GetOrAdd(productId, id => new Lazy<decimal>(() => _priceRepository.Load(id))).Value;
-```
-
-Цена `Lazy<T>`: исключение фабрики кэшируется. Один сбой базы — и ключ отдаёт ошибку, пока его не удалят.
-
-Ещё три коллекции: `ConcurrentQueue<T>` — FIFO-очередь, `ConcurrentBag<T>` — набор без порядка, `BlockingCollection<T>` — ограничение размера и блокирующее ожидание поверх других коллекций.
-
-**Channels.** Термин: **producer/consumer** — одни участники кладут работу в очередь, другие её разбирают. `System.Threading.Channels` реализует эту модель асинхронно через FIFO-очередь и входит в shared framework с .NET Core 3.0. Когда bounded-канал полон, `WriteAsync` по умолчанию асинхронно ждёт свободного места. Это **back-pressure**: быстрый producer притормаживает до скорости consumer-а. В отличие от `BlockingCollection`, ожидание не блокирует поток.
-
-```csharp
-// Program.cs: builder.Services.AddSingleton(Channel.CreateBounded<OrderPlaced>(1000));
-//             builder.Services.AddHostedService<EmailWorker>();
-// В endpoint-е POST /orders, после сохранения заказа:
-await emails.Writer.WriteAsync(placed, ct);   // канал полон → запрос ждёт (back-pressure)
-
-public sealed class EmailWorker(Channel<OrderPlaced> emails, IEmailSender sender) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    lock (_sync)
     {
-        await foreach (OrderPlaced order in emails.Reader.ReadAllAsync(stoppingToken))
-            await sender.SendOrderConfirmationAsync(order, stoppingToken);
+        if (_stock[productId] == 0) return false;
+        _stock[productId]--;
+        return true;
     }
 }
 ```
 
-`ReadAllAsync` заканчивает перебор, когда данных нет и больше не будет. Сигнал даёт `Writer.Complete()`: после него consumer дочитывает оставшееся и выходит из цикла. При нескольких producer-ах `Complete()` вызывают, когда закончили все. Подробно — в [[Concurrent Collections]] и [[Channels]].
+`lock` пропускает в блок не больше одного потока, остальные ждут.
 
-## Parallel Programming
+В тестах гонка почти не видна: окно между чтением и записью короткое. Под нагрузкой на многих ядрах — регулярно.
 
-**Как пересчитать цены миллиона товаров на всех ядрах — и почему 16 ядер не дадут ускорения в 16 раз?**
+Вторая проблема — **visibility**. JIT может прочитать флаг остановки один раз до цикла, и цикл так и не увидит `true`; для остановки лучше `CancellationToken`. `volatile` запрещает часть таких оптимизаций, но не делает `++` атомарным и не предотвращает гонки; Microsoft советует `Interlocked` или `lock`. Подробно — в [[Memory Model and volatile]].
 
-**Data parallelism** — одна операция над каждым элементом. TPL делит коллекцию на части, и несколько потоков обрабатывают разные части одновременно; создавать потоки не нужно. `Parallel.For` / `Parallel.ForEach` блокируют вызывающий поток, пока не завершатся все итерации. Лимита по умолчанию нет (`MaxDegreeOfParallelism = -1`): цикл берёт столько потоков, сколько даст планировщик. PLINQ — то же для LINQ: `.AsParallel()`. Порядок по умолчанию не сохраняется; `.AsOrdered()` его включает, но запрос медленнее.
+У `lock` своя цена. Два потока берут два lock в разном порядке, и каждый вечно ждёт lock другого — это **deadlock**, разбор в [[Deadlocks]]. Полный разбор гонок — в [[Race Conditions]].
 
-```csharp
-// PriceRecalculationJob: миллион товаров, чистая CPU-работа
-Parallel.ForEach(products, product =>
-    product.Price = _pricing.Recalculate(product));   // каждая итерация меняет только свой товар
+## Choosing a Tool
 
-// ❌ BAD: общая переменная из всех потоков — read-modify-write, слагаемые теряются
-decimal catalogValue = 0;
-Parallel.ForEach(products, p => catalogValue += p.Price);
+**`lock`, `Interlocked`, `SemaphoreSlim`, `ConcurrentDictionary`, `Channel` — что брать для какой задачи?**
 
-// ✅ GOOD: PLINQ считает частичные суммы по частям и складывает их сам
-decimal catalogTotal = products.AsParallel().Sum(p => p.Price);
-```
+Сначала убрать общее состояние, потом защитить остаток самым маленьким инструментом, который его покрывает.
 
-Запись в общее состояние из цикла ведёт к гонкам, а `lock` вокруг неё съедает выигрыш. Для своих агрегатов есть перегрузка с partition-local состоянием: `localInit` — один раз на часть, `body` копит результат локально, `localFinally` сливает его в итог. `localFinally` разных частей идут одновременно, поэтому там `Interlocked.Add`.
+1. **Убрать общее.** Объект на запрос вместо поля в singleton. Неизменяемый snapshot вместо изменяемой коллекции ([[Immutable Collections]]). Сообщения через очередь вместо общего поля ([[Channels]]). Нет общего изменяемого состояния — нечего защищать.
+2. **Защитить остаток.** Одна переменная — `Interlocked`: он увеличивает и сохраняет значение одной атомарной операцией. Блок кода — `lock`. Блок с `await` внутри — `SemaphoreSlim.WaitAsync`, потому что `lock` привязан к потоку, а после `await` метод может продолжиться на другом — компилятор это запрещает (CS1996).
+3. **Помнить границу процесса.** `lock` и `SemaphoreSlim` координируют потоки одного процесса. Два экземпляра сервиса за балансировщиком снова продадут последний товар дважды. Там решает база (условный `UPDATE ... WHERE stock > 0`, optimistic concurrency) или distributed lock.
 
-**Исключения.** Необработанное исключение останавливает цикл, как только доработают уже запущенные итерации. Затем метод бросает одно `AggregateException` со всеми исключениями со всех потоков.
+Карта задач и инструментов:
 
-Какой инструмент:
+| Задача | Инструмент | Подробно |
+|---|---|---|
+| счётчик, сумма | `Interlocked` | [[Locks and Synchronization]] |
+| проверить и обновить несколько полей | `lock`; объект `System.Threading.Lock` (.NET 9+) | [[Locks and Synchronization]] |
+| async-секция, лимит вызовов | `SemaphoreSlim.WaitAsync` | [[Locks and Synchronization]] |
+| кэш, словарь в singleton | `ConcurrentDictionary` | [[Concurrent Collections]] |
+| очередь работы producer/consumer | `Channel<T>`; bounded даёт back-pressure: producer ждёт, пока в очереди есть место | [[Channels]] |
+| CPU-работа по коллекции | `Parallel.ForEach` / PLINQ | [[Parallel Programming]] |
+| много I/O-вызовов с лимитом | `Parallel.ForEachAsync` (.NET 6+), по умолчанию `ProcessorCount` одновременно; `Task.WhenAll` — без лимита | [[Parallel Programming]], [[Async and Await\|Asynchronous Execution]] |
 
-- CPU-bound по коллекции — `Parallel.For/ForEach` или PLINQ.
-- I/O-bound с лимитом одновременных вызовов — `Parallel.ForEachAsync` (.NET 6+), по умолчанию не больше `ProcessorCount` операций; разбор — в [[Async and Await|Asynchronous Execution]].
-- Несколько независимых async-вызовов — `Task.WhenAll`.
-
-**Закон Амдала.** Ускорение S = 1 / ((1 − p) + p / s), где p — доля работы, которую можно распараллелить, s — ускорение этой доли. Пусть 20% работы последовательны (чтение из базы, запись результата), p = 0.8. На 16 ядрах: 1 / (0.2 + 0.8 / 16) = 4×. На бесконечном числе ядер — не больше 1 / 0.2 = 5×.
-
-Сверху — накладные расходы: разбить данные, распланировать, собрать результат. Цикл с малым числом итераций и быстрым телом почти не ускорится, поэтому всегда измеряют до и после. Во вложенных циклах распараллеливают только внешний. Подробно — в [[Parallel Programming]].
+Потокобезопасный вызов не делает атомарной последовательность вызовов: `ContainsKey`, а затем индексатор у `ConcurrentDictionary` — снова check-then-act.
 
 ## Pitfalls & Trade-offs
 
-1. **Shared mutable state в singleton или `static`.** Каждый запрос выполняется на своём потоке, а объект у них общий:
+1. **Shared mutable state в singleton или `static`.** Каждый запрос идёт на своём потоке, а объект у всех один:
    ```csharp
    builder.Services.AddSingleton<PriceCache>();   // внутри Dictionary<int, decimal> и int _hits
    ```
-   `_hits++` теряет обновления, а `Dictionary` не выдерживает параллельной записи. Исправление — убрать общее состояние, взять concurrent-тип или `lock`.
-2. **Ложное чувство безопасности.** Атомарный вызов не делает атомарной последовательность вызовов; `lock` защищает один процесс, а не кластер; lock-объект должен быть приватным, а блок — без I/O.
-3. **Больше потоков ≠ быстрее.** `Parallel.ForEach` поверх HTTP-вызовов держит потоки на ожидании; вложенные параллельные циклы дают over-parallelization; при долгих итерациях пул может добавить слишком много потоков. `Parallel.ForEach` внутри запроса ASP.NET Core берёт потоки из того же пула, что обслуживает запросы: каждый поток цикла — минус один поток для других запросов. Microsoft советует выносить долгую CPU-работу в background services или из процесса.
+   `_hits++` теряет обновления, а `Dictionary` выдерживает нескольких reader-ов, только пока его никто не меняет. Исправление — убрать общее состояние, взять concurrent-тип или `lock`.
+2. **Ложное чувство безопасности.** Код на `ConcurrentDictionary` проходит ревью как потокобезопасный, хотя `TryGetValue` и запись после него — две операции, между которыми влезает другой запрос. `lock` вокруг резервирования проходит все тесты на одном экземпляре и ломается, когда сервис масштабируют до двух.
+3. **Больше потоков ≠ быстрее.** `Parallel.ForEach` поверх HTTP-вызовов держит потоки на ожидании. Внутри запроса ASP.NET Core он берёт потоки из того же пула, что обслуживает запросы: и TPL, и код запросов работают на потоках пула. Каждый поток цикла — минус один поток для других запросов. Microsoft советует не ждать долгую работу внутри HTTP-запроса, а выносить её в background service или из процесса.
 4. **Trade-offs.**
    - `lock` покупает простоту и защиту блока любого размера ценой заблокированных потоков.
    - `Interlocked` покупает атомарность без блокировки ценой того, что покрывает одну переменную.
@@ -295,46 +160,43 @@ public decimal GetPrice(int productId) =>
     _prices.GetOrAdd(productId, id => new Lazy<decimal>(() => _priceRepository.Load(id))).Value;
 ```
 
-Без синхронизации параллельная вставка может замкнуть внутреннюю цепочку элементов в кольцо. Текущий `Dictionary` в .NET находит такое кольцо и бросает `InvalidOperationException` («Operations that change non-concurrent collections must have exclusive access.») вместо бесконечного цикла — на тех путях, которые прошли по кольцу.
+Без синхронизации параллельная вставка может замкнуть внутреннюю цепочку элементов в кольцо. В текущем .NET `Dictionary` находит такое кольцо и бросает `InvalidOperationException` («Operations that change non-concurrent collections must have exclusive access.») вместо бесконечного цикла. Это обнаружение, а не защита: потерянные записи и неверные значения исключения не дают.
 
 Симптом в текущем .NET: под нагрузкой распродажи `GetPrice` начинает бросать `InvalidOperationException`, и часть запросов к каталогу падает с ошибкой.
 
 > [!warning] Unverified
 > Классический симптом без этой проверки — бесконечный цикл: 100% CPU, висящие запросы, потоки внутри методов `Dictionary` в дампе. Документация этого не описывает.
 
-Исправление — `ConcurrentDictionary` с `GetOrAdd`; `Lazy<T>` нужен, чтобы при гонке одну цену не загрузили из базы несколько раз.
+Исправление — `ConcurrentDictionary.GetOrAdd`; его фабрика под гонкой может выполниться несколько раз, поэтому в словаре лежит `Lazy<T>` (подробно — в [[Concurrent Collections]]).
+
+Цена: `Lazy` по умолчанию кэширует исключение фабрики — одна ошибка базы навсегда «отравит» ключ. При ошибке удаляйте запись (`TryRemove`) или берите кэш с истечением: на распродаже цены меняются.
 
 ## Questions
 
 > [!qard]- Чем concurrency отличается от parallelism? Возможны ли они на одном ядре?
 > Concurrency — много задач в работе одновременно, parallelism — много задач выполняются в один момент. На одном ядре concurrency есть, parallelism нет.
-> ОС даёт потокам кванты времени и переключает контекст, поэтому на одном ядре задачи чередуются; одновременно выполняется не больше потоков, чем логических процессоров.
+> ОС переключает потоки по time slice-ам, поэтому на одном ядре задачи чередуются; одновременно выполняется не больше потоков, чем процессоров.
 > В .NET: I/O-bound — `async`, CPU-bound — `Parallel`/PLINQ. Перепутать — значит держать потоки на ожидании или не ускорить вычисление.
 
-> [!qard]- Чем `Task` отличается от `Thread`? Когда всё-таки нужен отдельный поток?
-> `Thread` — поток ОС со своим стеком (по умолчанию 1.5 MB на Windows, 8 MB на Linux). `Task` — единица работы с результатом, исключением и отменой, по умолчанию на потоке пула.
-> Пул переиспользует потоки и не платит за создание на каждую задачу. Поток из `new Thread` по умолчанию foreground и держит процесс живым.
-> Свой поток — если работа надолго блокирует поток, нужен foreground-поток, особый приоритет, STA (COM, UI) или стабильная identity потока. `LongRunning` — только подсказка планировщику.
+> [!qard]- Что потоки одного процесса делят, а что у каждого своё?
+> У каждого потока свой стек и регистры; куча и `static`-поля общие, потому что адресное пространство процесса одно.
+> Ловушка — захваченная lambda локальная переменная: она переезжает в closure-объект в куче и становится общей для всех, кто вызывает делегат.
+> В ASP.NET Core запросы идут на потоках пула, так что поле singleton-сервиса — shared mutable state по определению.
 
 > [!qard]- Почему `_count++` из нескольких потоков теряет обновления, и как это исправить?
-> `++` — три шага: прочитать, увеличить, записать. A прочитал и увеличил, его вытеснили; B выполнил все три шага; A записал своё значение поверх, и увеличение от B пропало.
-> Для одной переменной — `Interlocked.Increment(ref _count)`: атомарно и без блокировки. Если надо согласованно менять несколько полей — `lock`.
+> `++` — read-modify-write, и спецификация C# не гарантирует его атомарности. Два потока прочитали одно значение, оба записали «+1» — одно увеличение пропало.
+> Для одной переменной — `Interlocked.Increment(ref _count)`: атомарно, без блокировки, возвращает новое значение. Если надо согласованно менять несколько полей — `lock`.
 > `volatile` не помогает: он не делает `++` атомарным.
 
-> [!qard]- Что такое deadlock, какие условия для него нужны и как его предотвратить в коде?
-> Каждый поток держит ресурс, нужный другому, и ждёт его. Классические условия Коффмана: mutual exclusion, hold and wait, no preemption, circular wait — нужны все четыре.
-> Достаточно сломать одно. На практике ломают circular wait: брать lock в одном глобальном порядке, например счета по возрастанию `Id`.
-> Плюс `Monitor.TryEnter` с таймаутом вместо вечного ожидания и никакого чужого кода (событий, callbacks) под lock.
-
-> [!qard]- Делает ли `ConcurrentDictionary` код потокобезопасным? Что не так с `GetOrAdd`?
-> Каждый отдельный вызов потокобезопасен, последовательность вызовов — нет: `ContainsKey` + индексатор остаётся check-then-act.
-> `GetOrAdd(key, factory)` вызывает фабрику вне внутренних lock, и при гонке она может выполниться несколько раз. Сохранится одно значение, но побочный эффект случится дважды.
-> Если фабрика дорогая или с побочным эффектом — хранить `Lazy<T>`. Цена: `Lazy` кэширует исключение фабрики.
+> [!qard]- Как выбрать между `lock`, `Interlocked`, `SemaphoreSlim` и concurrent-коллекцией?
+> Брать самый маленький инструмент, который покрывает защищаемое: одно число — `Interlocked`, блок — `lock`, блок с `await` — `SemaphoreSlim` (`lock` привязан к потоку, а после `await` метод может продолжиться на другом — CS1996), общий словарь — `ConcurrentDictionary`.
+> Ещё лучше — вообще не делить состояние: объект на запрос, неизменяемый snapshot, канал.
+> Если экземпляров сервиса несколько, ни один из них не поможет: согласованность держит база или distributed lock.
 
 > [!qard]- `Parallel.ForEach`, `Task.WhenAll` или `Parallel.ForEachAsync` — что выбрать для какой работы?
 > `Parallel.ForEach` — CPU-работа по большой коллекции; блокирует вызывающий поток до конца. `Task.WhenAll` — несколько независимых async-вызовов. `Parallel.ForEachAsync` — много I/O-вызовов с лимитом одновременности (по умолчанию `ProcessorCount`).
 > `Parallel.ForEach` поверх I/O держит потоки на ожидании, а `WhenAll` по десяти тысячам элементов без лимита перегрузит внешний сервис.
-> Ускорение CPU-работы ограничено законом Амдала: при 20% последовательной работы потолок — 5× на любом числе ядер.
+> Дешёвая CPU-работа может не окупить накладные расходы на partitioning и координацию, поэтому параллельный вариант всегда измеряют.
 
 ## Related
 
@@ -348,27 +210,26 @@ public decimal GetPrice(int productId) =>
 - [[Parallel Programming]] — `Parallel.For/ForEach`, PLINQ, `Parallel.ForEachAsync`.
 - [[Memory Model and volatile]] — перестановки, видимость, `volatile`, `Volatile.Read/Write`.
 - [[Thread Pool Starvation]] — блокирующие вызовы под нагрузкой.
+- [[SynchronizationContext and ConfigureAwait]] — где продолжается метод после `await`.
+- [[Lambdas and Closures]] — захваченные переменные живут в куче и становятся общими.
+- [[Immutable Collections]] — неизменяемые snapshot-ы вместо общего изменяемого состояния.
 
 ## References
 
 - [Rob Pike — Concurrency is not Parallelism (slides)](https://go.dev/talks/2012/waza.slide) и [Go blog: the talk](https://go.dev/blog/waza-talk). Различие concurrency и parallelism.
-- [Asynchronous programming scenarios (C#)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios). Выбор между I/O-bound и CPU-bound.
+- [Asynchronous programming scenarios (C#)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios). Выбор между I/O-bound и CPU-bound, измерение накладных расходов.
 - [Task Parallel Library (TPL)](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-parallel-library-tpl). Data и task parallelism в .NET.
-- [About processes and threads (Win32)](https://learn.microsoft.com/en-us/windows/win32/procthread/about-processes-and-threads) и [Context switches](https://learn.microsoft.com/en-us/windows/win32/procthread/context-switches). Поток, его контекст, переключение контекста.
-- [Runtime configuration: threading](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/threading). Размер стека по умолчанию.
-- [Managed and unmanaged threading in Windows](https://learn.microsoft.com/en-us/dotnet/standard/threading/managed-and-unmanaged-threading-in-windows) и [Foreground and background threads](https://learn.microsoft.com/en-us/dotnet/standard/threading/foreground-and-background-threads). `Thread.Abort`, foreground и background.
-- [The managed thread pool](https://learn.microsoft.com/en-us/dotnet/standard/threading/the-managed-thread-pool) и [Debug ThreadPool starvation](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-threadpool-starvation). Что выполняется в пуле, как он растёт, когда нужен свой поток.
-- [Task.Run](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.run) и [TaskCreationOptions](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcreationoptions). Очередь пула и `LongRunning`.
-- [Interlocked](https://learn.microsoft.com/en-us/dotnet/api/system.threading.interlocked) и [volatile (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/volatile). Неатомарный инкремент, видимость и пределы `volatile`.
-- [lock statement (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock), [Monitor](https://learn.microsoft.com/en-us/dotnet/api/system.threading.monitor) и [Monitor.TryEnter](https://learn.microsoft.com/en-us/dotnet/api/system.threading.monitor.tryenter). Во что компилируется `lock`, `System.Threading.Lock`, на чём не блокировать.
-- [Async/await compiler errors: CS1996](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/async-await-errors). `await` внутри `lock`.
-- [SemaphoreSlim](https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim) и [ReaderWriterLockSlim](https://learn.microsoft.com/en-us/dotnet/api/system.threading.readerwriterlockslim). Сигнатуры, привязка к потоку, рекурсия.
-- [Deadlock (computer science), Wikipedia](https://en.wikipedia.org/wiki/Deadlock_\(computer_science\)), со ссылкой на Coffman, Elphick, Shoshani, "System Deadlocks", ACM Computing Surveys, 1971. Условия Коффмана и порядок ресурсов.
+- [Threads and threading (.NET)](https://learn.microsoft.com/en-us/dotnet/standard/threading/threads-and-threading). Поток, общее адресное пространство, контекст потока, TPL на потоках пула.
+- [About processes and threads (Win32)](https://learn.microsoft.com/en-us/windows/win32/procthread/about-processes-and-threads), [Multitasking](https://learn.microsoft.com/en-us/windows/win32/procthread/multitasking) и [Context switches](https://learn.microsoft.com/en-us/windows/win32/procthread/context-switches). Time slice, переключение контекста.
+- [The managed thread pool](https://learn.microsoft.com/en-us/dotnet/standard/threading/the-managed-thread-pool). Что выполняется в пуле.
+- [Lambda expressions (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions). Захваченные переменные и closure-объект.
+- [ConfigureAwait FAQ](https://devblogs.microsoft.com/dotnet/configureawait-faq/). `SynchronizationContext` в ASP.NET Core.
+- [C# specification: Variables (atomicity of variable references)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/variables). Read-modify-write не атомарен.
+- [Interlocked.Increment](https://learn.microsoft.com/en-us/dotnet/api/system.threading.interlocked.increment) и [volatile (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/volatile). Атомарный инкремент, пределы `volatile`.
+- [lock statement (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock) и [Async/await compiler errors: CS1996](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/async-await-errors). `lock`, `System.Threading.Lock`, `await` внутри `lock`.
+- [Overview of synchronization primitives](https://learn.microsoft.com/en-us/dotnet/standard/threading/overview-of-synchronization-primitives) и [SemaphoreSlim](https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim). `Interlocked`, граница процесса у лёгких примитивов.
 - [Thread-safe collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/), [Dictionary\<TKey,TValue>](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2) и [исходник Dictionary.cs (dotnet/runtime)](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/Dictionary.cs). Потокобезопасность коллекций и защита от кольца в цепочке.
-- [ConcurrentDictionary.GetOrAdd](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.getoradd), [AddOrUpdate](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.addorupdate) и [Lazy<T>](https://learn.microsoft.com/en-us/dotnet/api/system.lazy-1). Фабрики вне lock, однократная инициализация.
-- [Channels (.NET)](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels) и [ChannelReader.ReadAllAsync](https://learn.microsoft.com/en-us/dotnet/api/system.threading.channels.channelreader-1.readallasync). Bounded-каналы, back-pressure, завершение.
-- [Data parallelism (TPL)](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/data-parallelism-task-parallel-library), [Potential pitfalls in data and task parallelism](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/potential-pitfalls-in-data-and-task-parallelism), [Handle exceptions in parallel loops](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/how-to-handle-exceptions-in-parallel-loops) и [Partition-local variables](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/how-to-write-a-parallel-foreach-loop-with-partition-local-variables). Как работают и ломаются параллельные циклы.
-- [ParallelOptions.MaxDegreeOfParallelism](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.paralleloptions.maxdegreeofparallelism) и [Parallel.ForEachAsync](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.parallel.foreachasync). Лимиты параллелизма по умолчанию.
-- [Order preservation in PLINQ](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/order-preservation-in-plinq) и [Understanding speedup in PLINQ](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/understanding-speedup-in-plinq). Порядок и накладные расходы.
-- [Amdahl's law, Wikipedia](https://en.wikipedia.org/wiki/Amdahl%27s_law). Формула ускорения.
-- [ASP.NET Core best practices](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices). Пул потоков в ASP.NET Core, блокирующие вызовы, долгая CPU-работа.
+- [ConcurrentDictionary.GetOrAdd](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.getoradd). Фабрика вне lock.
+- [Channels (.NET)](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels). Bounded-каналы и back-pressure.
+- [Parallel.ForEachAsync](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.parallel.foreachasync). Лимит параллелизма по умолчанию.
+- [ASP.NET Core best practices](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices). Пул потоков в ASP.NET Core, async под нагрузкой, долгая работа вне запроса.

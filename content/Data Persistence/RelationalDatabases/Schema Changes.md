@@ -2,11 +2,11 @@
 publish: true
 title: Schema Changes
 created: 2026-12-10
-modified: 2026-12-10T15:20:01.168Z
-published: 2026-12-10T15:20:01.168Z
+modified: 2026-12-14T13:45:24.388Z
+published: 2026-12-14T13:45:24.388Z
 tags: []
 status: new
-order: 8
+order: 13
 ---
 
 > [!warning] Stub

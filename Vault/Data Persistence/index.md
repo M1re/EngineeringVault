@@ -8,6 +8,13 @@ tags:
   - FolderNote
 publish: true
 order: 30
+aliases:
+  - Data Persistence/Postgres/index
+  - Data Persistence/Postgres/PostgreSQL
+  - Data Persistence/Postgres/JSONB
+  - Data Persistence/Postgres/PostgreSQL Indexes
+  - Data Persistence/Postgres/Table Partitioning
+  - Data Persistence/Postgres/VACUUM and Bloat
 ---
 
 How data is stored, indexed, kept consistent, and scaled — the part of the stack that is hardest to get right and most expensive to get wrong.

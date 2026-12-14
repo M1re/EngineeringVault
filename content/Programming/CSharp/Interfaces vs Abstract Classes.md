@@ -2,8 +2,8 @@
 publish: true
 title: Interfaces vs Abstract Classes
 created: 2026-12-06
-modified: 2026-12-13T14:49:53.828Z
-published: 2026-12-13T14:49:53.828Z
+modified: 2026-12-14T16:30:47.524Z
+published: 2026-12-14T16:30:47.524Z
 tags:
   - csharp
   - oop
@@ -154,7 +154,7 @@ public sealed class HybridGateway : ICardGateway, IWalletGateway { public string
 
 VSD ввели ради памяти, а не скорости: stubs создаются только для реально вызванных пар «интерфейс, тип», вместо больших таблиц на каждый тип. Насколько вызов через интерфейс дороже virtual, показывает только замер на своём коде. Как JIT убирает косвенный вызов — в [[CLR and JIT]].
 
-Struct, приведённый к интерфейсу, упаковывается (boxing): вызов через интерфейс меняет копию в куче, а не исходную переменную. Как generic constraint помогает обойтись без boxing — в [[Value vs Reference Types]].
+Struct, приведённый к интерфейсу, боксится (boxing): вызов через интерфейс меняет копию в куче, а не исходную переменную. Как generic constraint помогает обойтись без boxing — в [[Value vs Reference Types]].
 
 ## Static Abstract Members
 
@@ -226,7 +226,7 @@ Backwards compatibility в правилах .NET — приложение, со�
    string ICsvExporter.Export(Order order) => ExportCore(order);                    // в OrderExporter, объявленном без sealed
    protected virtual string ExportCore(Order order) => $"{order.Id};{order.Total}"; // наследник переопределяет его
    ```
-3. **Интерфейс на каждый класс и «толстый» интерфейс.** `IOrderService` с одной реализацией и 25 методами. Получаете шов для DI и моков. Платите лишним переходом при навигации по коду, а каждый fake в тестах реализует 25 методов, из них 23 через `NotImplementedException`. Правило: интерфейс делают под потребителя и маленьким (Interface Segregation, [[SOLID Principles]]). FDG (2008) не советуют выпускать абстракцию, пока её не проверили несколько реализаций и потребителей.
+3. **Интерфейс на каждый класс и «толстый» интерфейс.** `IOrderService` с одной реализацией и 25 методами. Получаете seam для DI и моков. Платите лишним переходом при навигации по коду, а каждый fake в тестах реализует 25 методов, из них 23 через `NotImplementedException`. Правило: интерфейс делают под клиента и маленьким (Interface Segregation, [[SOLID Principles]]). FDG (2008) не советуют выпускать абстракцию, пока её не проверили несколько реализаций и клиентов.
 4. **DIM вместо базового класса.** DIM дают поведение по умолчанию всем реализациям интерфейса, и класс может получить такое поведение сразу от нескольких интерфейсов. Получаете совместимость опубликованного контракта. Платите тем, что DIM не хранит данные, через переменную типа класса его не вызвать, а с ростом иерархии появляются diamond-ошибки. Правило: DIM — инструмент versioning, а не замена abstract class.
 
 ## In Production
@@ -247,7 +247,7 @@ public sealed class CardGateway : IPaymentGateway
 }
 // RefundService: await gateway.RefundAsync(paymentId, amount, ct); → тело из интерфейса → NotSupportedException
 
-// ✅ GOOD (реализатор): explicit член связывает класс с членом интерфейса
+// ✅ GOOD (в классе-реализации): explicit член связывает класс с членом интерфейса
 public sealed class CardGateway : IPaymentGateway
 {
     public Task ChargeAsync(Money amount) => Task.CompletedTask;
@@ -277,7 +277,7 @@ Explicit implementation проверяет сигнатуру: если бы р�
 > [!qard]- Дороже ли вызов через интерфейс, чем virtual-вызов, и что происходит, если интерфейс реализует struct?
 > У virtual метода общий для всех наследников индекс слота в vtable, у метода интерфейса его нет: класс реализует много интерфейсов в любом порядке.
 > CoreCLR вызывает методы интерфейсов через stubs (VSD): на monomorphic call site stub сверяет тип объекта с закэшированным, на polymorphic — ищет в общем кэше. О цене спорят только с замером на своём коде.
-> Struct, приведённый к интерфейсу, упаковывается, и изменения копии не видны оригиналу.
+> Struct, приведённый к интерфейсу, боксится, и изменения копии не видны оригиналу.
 
 > [!qard]- Как DIM выбирает реализацию, и как C# решает diamond problem?
 > Работает most specific implementation: реализация в самом классе, затем в самом производном базовом классе, затем DIM из более производного интерфейса.

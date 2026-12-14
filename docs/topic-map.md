@@ -19,24 +19,25 @@ title style (1–2 words, no "and"-pairs) applies when the file is created.
 ## Programming
 
 ### Concurrency — P1
+Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and their deep parts moved into the notes below.
 - **Asynchronous Execution** — DONE (file `Async and Await`)
-  - Async State Machine — STUB
-  - Task and TaskScheduler — STUB
-  - ValueTask — STUB
-  - CancellationToken — STUB
-  - SynchronizationContext and ConfigureAwait — STUB
-  - Async Streams (`IAsyncEnumerable`) — STUB
-  - Thread Pool Starvation (sync over async) — STUB
+  - Async State Machine — DONE
+  - Task and TaskScheduler — DONE
+  - ValueTask — DONE
+  - CancellationToken — DONE
+  - SynchronizationContext and ConfigureAwait — DONE
+  - Async Streams (`IAsyncEnumerable`) — DONE
+  - Thread Pool Starvation (sync over async) — DONE
 - **Multithreading** — DONE (absorbed `Concurrency vs Parallelism`)
   - Thread Pool — DONE (file `Threads and the Thread Pool`)
-  - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — STUB
-  - Race Conditions — STUB
-  - Deadlocks — STUB
-  - Concurrent Collections — STUB
-  - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — STUB
-  - Channels (producer / consumer, bounded channels, backpressure) — STUB
-  - Memory Model and `volatile` — STUB (advanced)
-  - Timers (`PeriodicTimer`, `System.Threading.Timer`, timers in background services) — STUB (P2)
+  - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — DONE
+  - Race Conditions — DONE
+  - Deadlocks — DONE
+  - Concurrent Collections — DONE
+  - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — DONE
+  - Channels (producer / consumer, bounded channels, backpressure) — DONE
+  - Memory Model and `volatile` — DONE
+  - Timers (`PeriodicTimer`, `System.Threading.Timer`, timers in background services) — DONE
   - TPL Dataflow — STUB (P3)
 
 ### Runtime — P1
@@ -147,19 +148,20 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - Refactoring — STUB
 
 ## Data Persistence — P1
-- **Relational Databases** — STUB (folder `Data Persistence/RelationalDatabases`)
+- **Relational Databases** — MERGE: the empty hub stub is deleted, the overview goes to `RelationalDatabases/index.md` (folder `Data Persistence/RelationalDatabases`). Examples use PostgreSQL syntax. The author is new to SQL: the topic starts from the basics.
+  - SQL Basics (`SELECT`, `WHERE`, `ORDER BY`, `LIMIT`, `NULL` and three-valued logic, logical query order) — STUB
+  - Aggregation (`GROUP BY`, `HAVING`, aggregate functions, `COUNT(*)` vs `COUNT(col)`, typical mistakes) — STUB
+  - Joins (`INNER`, `LEFT`, `RIGHT`, `FULL`, `CROSS`, self-join, anti-join; what happens to the rows) — STUB
+  - Subqueries (`IN` vs `EXISTS`, `NOT IN` with `NULL`, correlated subqueries) — STUB
+  - Window Functions and CTE (`ROW_NUMBER`, `RANK`, running totals, top-N per group, recursive CTE) — STUB
+  - Data Modification (`INSERT`, `UPDATE`, `DELETE`, upsert with `ON CONFLICT`, `RETURNING`) — STUB
+  - Constraints (primary, foreign, unique keys, `CHECK`, `NOT NULL`, cascades) — STUB
+  - Normalization — STUB
   - Indexes (B-tree, covering, composite) — STUB
   - Transactions and Isolation Levels — STUB
   - Locking and MVCC (optimistic vs pessimistic, database deadlocks) — STUB
   - Query Plans (reading a plan, sargability, statistics, parameter sniffing) — STUB
-  - Normalization — STUB
-  - Window Functions and CTE — STUB (P2)
   - Schema Changes (zero-downtime migrations, expand-contract) — STUB
-- **PostgreSQL** — STUB (P2) (folder `Data Persistence/Postgres`)
-  - VACUUM and Bloat — STUB
-  - JSONB — STUB
-  - PostgreSQL Indexes (GIN, GiST, BRIN) — STUB
-  - Table Partitioning — STUB
 - **Entity Framework Core** (incl. backing-field naming conventions — moved out of Properties and Access Modifiers) — STUB (folder `Data Persistence/EFCore`)
   - Change Tracking — STUB
   - Loading Strategies and N+1 (incl. cartesian explosion, split queries) — STUB
@@ -192,6 +194,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - **Network Fundamentals** — STUB (folder `Networks/NetworkFundamentals`)
   - TCP vs UDP — STUB
   - DNS — STUB
+  - URL to Response (what happens when you open a URL: DNS, TCP, TLS, HTTP, load balancer, app) — STUB
 - **API Styles** — STUB (folder `Networks/ApiStyles`)
   - REST vs gRPC vs GraphQL — STUB
   - gRPC (protobuf, HTTP/2, streaming, deadlines) — STUB
@@ -238,7 +241,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - **System Design** — STUB (folder `Architecture/SystemDesign`)
   - Back-of-the-Envelope Estimation (QPS, storage, memory, latency numbers) — STUB
   - Scaling and Load Balancing (L4 vs L7, algorithms, SSL termination, stateless services) — STUB
-  - Sharding and Replication — STUB
+  - Sharding and Replication (incl. table partitioning — moved in from the deleted PostgreSQL topic) — STUB
   - Consistent Hashing — STUB (P2)
   - Rate Limiting — STUB
   - API Gateway (YARP, service discovery, BFF) — STUB
@@ -402,14 +405,21 @@ Running example for all notes: a learning project, AI search over a small catalo
 
 ## Pipeline order
 
-1. Asynchronous Execution (calibration run — compare with the author's own note) — DONE
-2. Multithreading — DONE
-3. Runtime & Memory: the notes in `Runtime/` in their `order` (see the topic overview) — DONE
-4. C#: the notes in `CSharp/` in their `order` (see the topic overview) — DONE
-5. Application Hosting
-6. ASP.NET Core Request Pipeline
-7. Relational Databases, Entity Framework Core
-8. Distributed Systems, Architecture Styles
-9. Messaging, Caching, System Design
-10. Containers, CI/CD, Observability
-11. The rest by priority; System Design Cases after the building blocks they use
+Done: Runtime & Memory, C#, Concurrency (all but TPL Dataflow, P3).
+
+The order below is also the author's reading order for senior interviews. Inside a topic, notes go
+in their `order`; lines marked (P3) are skipped in this pass.
+
+1. ~~Concurrency~~ — DONE.
+2. .NET Hosting: Generic Host, Configuration and Options, Logging, Background Services,
+   HttpClient Factory, Health Checks, Graceful Shutdown.
+3. ASP.NET Core, plus three notes it depends on: HTTP Semantics (Networks), JWT and
+   OAuth 2.0 and OpenID Connect (Security).
+4. Data Persistence: Relational Databases (SQL from the basics) → Entity Framework Core →
+   Caching → NoSQL (Document Databases, SQL vs NoSQL).
+5. Architecture without Technical Leadership: Distributed Systems → Messaging →
+   Architecture Styles (incl. DDD) → System Design → System Design Cases last, as practice.
+6. Networks: Network Fundamentals.
+7. DevOps: Containers (Docker, Kubernetes) → Observability, plus Deployment Strategies (CI/CD).
+8. Later, by priority: the rest of Networks, Security, Testing, Design, CI/CD, Cloud,
+   Computer Science, Technical Leadership.

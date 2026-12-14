@@ -133,7 +133,7 @@ await using var uploader = new OrderCsvUploader(networkStream);
 public ValueTask DisposeAsync() => _writer.DisposeAsync(); // flush без блокировки потока
 ```
 
-`IAsyncDisposable` реализуют, когда освобождение ресурса делает I/O: stream, writer, клиент брокера сообщений. Обычно класс реализует и `IDisposable`: если потребитель вызовет только `Dispose`, а `DisposeAsync` так и не выполнится, ресурс утечёт.
+`IAsyncDisposable` реализуют, когда освобождение ресурса делает I/O: stream, writer, клиент брокера сообщений. Обычно класс реализует и `IDisposable`: если вызывающий код вызовет только `Dispose`, а `DisposeAsync` так и не выполнится, ресурс утечёт.
 
 ## Finalization Queue and Freachable
 
@@ -281,7 +281,7 @@ return Render(doc, invoice);
 > [!qard]- Когда нужен `IAsyncDisposable`, и что будет, если вызвать обычный `Dispose` у writer'а в сеть?
 > `Dispose` сделает flush буфера синхронно, и поток пула будет ждать сеть.
 > `await using` вызывает `DisposeAsync`, и flush идёт без блокировки потока. Он нужен, когда освобождение делает I/O.
-> Обычно реализуют оба интерфейса: потребитель, который вызывает только `Dispose`, иначе оставит ресурс неосвобождённым.
+> Обычно реализуют оба интерфейса: вызывающий код, который вызывает только `Dispose`, иначе оставит ресурс неосвобождённым.
 
 ## Related
 

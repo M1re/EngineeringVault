@@ -254,7 +254,7 @@ for (int i = 0; contextRef.IsAlive && i < 10; i++)
 
 > [!qard]- Чем `AssemblyVersion` отличается от `FileVersion` и версии NuGet-пакета, и почему в `AssemblyVersion` часто оставляют только major?
 > В identity входит только `AssemblyVersion`, по ней runtime разрешает ссылки. `FileVersion` — версия файла для людей, `Version` — версия NuGet-пакета.
-> Если `AssemblyVersion` не задана, SDK выводит её из `Version`, а `FileVersion` копирует из `AssemblyVersion`. С `AssemblyVersion` = `2.0.0.0` патч не меняет identity, и потребителю на .NET Framework не нужен redirect. В .NET это помогает в обратную сторону: плагин, собранный против 2.3.1, загрузится и с 2.3.0 у хоста.
+> Если `AssemblyVersion` не задана, SDK выводит её из `Version`, а `FileVersion` копирует из `AssemblyVersion`. С `AssemblyVersion` = `2.0.0.0` патч не меняет identity, и клиенту на .NET Framework не нужен redirect. В .NET это помогает в обратную сторону: плагин, собранный против 2.3.1, загрузится и с 2.3.0 у хоста.
 > Цена: identity больше не показывает патч, поэтому `FileVersion` задают явно, а новый член из minor-версии может дать `MissingMethodException` у того, кто запустился со старой копией.
 
 > [!qard]- Что такое binding redirect, и почему в .NET (Core) он не нужен?

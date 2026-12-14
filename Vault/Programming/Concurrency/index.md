@@ -10,7 +10,7 @@ banner_y: 0.5
 ---
 
 > [!abstract] Scope
-> _Sub-topic of [[Programming/index|Programming]]. Overview coming._
+> Как .NET выполняет код одновременно и не ломает общие данные. Порядок чтения: потоки и Thread Pool → гонки, блокировки и deadlock → async/await изнутри (state machine, Task, ValueTask, отмена, SynchronizationContext) → async streams и thread pool starvation → параллельные циклы, concurrent collections и Channels → модель памяти и таймеры. Начни с [[Multithreading]] и [[Async and Await|Asynchronous Execution]]: остальные заметки углубляют их разделы. Подтема [[Programming/index|Programming]].
 
 ## Contents
 

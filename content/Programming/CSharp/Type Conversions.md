@@ -2,8 +2,8 @@
 publish: true
 title: Type Conversions
 created: 2026-12-06
-modified: 2026-12-13T14:49:53.825Z
-published: 2026-12-13T14:49:53.825Z
+modified: 2026-12-14T16:20:54.806Z
+published: 2026-12-14T16:20:54.806Z
 tags:
   - csharp
   - type-conversions
@@ -119,7 +119,7 @@ Unboxing — извлечение value type из `object`. Runtime провер
 object qty = reader["Quantity"];   // колонка int: в коробке int, а не long
 long a = (long)qty;                // ❌ InvalidCastException: unboxing только в точный тип
 long b = (long)(int)qty;           // ✅ unboxing в int, затем widening в long
-long c = Convert.ToInt64(qty);     // ✅ читает любое упакованное число через IConvertible
+long c = Convert.ToInt64(qty);     // ✅ читает любое забоксенное число через IConvertible
 ```
 
 `IConvertible` — интерфейс с методами `ToInt32`, `ToInt64` и т.д., его реализуют все встроенные числовые типы, `string`, `DateTime` и `DBNull`. `Convert.ToInt64(object)` вызывает `IConvertible.ToInt64` того типа, что лежит в коробке, поэтому точный тип знать не нужно.
@@ -240,7 +240,7 @@ Guid g = (Guid)boxed;    // ❌ InvalidCastException: оператор не вы
 cmd.CommandText = "SELECT COUNT(*) FROM orders WHERE customer_id = @customerId AND status = 'Open'";
 // ❌ BAD: SQL Server вернул boxed int, PostgreSQL — boxed long → InvalidCastException
 var open = (int)await cmd.ExecuteScalarAsync(ct);
-// ✅ GOOD: Convert читает любое упакованное число через IConvertible
+// ✅ GOOD: Convert читает любое забоксенное число через IConvertible
 open = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
 ```
 

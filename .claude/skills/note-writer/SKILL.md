@@ -23,7 +23,9 @@ how the thing works, where it breaks, and how to answer questions about it.
 - **Language:** the note body and `summary` are in **Russian**. Technical terms stay in **English**
   (`Thread Pool`, `state machine`, `deadlock`, `ConfigureAwait`). Frontmatter `title`, all `##`/`###`
   headings, code, and code comments for identifiers stay in English. Explanatory code comments are
-  in Russian.
+  in Russian. A term is written the way developers say it aloud, not as the Russian docs translate
+  it: `stack frame`, not «кадр стека»; «JIT инлайнит», not «встраивает». The word list and the
+  validator check: [`references/terminology.md`](references/terminology.md).
 - **How this reader learns** — the patterns, examples, and anti-patterns in
   [`references/reader-profile.md`](references/reader-profile.md). Read it before drafting.
 

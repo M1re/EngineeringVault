@@ -1,13 +1,19 @@
 ---
-title: "Prompt Engineering"
-summary: "Как разложить промпт по ролям, получить от LLM JSON по схеме через constrained decoding, проверить его кодом с одним retry, версионировать промпт как код и не сломать prompt caching."
-tags: [llm, ai-engineering, prompt-engineering, structured-output]
-status: done
 publish: true
+title: Prompt Engineering
+created: 2026-12-07
+modified: 2026-12-14T16:30:47.346Z
+published: 2026-12-14T16:30:47.346Z
+tags:
+  - llm
+  - ai-engineering
+  - prompt-engineering
+  - structured-output
+summary: Как разложить промпт по ролям, получить от LLM JSON по схеме через constrained decoding, проверить его кодом с одним retry, версионировать промпт как код и не сломать prompt caching.
+status: done
 order: 5
 prereqs:
   - "[[LLM Fundamentals]]"
-created: 2026-12-07
 ---
 
 > [!summary]

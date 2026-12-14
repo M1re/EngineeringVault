@@ -69,7 +69,9 @@ missed: fabrication, hand-waving, and sloppiness — before it reaches readers.
 8. **Format pass.** Body in Russian with technical terms in English; headings in English. Each
    section opens with its question or problem, explains the mechanism, and has real-domain code (no
    foo/bar). Questions are interview cards answered the way a senior answers. Version notes are text
-   ("(.NET 8+)").
+   ("(.NET 8+)"). Terms as developers say them aloud: flag every dictionary translation nobody uses
+   in speech («кадр стека», «встраивание», «упаковка», «продолжение» for continuation) as a
+   must-fix; the list is `.claude/skills/note-writer/references/terminology.md`.
 
 ## What you produce
 

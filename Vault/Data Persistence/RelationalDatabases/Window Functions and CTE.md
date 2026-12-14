@@ -3,7 +3,7 @@ title: "Window Functions and CTE"
 tags: []
 status: new
 publish: true
-order: 7
+order: 5
 created: 2026-12-10
 ---
 

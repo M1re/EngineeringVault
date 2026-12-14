@@ -1,14 +1,20 @@
 ---
-title: "Chunking"
-summary: "Как сплиттеры выбирают границу chunk, когда окупается semantic chunking, как искать по маленьким кускам и отдавать большие, как вернуть chunk контекст документа и как честно сравнить две стратегии chunking."
-tags: [chunking, rag, embeddings, ai-engineering]
-status: done
 publish: true
+title: Chunking
+created: 2026-12-07
+modified: 2026-12-14T16:30:47.395Z
+published: 2026-12-14T16:30:47.395Z
+tags:
+  - chunking
+  - rag
+  - embeddings
+  - ai-engineering
+summary: Как сплиттеры выбирают границу chunk, когда окупается semantic chunking, как искать по маленьким кускам и отдавать большие, как вернуть chunk контекст документа и как честно сравнить две стратегии chunking.
+status: done
 order: 4
 prereqs:
   - "[[Vector Search]]"
   - "[[RAG]]"
-created: 2026-12-07
 ---
 
 > [!summary]

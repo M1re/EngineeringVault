@@ -1,11 +1,16 @@
 ---
-title: "Dependency Injection"
-summary: "DI-контейнер создаёт объекты и передаёт им зависимости через конструктор, а lifetime (Transient, Scoped, Singleton) решает, сколько живёт каждый экземпляр; главная ошибка — короткоживущий сервис, захваченный долгоживущим."
-tags: [dependency-injection, aspnet-core, service-lifetime]
-status: done
 publish: true
-order: 1
+title: Dependency Injection
 created: 2026-07-09
+modified: 2026-12-14T16:30:47.697Z
+published: 2026-12-14T16:30:47.697Z
+tags:
+  - dependency-injection
+  - aspnet-core
+  - service-lifetime
+summary: DI-контейнер создаёт объекты и передаёт им зависимости через конструктор, а lifetime (Transient, Scoped, Singleton) решает, сколько живёт каждый экземпляр; главная ошибка — короткоживущий сервис, захваченный долгоживущим.
+status: done
+order: 1
 ---
 
 > [!summary]

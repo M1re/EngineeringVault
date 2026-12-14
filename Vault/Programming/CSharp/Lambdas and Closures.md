@@ -191,7 +191,7 @@ public decimal TotalWithDiscount(IReadOnlyList<Order> orders, decimal discount)
 
 Pricing endpoint в API заказов. Скидка клиента берётся из `ConcurrentDictionary<int, decimal>`, почти каждый запрос попадает в кэш.
 
-Симптом: dotnet-counters показывает высокий allocation rate и частые Gen0 GC. В профайлере среди главных аллокаций — closure-класс компилятора и `Func<int, decimal>`, хотя factory на попаданиях в кэш не вызывается.
+Симптом: dotnet-counters показывает высокий allocation rate и частые Gen0 GC. В профайлере среди главных аллокаций — closure-класс компилятора и `Func<int, decimal>`, хотя factory на cache hit не вызывается.
 
 Причина: lambda захватывает `region` и `this`, потому что вызывает instance-метод `LoadDiscount`. Аргументы вычисляются до вызова `GetOrAdd`, поэтому closure и delegate создаются на каждом запросе.
 
@@ -200,7 +200,7 @@ public sealed class PricingService(IDiscountRepository repository)
 {
     private readonly ConcurrentDictionary<int, decimal> _discounts = new();
 
-    // ❌ BAD: closure (this + region) и delegate на каждом запросе, даже при попадании в кэш
+    // ❌ BAD: closure (this + region) и delegate на каждом запросе, даже при cache hit
     public decimal GetDiscount(int customerId, string region) =>
         _discounts.GetOrAdd(customerId, id => LoadDiscount(id, region));
 
@@ -217,7 +217,7 @@ public sealed class PricingService(IDiscountRepository repository)
 }
 ```
 
-Исправление: перегрузка `GetOrAdd<TArg>` и `static` lambda. Попадание в кэш больше не аллоцирует ни closure, ни delegate. При гонке за один ключ factory может выполниться несколько раз, хотя в словарь попадёт одно значение, поэтому `LoadDiscount` должен быть безопасен для повтора.
+Исправление: перегрузка `GetOrAdd<TArg>` и `static` lambda. Cache hit больше не аллоцирует ни closure, ни delegate. При гонке за один ключ factory может выполниться несколько раз, хотя в словарь попадёт одно значение, поэтому `LoadDiscount` должен быть безопасен для повтора.
 
 ## Questions
 

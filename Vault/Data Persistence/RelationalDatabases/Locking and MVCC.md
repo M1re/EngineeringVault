@@ -3,7 +3,7 @@ title: "Locking and MVCC"
 tags: []
 status: new
 publish: true
-order: 4
+order: 12
 created: 2026-12-10
 ---
 

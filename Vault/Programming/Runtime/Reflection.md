@@ -25,7 +25,7 @@ created: 2026-07-09
 Чем платим:
 
 - `GetProperty("Total")` ищет public свойство по строке и возвращает `null`, если его нет. Компилятор имя не проверяет: переименованное свойство сломается только в runtime.
-- `GetValue` возвращает `object?`. Значение `decimal` упаковывается в новый объект в куче (boxing, см. [[Value vs Reference Types]]).
+- `GetValue` возвращает `object?`. Значение `decimal` боксится в новый объект в куче (boxing, см. [[Value vs Reference Types]]).
 - Сбор metadata стоит времени и памяти.
 
 Поэтому metadata читают один раз, а не на каждой строке:
@@ -107,7 +107,7 @@ string[] headers = typeof(Order).GetProperties()
 
 Как зарегистрировать в DI все реализации `IOrderHandler<TEvent>` из сборки, не перечисляя их руками?
 
-Open (открытый) generic-тип — `typeof(IOrderHandler<>)`: параметр не подставлен, это шаблон, generic type definition. Closed (закрытый) — `IOrderHandler<OrderPlaced>`: все параметры подставлены. Создать экземпляр можно только closed-типа.
+Open generic-тип — `typeof(IOrderHandler<>)`: параметр не подставлен; в Reflection такой тип называется generic type definition. Closed — `IOrderHandler<OrderPlaced>`: все параметры подставлены. Создать экземпляр можно только closed-типа.
 
 - `IsGenericType` — generic ли тип;
 - `GetGenericTypeDefinition()` — `IOrderHandler<OrderPlaced>` → `IOrderHandler<>`;
@@ -139,7 +139,7 @@ Trim-анализ такой код замечает: `Assembly.GetTypes()` по
 
 Базовый путь — `MethodBase.Invoke(object? obj, object?[]? parameters)`. Его сигнатура показывает, чем он платит:
 
-- аргументы едут в массиве `object?[]`, результат — `object?`, и value type при этом упаковывается (boxing, см. [[Value vs Reference Types]]);
+- аргументы едут в массиве `object?[]`, результат — `object?`, и value type при этом боксится (boxing, см. [[Value vs Reference Types]]);
 - неверное число аргументов даёт `TargetParameterCountException`, неверные типы — `ArgumentException`;
 - исключение из самого метода приходит обёрнутым в `TargetInvocationException`.
 

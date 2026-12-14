@@ -1,14 +1,20 @@
 ---
-title: "RAG"
-summary: "RAG кладёт найденные факты в промпт, grounding требует, чтобы каждое утверждение ответа опиралось на эти факты, а проверки в коде решают, можно ли показать ответ пользователю."
-tags: [rag, grounding, llm, ai-engineering]
-status: done
 publish: true
+title: RAG
+created: 2026-12-07
+modified: 2026-12-14T16:30:47.428Z
+published: 2026-12-14T16:30:47.428Z
+tags:
+  - rag
+  - grounding
+  - llm
+  - ai-engineering
+summary: RAG кладёт найденные факты в промпт, grounding требует, чтобы каждое утверждение ответа опиралось на эти факты, а проверки в коде решают, можно ли показать ответ пользователю.
+status: done
 order: 1
 prereqs:
   - "[[LLM Fundamentals]]"
   - "[[Prompt Engineering]]"
-created: 2026-12-07
 ---
 
 > [!summary]

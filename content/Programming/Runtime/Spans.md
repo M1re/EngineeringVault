@@ -2,13 +2,13 @@
 publish: true
 title: Span and Memory
 created: 2026-07-09
-modified: 2026-12-14T10:51:34.957Z
-published: 2026-12-14T10:51:34.957Z
+modified: 2026-12-14T16:30:47.799Z
+published: 2026-12-14T16:30:47.799Z
 tags:
   - span
   - memory-management
   - performance
-summary: "Срезы без копий, правила ref struct, stackalloc, Memory<T> для async-кода, ArrayPool и MemoryPool: как убрать аллокации с горячего пути и не получить чужие данные в ответе."
+summary: "Slice без копий, правила ref struct, stackalloc, Memory<T> для async-кода, ArrayPool и MemoryPool: как убрать аллокации с горячего пути и не получить чужие данные в ответе."
 status: done
 order: 5
 prereqs:
@@ -22,16 +22,16 @@ prereqs:
 
 ## Span<T> and Slicing
 
-Как распарсить строку заказа `"SKU-42;3;19.90"` без единой аллокации? Начнём с того, почему `Substring` аллоцирует новую строку, а срез `ReadOnlySpan<char>` — нет.
+Как распарсить строку заказа `"SKU-42;3;19.90"` без единой аллокации? Начнём с того, почему `Substring` аллоцирует новую строку, а slice `ReadOnlySpan<char>` — нет.
 
-`Span<T>` — окно в непрерывный кусок памяти: массив, `string` (как `ReadOnlySpan<char>`) или память из `stackalloc`. Он хранит две вещи: ссылку на элементы и длину. Срез создаёт новый span со сдвинутым началом и меньшей длиной. Данные при этом не копируются.
+`Span<T>` — окно в непрерывный кусок памяти: массив, `string` (как `ReadOnlySpan<char>`) или память из `stackalloc`. Он хранит две вещи: ссылку на элементы и длину. Slice создаёт новый span со сдвинутым началом и меньшей длиной. Данные при этом не копируются.
 
-Значит, span — это окно в чужие данные. Запись через срез меняет исходный массив:
+Значит, span — это окно в чужие данные. Запись через slice меняет исходный массив:
 
 ```csharp
 decimal[] prices = [19.90m, 4.50m, 7.00m];
 Span<decimal> firstTwo = prices.AsSpan(0, 2);
-firstTwo[0] = 0m; // prices[0] тоже стал 0: срез не копирует данные
+firstTwo[0] = 0m; // prices[0] тоже стал 0: slice не копирует данные
 ```
 
 `string.AsSpan()` возвращает `ReadOnlySpan<char>` над теми же символами. `text[1..4]` и `array[1..4]` копируют (новая строка и новый массив), `span[1..4]` — нет.
@@ -50,7 +50,7 @@ ReadOnlySpan<char> span = line.AsSpan();
 int quantity = 0, field = 0;
 foreach (Range r in span.Split(';'))
 {
-    if (field == 1) { quantity = int.Parse(span[r]); break; } // срез, без новой строки
+    if (field == 1) { quantity = int.Parse(span[r]); break; } // slice, без новой строки
     field++;
 }
 ```
@@ -61,7 +61,7 @@ foreach (Range r in span.Split(';'))
 
 Почему компилятор не даёт положить `Span<T>` в поле класса или использовать его после `await`?
 
-`ref struct` — тип, экземпляры которого живут только на стеке и не могут попасть в кучу. `Span<T>` и `ReadOnlySpan<T>` — ref struct. Причины две. Span хранит `ref T`, который может указывать в середину массива (interior pointer), а такие ссылки GC разрешает только на стеке. И span — два поля: на куче другой поток мог бы прочитать новую ссылку со старой длиной (tearing). Плюс span может указывать на `stackalloc`-память кадра, которой не станет после `return`. Поэтому компилятор запрещает:
+`ref struct` — тип, экземпляры которого живут только на стеке и не могут попасть в кучу. `Span<T>` и `ReadOnlySpan<T>` — ref struct. Причины две. Span хранит `ref T`, который может указывать в середину массива (interior pointer), а такие ссылки GC разрешает только на стеке. И span — два поля: на куче другой поток мог бы прочитать новую ссылку со старой длиной (tearing). Плюс span может указывать на `stackalloc`-память во frame метода, которой не станет после `return`. Поэтому компилятор запрещает:
 
 - делать его полем класса или обычной struct;
 - приводить к `object` (boxing);
@@ -81,7 +81,7 @@ public sealed class SignatureBuffer
 {
     private readonly byte[] _data = new byte[32];
     public Span<byte> Shared() => _data; // можно: массив в куче переживёт метод
-    public Span<byte> Temp() { Span<byte> temp = stackalloc byte[32]; return temp; } // CS8352: кадра не станет после return
+    public Span<byte> Temp() { Span<byte> temp = stackalloc byte[32]; return temp; } // CS8352: frame не станет после return
 }
 ```
 
@@ -91,7 +91,7 @@ public sealed class SignatureBuffer
 
 Когда `stackalloc` выгоднее массива из `ArrayPool`, и чем он опасен?
 
-`stackalloc` резервирует буфер в кадре текущего метода. Буфер исчезает, когда метод возвращает управление, раньше освободить его нельзя. Как устроены кадры, разобрано в [[Stack vs Heap]]. Если результат присвоить `Span<T>`, `unsafe` не нужен.
+`stackalloc` резервирует буфер во frame текущего метода. Буфер исчезает, когда метод возвращает управление, раньше освободить его нельзя. Как устроены stack frame, разобрано в [[Stack vs Heap]]. Если результат присвоить `Span<T>`, `unsafe` не нужен.
 
 Что это даёт: память не в куче, GC её не собирает. И нет `Return`, который можно забыть.
 
@@ -114,7 +114,7 @@ static bool IsValidSignature(ReadOnlySpan<byte> secret, ReadOnlySpan<byte> body,
 2. Не в цикле: память уходит только при выходе из метода, поэтому буфер выделяют до цикла и переиспользуют.
 3. Содержимое нового буфера не определено: сначала пишем, потом читаем.
 
-Шаблон с порогом: маленькая длина — `stackalloc`, большая — `ArrayPool<T>.Shared.Rent`.
+Pattern с порогом: маленькая длина — `stackalloc`, большая — `ArrayPool<T>.Shared.Rent`.
 
 ## Memory<T> and async
 
@@ -126,7 +126,7 @@ static bool IsValidSignature(ReadOnlySpan<byte> secret, ReadOnlySpan<byte> body,
 
 `Stream.ReadAsync(Memory<byte>, CancellationToken)` возвращает `ValueTask<int>`: число прочитанных байт. Оно может быть меньше буфера, а 0 значит конец потока. Поэтому дальше режем по `read`, а не по длине буфера.
 
-Рабочий шаблон: async-метод держит `Memory<T>`, а синхронную работу между `await` делает метод, который принимает span. Документация так и советует: в синхронном API параметр — `Span<T>`.
+Рабочий pattern: async-метод держит `Memory<T>`, а синхронную работу между `await` делает метод, который принимает span. Документация так и советует: в синхронном API параметр — `Span<T>`.
 
 ```csharp
 async Task<int> CountLinesInChunkAsync(Stream body, byte[] buffer, CancellationToken ct)
@@ -139,13 +139,13 @@ async Task<int> CountLinesInChunkAsync(Stream body, byte[] buffer, CancellationT
 static int CountLines(ReadOnlySpan<byte> data) => data.Count((byte)'\n');
 ```
 
-Для строк есть `string.AsMemory()`: он даёт `ReadOnlyMemory<char>`, и такой срез строки можно сохранить в поле или передать в async-метод.
+Для строк есть `string.AsMemory()`: он даёт `ReadOnlyMemory<char>`, и такой slice строки можно сохранить в поле или передать в async-метод.
 
 `Memory<T>` можно хранить, поэтому появляется вопрос владения. Правила из официальных guidelines:
 
 1. У буфера один владелец, и освобождает буфер он. Владение можно передать, после этого прежний владелец буфер не трогает.
 2. Метод принимает `Memory<T>` и возвращает `Task` — он не использует буфер после того, как задача завершилась, упала или отменена.
-3. Потребитель не держит ссылку на буфер после того, как владелец его освободил.
+3. Код, которому передали буфер, не держит ссылку на него после того, как владелец буфер освободил.
 
 ## ArrayPool and MemoryPool
 
@@ -270,14 +270,14 @@ public async Task WriteAsync(IMemoryOwner<byte> owner, int length) // AuditWrite
 > Правило: у буфера один владелец, и после передачи прежний владелец буфер не трогает.
 
 > [!qard]- Как распарсить строку без аллокаций, и где аллокация всё равно появится?
-> `line.AsSpan()`, затем срезы: в отличие от `Substring`, они ничего не копируют. Поля режет `Split` на span: он отдаёт `Range` вместо `string[]`.
-> Аллокация появляется в `ToString()` и `new string(span)`, то есть там, где из среза делают строку.
+> `line.AsSpan()`, затем slice: в отличие от `Substring`, он ничего не копирует. Поля режет `Split` на span: он отдаёт `Range` вместо `string[]`.
+> Аллокация появляется в `ToString()` и `new string(span)`, то есть там, где из slice делают строку.
 > Это стоит делать только на горячем пути и после замера: код с span сложнее.
 
 > [!qard]- Когда `stackalloc` уместен, а когда опасен?
 > Уместен для маленького буфера известного размера в синхронном коде: нет кучи, нет GC, нечего возвращать в пул.
 > Опасен, когда длину задаёт вход: переполнение стека процесс не переживает. Нужен порог (в примере документации 1024 байта) и `ArrayPool` выше него.
-> Ещё он не для циклов: каждая итерация добавляет буфер в кадр до выхода из метода.
+> Ещё он не для циклов: каждая итерация добавляет буфер во frame до выхода из метода.
 
 > [!qard]- Какие ошибки делают с `ArrayPool<T>`, и чем помогает `MemoryPool<T>`?
 > Массив длиннее запрошенного и хранит старые данные, а в ответ пишут весь массив. Используют массив после `Return` или возвращают дважды: это use-after-free и double-free, порча и утечка данных.
@@ -287,7 +287,7 @@ public async Task WriteAsync(IMemoryOwner<byte> owner, int length) // AuditWrite
 ## Related
 
 - [[Programming/Runtime/index|Runtime & Memory]] — все заметки темы.
-- [[Stack vs Heap]] — кадры стека, размер стека, почему `StackOverflowException` убивает процесс.
+- [[Stack vs Heap]] — stack frame, размер стека, почему `StackOverflowException` убивает процесс.
 - [[Value vs Reference Types]] — семантика копирования, `readonly struct`, `in`.
 - [[Garbage Collection]] — pinning, LOH, POH.
 - [[Object Pooling]] — устройство пулов, `ObjectPool<T>`, размеры пулов, `SkipLocalsInit`.

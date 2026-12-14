@@ -1,10 +1,10 @@
 ---
-title: "PostgreSQL Indexes"
+title: "SQL Basics"
 tags: []
 status: new
 publish: true
-order: 4
-created: 2026-12-10
+order: 1
+created: 2026-12-14
 ---
 
 > [!warning] Stub

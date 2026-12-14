@@ -2,8 +2,8 @@
 publish: true
 title: Exceptions
 created: 2026-07-09
-modified: 2026-12-14T10:51:13.045Z
-published: 2026-12-14T10:51:13.045Z
+modified: 2026-12-14T16:20:54.801Z
+published: 2026-12-14T16:20:54.801Z
 tags:
   - csharp
   - exceptions
@@ -111,7 +111,7 @@ public sealed class InsufficientFundsException : Exception
 
 `throw;` внутри `catch` бросает то же исключение дальше. `StackTrace` сохраняется, место исходного `throw` в нём видно.
 
-`throw ex;` перезаписывает `StackTrace`. След начинается в текущем методе, а кадры между ним и местом падения теряются. Эту ошибку ловит анализатор CA2200.
+`throw ex;` перезаписывает `StackTrace`. След начинается в текущем методе, а frames между ним и местом падения теряются. Эту ошибку ловит анализатор CA2200.
 
 Третий вариант — обернуть: бросить новое исключение, а исходное передать как `InnerException`. Так слой добавляет контекст («платёж заказа 42 не прошёл»), а причина остаётся внутри. `ToString()` печатает всю цепочку вместе со stack traces.
 
@@ -154,7 +154,7 @@ flowchart TD
     B -->|"подходящего catch нет"| E["CLR завершает поток,<br/>обычно и приложение"]
 ```
 
-Повторять запрос стоит только при 429 и 503. `StatusCode` имеет тип `HttpStatusCode?` и равен `null`, если исключение не про ответ сервера, тогда шаблон просто не совпадёт:
+Повторять запрос стоит только при 429 и 503. `StatusCode` имеет тип `HttpStatusCode?` и равен `null`, если исключение не про ответ сервера, тогда pattern просто не совпадёт:
 
 ```csharp
 catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.TooManyRequests

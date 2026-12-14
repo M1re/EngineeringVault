@@ -23,7 +23,7 @@ created: 2026-12-06
 - `==` — статический оператор: компилятор выбирает его по compile-time типам операндов. Класс переопределил `Equals`, но не перегрузил `==` — `==` всё ещё сравнивает ссылки.
 - `Object.ReferenceEquals(a, b)` проверяет identity — один ли это объект — и перегрузки `==` не видит.
 
-Пример: две единицы, упакованные в `object` (boxing), — два разных объекта в куче. `a == b` сравнивает ссылки и даёт `false`, а `a.Equals(b)` вызывает `Int32.Equals` и даёт `true`.
+Пример: две единицы, забоксенные в `object` (boxing), — два разных объекта в куче. `a == b` сравнивает ссылки и даёт `false`, а `a.Equals(b)` вызывает `Int32.Equals` и даёт `true`.
 
 ```csharp
 object a = 1; object b = 1;     // две разные коробки с int внутри
@@ -38,15 +38,15 @@ Console.WriteLine(a.Equals(b)); // True: Int32.Equals сравнивает зн�
 Почему `Dictionary<OrderKey, Order>` не находит заказ по ключу, который только что положили?
 
 `Dictionary` ищет ключ в два шага:
-1. Вызывает `GetHashCode` у ключа и по hash code выбирает корзину (bucket).
-2. В корзине у каждой записи сначала сравнивает сохранённый hash code и только при совпадении вызывает `Equals`. По умолчанию сравнивает `EqualityComparer<TKey>.Default`: он берёт `IEquatable<T>.Equals(T)`, если тип его реализует, иначе override `Object.Equals`.
+1. Вызывает `GetHashCode` у ключа и по hash code выбирает bucket.
+2. В bucket-е у каждой записи сначала сравнивает сохранённый hash code и только при совпадении вызывает `Equals`. По умолчанию сравнивает `EqualityComparer<TKey>.Default`: он берёт `IEquatable<T>.Equals(T)`, если тип его реализует, иначе override `Object.Equals`.
 
 Отсюда контракт `Object.GetHashCode`:
 1. Равные по `Equals` объекты дают один hash code; неравные могут совпасть, это collision.
 2. Hash code не меняется, пока не меняется состояние, от которого зависит `Equals`. Гарантия действует только в пределах одного запуска.
 3. Поэтому его не сохраняют в БД, не сериализуют и не передают в другой процесс.
 
-Переопределили `Equals` без `GetHashCode` — нарушено правило 1: равные ключи попадают в разные корзины, и поиск молча промахивается. Компилятор выдаёт warning CS0659, level 3.
+Переопределили `Equals` без `GetHashCode` — нарушено правило 1: равные ключи попадают в разные buckets, и поиск молча промахивается. Компилятор выдаёт warning CS0659, level 3.
 
 ```csharp
 // ❌ BAD: Equals по полям, GetHashCode по ссылке (warning CS0659)
@@ -60,7 +60,7 @@ cache[new OrderKey("C-7", "1001")] = order;
 cache.ContainsKey(new OrderKey("C-7", "1001")); // почти всегда false: hash code другой, до Equals дело не доходит
 ```
 
-`return 0;` из `GetHashCode` контракт не нарушает, и ключ по-прежнему найдётся. Но все ключи лягут в одну корзину, и каждый поиск пройдёт по всем записям с `Equals`: O(n) вместо O(1).
+`return 0;` из `GetHashCode` контракт не нарушает, и ключ по-прежнему найдётся. Но все ключи лягут в один bucket, и каждый поиск пройдёт по всем записям с `Equals`: O(n) вместо O(1).
 
 Самый простой правильный ключ — `record`. Компилятор генерирует `Equals`, `GetHashCode`, `==` и `!=` по всем полям, включая backing fields auto-property и поля базового record, и сравнивает ещё runtime type через `EqualityContract`. Свои `GetHashCode` и `Equals(OrderKey?)` объявить можно (лучше оба сразу), `==`, `!=` и `Equals(object)` — нет. Подробнее в [[Records]].
 
@@ -162,14 +162,14 @@ public override int GetHashCode() // OrderLinesKey: ключ из строк з�
 Как `Dictionary<OrderKey, Order>` устроен внутри, и когда поиск по ключу перестаёт быть O(1)?
 
 Устройство в текущей реализации:
-- `int[] _buckets` — для каждой корзины номер первой записи её цепочки (1-based).
+- `int[] _buckets` — для каждого bucket — номер первой записи его цепочки (1-based).
 - `Entry[] _entries` — сами записи: `hashCode`, `next`, `key`, `value`.
-- `next` — индекс следующей записи той же корзины, `-1` — конец цепочки. Это separate chaining: ключи одной корзины связаны в список, а не ищут свободное место в массиве.
+- `next` — индекс следующей записи того же bucket, `-1` — конец цепочки. Это separate chaining: ключи одного bucket связаны в список, а не ищут свободное место в массиве.
 
 Поиск по шагам:
 1. `GetHashCode` вызывается один раз, через comparer.
-2. Индекс корзины = hash mod `_buckets.Length`.
-3. Из корзины берётся первая запись цепочки.
+2. Индекс bucket = hash mod `_buckets.Length`.
+3. Из bucket берётся первая запись цепочки.
 4. У записи сначала сравнивается сохранённый `hashCode`, и только при совпадении вызывается `Equals`.
 5. Нет совпадения — переход по `next`. Поиск заканчивается на совпадении или на `next == -1`.
 
@@ -178,7 +178,7 @@ public override int GetHashCode() // OrderLinesKey: ключ из строк з�
 Resize: когда `_entries` заполнен, текущая реализация берёт простое число не меньше удвоенного `Count` и раскладывает записи по сохранённому `hashCode`, не вызывая `GetHashCode` заново. Документация оценивает такой `Add` в O(n). Когда размер известен заранее, передают `capacity`, и промежуточных resize нет.
 
 ```csharp
-var cache = new Dictionary<OrderKey, Order>(capacity: orders.Count); // без промежуточных resize и перераскладки по корзинам
+var cache = new Dictionary<OrderKey, Order>(capacity: orders.Count); // без промежуточных resize и перераскладки по buckets
 ```
 
 `HashSet<T>` устроен так же, только без value; детали — в [[Collections Internals]].
@@ -208,13 +208,13 @@ var customers = new Dictionary<string, Customer>(StringComparer.OrdinalIgnoreCas
 
 ## Pitfalls & Trade-offs
 
-1. **Изменяемый ключ в `HashSet` или `Dictionary`.** `GetHashCode` у `Order` считается по `Status`. Оплата меняет `Status`: объект лежит в корзине старого hash, поиск идёт по новому, и заказ «теряется» в hash-таблице. Один заказ обработают дважды. Исправление: не хешировать поля, которые меняются, пока объект лежит в коллекции. Entity оставляет равенство по ссылке, а множество строят по стабильному значению: `OrderKey` или `HashSet<int>` уже сохранённых `Id`.
+1. **Изменяемый ключ в `HashSet` или `Dictionary`.** `GetHashCode` у `Order` считается по `Status`. Оплата меняет `Status`: объект лежит в bucket старого hash, поиск идёт по новому, и заказ «теряется» в hash-таблице. Один заказ обработают дважды. Исправление: не хешировать поля, которые меняются, пока объект лежит в коллекции. Entity оставляет равенство по ссылке, а множество строят по стабильному значению: `OrderKey` или `HashSet<int>` уже сохранённых `Id`.
    ```csharp
    var inProgress = new HashSet<Order> { order }; // hash code по Status = Pending
    order.MarkPaid();                              // Status = Paid, hash code другой
-   inProgress.Contains(order);                    // может вернуть false: ищем в другой корзине
+   inProgress.Contains(order);                    // может вернуть false: ищем в другом bucket
    ```
-2. **Comparer, у которого `Equals` и `GetHashCode` не согласованы.** `Equals` игнорирует регистр, `GetHashCode` нет. Равные ключи попадают в разные корзины: в `HashSet` появляются дубликаты, `Dictionary` промахивается. Исправление: hash от того же comparer, `StringComparer.OrdinalIgnoreCase.GetHashCode(c.Code)`.
+2. **Comparer, у которого `Equals` и `GetHashCode` не согласованы.** `Equals` игнорирует регистр, `GetHashCode` нет. Равные ключи попадают в разные buckets: в `HashSet` появляются дубликаты, `Dictionary` промахивается. Исправление: hash от того же comparer, `StringComparer.OrdinalIgnoreCase.GetHashCode(c.Code)`.
    ```csharp
    var byCode = EqualityComparer<Customer>.Create((x, y) => string.Equals(x?.Code, y?.Code, StringComparison.OrdinalIgnoreCase),
        c => c.Code.GetHashCode()); // ❌ "c-7" и "C-7" равны, но hash разный
@@ -257,7 +257,7 @@ var deduped = rows.Select(ParseOrder).DistinctBy(o => (o.CustomerId, o.Number));
 
 > [!qard]- Чем `==` отличается от `Equals`, и почему вместе с `Equals` переопределяют `GetHashCode`?
 > `Equals` — виртуальный, вызывается override реального типа. `==` — статический оператор; без перегрузки он сравнивает ссылки, даже при переопределённом `Equals`.
-> `Dictionary` по `GetHashCode` выбирает корзину и только в ней сравнивает `Equals`. Равные объекты с разным hash code попадают в разные корзины, и поиск молча промахивается (CS0659).
+> `Dictionary` по `GetHashCode` выбирает bucket и только в нём сравнивает `Equals`. Равные объекты с разным hash code попадают в разные buckets, и поиск молча промахивается (CS0659).
 > Проще всего взять `record`, иначе `HashCode.Combine` по тем же полям. Поля ключа не должны меняться, пока объект лежит в словаре.
 
 > [!qard]- Какие правила у контракта `Equals`, и как наследование ломает симметрию?
@@ -271,13 +271,13 @@ var deduped = rows.Select(ParseOrder).DistinctBy(o => (o.CustomerId, o.Number));
 > На практике пишут `sealed record`. Руками — когда тип наследует от класса, который не record. У изменяемого класса `==` не перегружают.
 
 > [!qard]- Как `Dictionary` устроен внутри, и что будет, если `GetHashCode` возвращает константу?
-> В текущей реализации это массив корзин `_buckets` и массив записей `_entries`. Запись хранит `hashCode`, `key`, `value` и `next` — индекс следующей записи той же корзины.
-> Поиск: hash один раз, корзина = hash mod длина, проход по цепочке, сравнение сохранённого hash, затем `Equals`.
+> В текущей реализации это массив buckets `_buckets` и массив записей `_entries`. Запись хранит `hashCode`, `key`, `value` и `next` — индекс следующей записи того же bucket.
+> Поиск: hash один раз, bucket = hash mod длина, проход по цепочке, сравнение сохранённого hash, затем `Equals`.
 > Константный hash контракт не нарушает, ключи находятся. Но все ключи в одной цепочке, и каждый поиск становится O(n).
 
 > [!qard]- Когда нужен `IEqualityComparer<T>`, а не override `Equals`?
 > Когда тип не ваш (`string`), когда одному типу нужно разное равенство в разных местах и когда entity должна сохранить равенство по ссылке.
-> Comparer передают в конструктор `Dictionary`/`HashSet` или в LINQ. Его `Equals` и `GetHashCode` обязаны быть согласованы, иначе равные ключи попадут в разные корзины.
+> Comparer передают в конструктор `Dictionary`/`HashSet` или в LINQ. Его `Equals` и `GetHashCode` обязаны быть согласованы, иначе равные ключи попадут в разные buckets.
 > Для строк без учёта регистра берут готовый `StringComparer.OrdinalIgnoreCase`. Если хватает ключа, проще `DistinctBy`.
 
 ## Related

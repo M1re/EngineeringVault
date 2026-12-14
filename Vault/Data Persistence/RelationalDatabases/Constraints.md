@@ -1,10 +1,10 @@
 ---
-title: "VACUUM and Bloat"
+title: "Constraints"
 tags: []
 status: new
 publish: true
-order: 2
-created: 2026-12-10
+order: 7
+created: 2026-12-14
 ---
 
 > [!warning] Stub

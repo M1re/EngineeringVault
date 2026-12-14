@@ -7,6 +7,8 @@ tags:
   - FolderNote
 publish: true
 order: 1
+aliases:
+  - Data Persistence/RelationalDatabases/Relational Databases
 ---
 
 > [!abstract] Scope

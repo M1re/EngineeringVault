@@ -46,6 +46,22 @@ const DONE_SECTIONS = [
 // Labels that talk about the note instead of the topic (author feedback 2026-12-07).
 const META_LABEL = /senior[- ]детал|на собеседовании|senior (объясняет|должен|знает|выбирает|провер|предлагает)|предлагает senior|для senior|интервьюер|не код проекта/i
 
+// Literal translations of English terms that .NET developers do not say aloud ("кадр стека").
+// One home for the list: the note-writer skill's references/terminology.md, section
+// "Checked by the validator": rows `| \`<regex>\` | <write instead> |`, `\|` = a literal `|`.
+const TERMS_FILE = path.join(ROOT, ".claude/skills/note-writer/references/terminology.md")
+const CALQUES = (() => {
+  const md = readFileSync(TERMS_FILE, "utf8").split(/\r?\n/)
+  const start = md.findIndex((l) => /^##\s+Checked by the validator/.test(l))
+  const out = []
+  for (let i = start + 1; start >= 0 && i < md.length && !/^##\s/.test(md[i]); i++) {
+    const cells = md[i].split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"))
+    const m = cells[1]?.match(/^`(.+)`$/)
+    if (m) out.push({ re: new RegExp(m[1], "i"), instead: cells[2] })
+  }
+  return out
+})()
+
 // Note names for wikilink checks. Obsidian resolves `[[name]]` case-insensitively, Quartz does not:
 // a link whose case differs from the file name works in Obsidian and 404s on the site.
 const NOTE_NAMES = new Map() // lower-case name or vault-relative path -> exact spelling
@@ -225,6 +241,11 @@ function checkConcept(file, fm, body, bodyStart, text) {
       report("error", file, n, "no top-level `# Title` in the body (Quartz renders `title`)")
     if (/^>\s*\[!question\]/i.test(line))
       report("error", file, n, "self-test questions are Qard cards: use `> [!qard]-`")
+    const prose = line.replace(/`[^`]*`/g, "").replace(/\[\[[^\]]*\]\]|\]\([^)]*\)|https?:\S+/g, "")
+    for (const c of CALQUES) {
+      const hit = prose.match(c.re)
+      if (hit) report("error", file, n, `literal translation «${hit[0]}…»: write ${c.instead} (see note-writer references/terminology.md)`)
+    }
     if (META_LABEL.test(line))
       report("error", file, n, "meta label («Senior-деталь», «На собеседовании…»): state the fact plainly")
     const dollars = line.replace(/`[^`]*`/g, "").match(/(?<!\\)\$/g)

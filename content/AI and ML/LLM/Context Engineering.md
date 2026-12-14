@@ -1,15 +1,21 @@
 ---
-title: "Context Engineering"
-summary: "Что класть в контекстное окно на каждом вызове модели: бюджеты частей, компактные результаты tools, сжатие истории, долговременная память агента и harness вокруг модели."
-tags: [llm, ai-engineering, ai-agents, context-engineering]
-status: done
 publish: true
+title: Context Engineering
+created: 2026-12-07
+modified: 2026-12-14T16:30:47.281Z
+published: 2026-12-14T16:30:47.281Z
+tags:
+  - llm
+  - ai-engineering
+  - ai-agents
+  - context-engineering
+summary: "Что класть в контекстное окно на каждом вызове модели: бюджеты частей, компактные результаты tools, сжатие истории, долговременная память агента и harness вокруг модели."
+status: done
 order: 11
 prereqs:
   - "[[LLM Internals]]"
   - "[[Prompt Engineering]]"
   - "[[AI Agents]]"
-created: 2026-12-07
 ---
 
 > [!summary]

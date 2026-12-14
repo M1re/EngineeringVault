@@ -2,8 +2,8 @@
 publish: true
 title: Nullable Reference Types
 created: 2026-07-09
-modified: 2026-12-13T14:50:36.051Z
-published: 2026-12-13T14:50:36.051Z
+modified: 2026-12-14T16:20:54.804Z
+published: 2026-12-14T16:20:54.804Z
 tags:
   - csharp
   - nullable-reference-types
@@ -124,7 +124,7 @@ public sealed class Customer { public void Notify() { } }
 | Unreachable | `[DoesNotReturn]` | метод никогда не возвращает управление, всегда бросает | throw helper; код после вызова не анализируется |
 | Unreachable | `[DoesNotReturnIf(bool)]` | метод не возвращает, если аргумент равен этому значению | `Debug.Assert([DoesNotReturnIf(false)] bool condition)` |
 
-Для `out` параметра своего типа пишут `out Order?` с `[NotNullWhen(true)]`. В BCL для generic `out TValue` без `?` используют `[MaybeNullWhen(false)]`. При `false` обещания нет: `order` остаётся `Order?`, то есть maybe-null.
+Для `out` параметра своего типа пишут `out Order?` с `[NotNullWhen(true)]`. В BCL для generic `out TValue` без `?` используют `[MaybeNullWhen(false)]`. При `false` гарантии нет: `order` остаётся `Order?`, то есть maybe-null.
 
 ```csharp
 using System.Diagnostics.CodeAnalysis;
@@ -188,7 +188,7 @@ Learn называет стратегии по значению в `.csproj`:
 1. **Enable as the default.** В проекте `enable`, в начало каждого непереведённого файла — `#nullable disable`. Новые файлы сразу под анализом, и список непереведённых только сокращается. Подходит, когда код активно меняют.
 2. **Disable as the default.** В проекте `disable`, в переведённые файлы — `#nullable enable`. Меньше всего трения для стабильных библиотек, где новой работы мало.
 
-Порядок работы: от листовых типов графа зависимостей наружу. Аннотация типа создаёт новые warnings у его потребителей, поэтому сначала модели и общие библиотеки, потом сервисы.
+Порядок работы: от листовых типов графа зависимостей наружу. Аннотация типа создаёт новые warnings у его клиентов, поэтому сначала модели и общие библиотеки, потом сервисы.
 
 Финиш: в проекте `enable`, директив `#nullable` нет. Инициализаторы `null!` и `default!`, добавленные только чтобы заглушить warnings, заменяют настоящей инициализацией или nullable типом.
 
@@ -231,7 +231,7 @@ Learn называет стратегии по значению в `.csproj`:
    string[] skus = new string[3]; skus[0].Trim(); // NullReferenceException, warning нет
    OrderLine line = default; line.Sku.Trim();     // NullReferenceException, warning нет
    ```
-4. **`WarningsAsErrors nullable` в первый день миграции.** Получаете: новые места, где возможен null, не попадают в main. Платите: команда чинит сборку через `!` и `null!`, а каждый `!` — непроверенное обещание, которое потом искать и снимать. Поэтому флаг разумно включать после перевода проекта или только в уже переведённых проектах. Это наш вывод, а не рекомендация Microsoft.
+4. **`WarningsAsErrors nullable` в первый день миграции.** Получаете: новые места, где возможен null, не попадают в main. Платите: команда чинит сборку через `!` и `null!`, а каждый `!` — непроверенное утверждение, которое потом искать и снимать. Поэтому флаг разумно включать после перевода проекта или только в уже переведённых проектах. Это наш вывод, а не рекомендация Microsoft.
 
 ## In Production
 
@@ -299,7 +299,7 @@ public sealed class Order
 
 > [!qard]- Какие nullable атрибуты вы знаете? Как описать `TryGetOrder` и helper, который заполняет поле из конструктора?
 > Preconditions `AllowNull` / `DisallowNull`, postconditions `MaybeNull` / `NotNull`, условные `NotNullWhen`, `MaybeNullWhen`, `NotNullIfNotNull`, helpers `MemberNotNull` / `MemberNotNullWhen`, `DoesNotReturn` / `DoesNotReturnIf`.
-> `TryGetOrder(Guid id, [NotNullWhen(true)] out Order? order)`: при `true` вызывающий получает not-null, при `false` обещания нет.
+> `TryGetOrder(Guid id, [NotNullWhen(true)] out Order? order)`: при `true` вызывающий получает not-null, при `false` гарантии нет.
 > Helper помечают `[MemberNotNull(nameof(_http))]`, и CS8618 на конструкторах уходит.
 
 > [!qard]- Что значит `T?` для неограниченного `T`, и что вернёт `FirstOrDefault()` для пустого `List<int>`?

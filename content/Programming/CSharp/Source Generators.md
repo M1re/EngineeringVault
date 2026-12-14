@@ -2,8 +2,8 @@
 publish: true
 title: Source Generators
 created: 2026-12-10
-modified: 2026-12-14T11:15:01.902Z
-published: 2026-12-14T11:15:01.902Z
+modified: 2026-12-14T16:20:54.805Z
+published: 2026-12-14T16:20:54.805Z
 tags:
   - source-generators
   - roslyn
@@ -71,7 +71,7 @@ C# 9 разрешил partial method с модификатором доступ�
 
 Какие генераторы из BCL вы используете, и зачем `[LoggerMessage]`, если есть `logger.LogInformation`?
 
-`LogInformation` принимает `params object?[]`. Каждый вызов упаковывает value types в `object`, а каждая запись разбирает шаблон сообщения. `[LoggerMessage]` (.NET 6+) генерирует метод с типизированными параметрами: без boxing и временных аллокаций, а шаблон разбирается один раз при компиляции.
+`LogInformation` принимает `params object?[]`. Каждый вызов боксит value types в `object`, а каждая запись разбирает шаблон сообщения. `[LoggerMessage]` (.NET 6+) генерирует метод с типизированными параметрами: без boxing и временных аллокаций, а шаблон разбирается один раз при компиляции.
 
 Объявление в `OrdersApi`: метод без тела, класс и метод `partial`.
 
@@ -250,9 +250,9 @@ _logger.LogInformation("Payment {PaymentId} for order {OrderId} captured: {Amoun
     paymentId, orderId, amount); // Guid, Guid, decimal → три boxing + массив object?[] на каждый вызов
 ```
 
-1. `LogInformation` принимает `params object?[]`. Компилятор создаёт массив прямо в месте вызова и упаковывает в него два `Guid` и `decimal`.
+1. `LogInformation` принимает `params object?[]`. Компилятор создаёт массив прямо в месте вызова и боксит в него два `Guid` и `decimal`.
 2. Без проверки `IsEnabled` boxing и аллокация `object[]` происходят даже тогда, когда `Information` выключен.
-3. Логгер ничего не пишет, но каждый webhook оставляет в куче четыре короткоживущих объекта: массив и три упакованных значения.
+3. Логгер ничего не пишет, но каждый webhook оставляет в куче четыре короткоживущих объекта: массив и три забоксенных значения.
 
 Симптом: профилировщик аллокаций показывает `object[]`, `Guid` и `decimal` из обработчика webhook, а в логах за это время ни строки `Information`. Анализатор CA1848 «Use the LoggerMessage delegates» нашёл бы этот вызов, но в .NET 10 и 11 он выключен по умолчанию.
 

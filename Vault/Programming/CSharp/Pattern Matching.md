@@ -97,7 +97,7 @@ Positional pattern вызывает `Deconstruct`, и порядок элеме�
 
 ## Relational and Logical Patterns
 
-Как записать тариф доставки по весу посылки без лестницы `if`, и почему `status is not Cancelled or Refunded` пропускает возвраты?
+Как записать тариф доставки по весу посылки без цепочки `if`, и почему `status is not Cancelled or Refunded` пропускает возвраты?
 
 Relational pattern (C# 9) сравнивает значение с константой через `<`, `<=`, `>`, `>=`. Он работает на встроенных числовых типах, включая `decimal`, на `char` и на enums. С `null` relational pattern не совпадает.
 

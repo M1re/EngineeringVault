@@ -28,6 +28,8 @@ its tone). Output: `<work>/draft.md`.
   explains it to a colleague at a whiteboard: plain words, short sentences, a small code example.
   No textbook register, no "Зачем:" / "Механизм:" labels in every section.
 - Body and `summary` in Russian; technical terms, `title`, headings, and code identifiers in English.
+  Terms the way developers say them, never a dictionary translation: read
+  `.claude/skills/note-writer/references/terminology.md` before drafting.
 - Every claim that the plan's `## Verify` list covers (numbers, versions, defaults, APIs, orders,
   failure behaviour) ends with its fact tags: `... в куче [F12]` or `[F3, F7]`. Plain, well-known
   statements need no tag.

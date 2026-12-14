@@ -2,8 +2,8 @@
 publish: true
 title: Benchmarking
 created: 2026-12-10
-modified: 2026-12-14T11:00:47.430Z
-published: 2026-12-14T11:00:47.430Z
+modified: 2026-12-14T16:30:47.714Z
+published: 2026-12-14T16:30:47.714Z
 tags:
   - performance
   - benchmarking
@@ -44,7 +44,7 @@ public static class OrderLineParser
             decimal.Parse(parts[3], CultureInfo.InvariantCulture));
     }
 
-    // Срезы ReadOnlySpan<char>: ни одной промежуточной строки
+    // Slice по ReadOnlySpan<char>: ни одной промежуточной строки
     public static OrderLine ParseWithSpan(string line)
     {
         ReadOnlySpan<char> rest = line.AsSpan();
@@ -176,7 +176,7 @@ Debug-сборку BenchmarkDotNet не запустит: он выдаст ош
 - `Allocated` — управляемая память, выделенная за одну операцию, то есть за один вызов метода.
 - `Gen0` / `Gen1` / `Gen2` — сколько сборок этого поколения приходится на 1000 операций. Что такое поколения — в [[Garbage Collection]].
 
-В примере `WithSplit` выделяет массив и четыре строки на каждый вызов. `WithSpan` в куче ничего не выделяет: `OrderLine` — `record struct`, а срезы span не копируют строку. Пустая колонка `Allocated` и есть доказательство.
+В примере `WithSplit` выделяет массив и четыре строки на каждый вызов. `WithSpan` в куче ничего не выделяет: `OrderLine` — `record struct`, а slice у span не копирует строку. Пустая колонка `Allocated` и есть доказательство.
 
 У доказательства есть граница: `stackalloc` и native heap в `Allocated` не входят. Ноль в колонке значит «ноль управляемых аллокаций», а не «ноль памяти».
 
@@ -248,7 +248,7 @@ public class OrderLineRuntimeBenchmarks
 
 Проект должен таргетировать оба runtime, а на машине должны стоять оба SDK. Без настроек бенчмарки идут на runtime хост-процесса.
 
-Документация рекомендует другой путь — аргумент `--runtimes`. Он работает, только если `args` переданы в `BenchmarkSwitcher`; `--filter` выбирает бенчмарки по glob-шаблону полного имени:
+Документация рекомендует другой путь — аргумент `--runtimes`. Он работает, только если `args` переданы в `BenchmarkSwitcher`; `--filter` выбирает бенчмарки по glob pattern полного имени:
 
 ```csharp
 // Program.cs
@@ -292,7 +292,7 @@ Microbenchmark отвечает на вопрос «какая из двух р�
    Если состояние можно приготовить один раз, это `[GlobalSetup]`.
 
 4. **Оптимизация без профайлера.** Неделя на переписывание метода на `Span`, BenchmarkDotNet показал ×3, а в trace метод занимал 0.3% CPU.
-   Выигрыш — быстрый метод. Цена — сложный код со срезами и индексами, который дальше поддерживать ([[Spans]]).
+   Выигрыш — быстрый метод. Цена — сложный код со slice и индексами, который дальше поддерживать ([[Spans]]).
    Сначала trace, потом переписывание.
 
 5. **Числа с ноутбука в PR.** PR заявляет «−30%», замер сделан на ноутбуке от батареи с браузером в фоне.

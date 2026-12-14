@@ -12,7 +12,7 @@ created: 2026-12-10
 > [!summary]
 > `IReadOnlyList<T>` только прячет методы изменения, а immutable-коллекцию не меняет никто: «изменение» возвращает новую версию, старая остаётся целой.
 > В .NET три семейства: `ImmutableList`/`ImmutableDictionary` (дёшево создать новую версию), `ImmutableArray` (скорость массива, дорогой `Add`) и `FrozenDictionary`/`FrozenSet` (дорого создать, быстро читать).
-> Это основа чтения без `lock`: поток держит свой snapshot, а писатель подменяет ссылку целиком.
+> Это основа чтения без `lock`: поток держит свой snapshot, а writer подменяет ссылку целиком.
 
 ## Read-only vs Immutable
 
@@ -112,7 +112,7 @@ graph TD
 | Память | один массив | дерево узлов |
 | Когда | build once, мало изменений | частые изменения |
 
-Собрать без лишней копии помогает builder с заранее известной ёмкостью. `MoveToImmutable()` отдаёт его внутренний массив без копирования, но только при `Count == Capacity`, иначе бросает `InvalidOperationException`. `DrainToImmutable()` (.NET 8+) в этом случае просто копирует. Для констант хватит collection expression `[...]` из C# 12.
+Собрать без лишней копии помогает builder с заранее известным capacity. `MoveToImmutable()` отдаёт его внутренний массив без копирования, но только при `Count == Capacity`, иначе бросает `InvalidOperationException`. `DrainToImmutable()` (.NET 8+) в этом случае просто копирует. Для констант хватит collection expression `[...]` из C# 12.
 
 Builder под точное число правил отдаёт массив без копии:
 
@@ -161,9 +161,9 @@ public sealed class TaxRateProvider
 
 Ставки перечитываются раз в минуту, а читают их 100 потоков. `lock`, `ConcurrentDictionary` или immutable?
 
-Для редких массовых обновлений подходит snapshot swap. Фоновый сервис строит новый `FrozenDictionary` в стороне, затем одной записью подменяет ссылку в поле. Запись ссылки в C# атомарна, поэтому читатель видит либо старый словарь целиком, либо новый. `Volatile.Write` и `Volatile.Read` ставят барьеры, чтобы читатель не увидел словарь недостроенным; подробнее — [[Memory Model and volatile]].
+Для редких массовых обновлений подходит snapshot swap. Фоновый сервис строит новый `FrozenDictionary` отдельно, затем одной записью подменяет ссылку в поле. Запись ссылки в C# атомарна, поэтому reader видит либо старый словарь целиком, либо новый. `Volatile.Write` и `Volatile.Read` ставят барьеры, чтобы reader не увидел словарь недостроенным; подробнее — [[Memory Model and volatile]].
 
-Читатель берёт ссылку один раз и работает с этим snapshot до конца запроса. На пути чтения нет ни одного `lock`.
+Reader берёт ссылку один раз и работает с этим snapshot до конца запроса. На пути чтения нет ни одного `lock`.
 
 Поле больше не `readonly`: `Reload` его подменяет.
 
@@ -175,14 +175,14 @@ public sealed class TaxRateProvider
     public TaxRateProvider(IReadOnlyDictionary<string, decimal> initial) =>
         _rates = initial.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
-    // Писатель: фоновый сервис раз в минуту
+    // Writer: фоновый сервис раз в минуту
     public void Reload(IReadOnlyDictionary<string, decimal> loaded)
     {
-        var fresh = loaded.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase); // строим в стороне
-        Volatile.Write(ref _rates, fresh); // читатели видят либо старый, либо новый словарь целиком
+        var fresh = loaded.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase); // строим отдельно
+        Volatile.Write(ref _rates, fresh); // readers видят либо старый, либо новый словарь целиком
     }
 
-    // Читатель: один snapshot на запрос
+    // Reader: один snapshot на запрос
     public decimal GetRate(string country)
     {
         var rates = Volatile.Read(ref _rates);
@@ -191,7 +191,7 @@ public sealed class TaxRateProvider
 }
 ```
 
-Паттерн рассчитан на одного писателя: два параллельных `Reload` не ломают словарь, но более старая загрузка может затереть свежую. Хуже, если писатель не строит словарь заново, а дописывает в текущий: `_x = _x.Add(...)` — это read-modify-write, он не атомарен (Pitfall 3). Частые точечные записи по ключу из многих потоков — задача `ConcurrentDictionary`, см. [[Concurrent Collections]].
+Паттерн рассчитан на одного writer-а: два параллельных `Reload` не ломают словарь, но более старая загрузка может затереть свежую. Хуже, если writer не строит словарь заново, а дописывает в текущий: `_x = _x.Add(...)` — это read-modify-write, он не атомарен (Pitfall 3). Частые точечные записи по ключу из многих потоков — задача `ConcurrentDictionary`, см. [[Concurrent Collections]].
 
 | Задача | Что взять |
 |---|---|
@@ -226,7 +226,7 @@ public sealed class TaxRateProvider
 
    ImmutableInterlocked.Update(ref _blockedCustomers, set => set.Add(customerId)); // ✅
    ```
-   `ImmutableInterlocked.Update` работает через optimistic locking: повторяет лямбду, пока не выиграет гонку, поэтому лямбда должна быть без side effects. Другой вариант — `lock` только у писателей.
+   `ImmutableInterlocked.Update` работает через optimistic locking: повторяет лямбду, пока не выиграет гонку, поэтому лямбда должна быть без side effects. Другой вариант — `lock` только у writer-ов.
 
 4. **`ToFrozenDictionary()` на горячем пути.** Построение анализирует все ключи и стоит дороже, чем горстка lookup, которую оно ускоряет.
    ```csharp
@@ -259,12 +259,12 @@ public sealed class TaxRateProvider
 }
 ```
 
-Симптом: раз в минуту часть заказов падает с `KeyNotFoundException`, потому что страна на миг пропала из таблицы. Глубже проблема в контракте: `Dictionary` поддерживает параллельных читателей, только пока его никто не меняет; чтение вместе с записью требует собственной синхронизации.
+Симптом: раз в минуту часть заказов падает с `KeyNotFoundException`, потому что страна на миг пропала из таблицы. Глубже проблема в контракте: `Dictionary` поддерживает параллельных readers, только пока его никто не меняет; чтение вместе с записью требует собственной синхронизации.
 
-Fix: новая таблица строится в стороне, поле подменяется одной записью, как в `Reload` из Snapshot Swap.
+Fix: новая таблица строится отдельно, поле подменяется одной записью, как в `Reload` из Snapshot Swap.
 
 ```csharp
-// ✅ FIX: читатель держит целый snapshot, недостроенной таблицы он не видит
+// ✅ FIX: reader держит целый snapshot, недостроенной таблицы он не видит
 private FrozenDictionary<string, decimal> _rates;
 
 public void Reload(IReadOnlyDictionary<string, decimal> loaded) =>
@@ -298,7 +298,7 @@ public void Reload(IReadOnlyDictionary<string, decimal> loaded) =>
 > [!qard]- Immutable-коллекции потокобезопасны. Значит `_cache = _cache.Add(x)` из нескольких потоков безопасен?
 > Нет. Потокобезопасно чтение: версию, на которую у потока есть ссылка, никто не изменит.
 > Строка `_cache = _cache.Add(x)` — это чтение поля, новая версия и запись поля; между шагами другой поток успевает записать своё.
-> Нужен `ImmutableInterlocked.Update` или `lock` у писателей. Если таких записей много, обычно лучше `ConcurrentDictionary`.
+> Нужен `ImmutableInterlocked.Update` или `lock` у writer-ов. Если таких записей много, обычно лучше `ConcurrentDictionary`.
 
 ## Related
 

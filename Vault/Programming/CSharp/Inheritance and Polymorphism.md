@@ -67,7 +67,7 @@ p.Fee(100m); // 1. указатель в начале объекта → MethodT
 public override decimal Fee(decimal amount) => base.Fee(amount) + 0.30m;
 ```
 
-Цена virtual-вызова — косвенный переход через слот: пока JIT не знает точный тип, он не встроит (inline) такой вызов. Как JIT это обходит — в [[CLR and JIT]].
+Цена virtual-вызова — косвенный переход через слот: пока JIT не знает точный тип, он не заинлайнит такой вызов. Как JIT это обходит — в [[CLR and JIT]].
 
 ## Object Construction Order
 
@@ -150,7 +150,7 @@ public class CountingOrderBatch : OrderBatch
 // batch.AddRange(todayOrders): v1 → Count = 3; v2 → AddRange больше не вызывает Add → Count = 0
 ```
 
-Исправление 1 — спроектировать базу для расширения: public метод не virtual и вызывает одну `protected virtual` точку расширения, как советуют FDG. Шаблон часто называют template method. Так устроен `Collection<T>`: `Add` и `Insert` заканчиваются вызовом `protected virtual InsertItem`, для удаления, очистки и записи по индексу есть `RemoveItem`, `ClearItems`, `SetItem`.
+Исправление 1 — спроектировать базу для расширения: public метод не virtual и вызывает одну `protected virtual` точку расширения, как советуют FDG. Этот pattern часто называют template method. Так устроен `Collection<T>`: `Add` и `Insert` заканчиваются вызовом `protected virtual InsertItem`, для удаления, очистки и записи по индексу есть `RemoveItem`, `ClearItems`, `SetItem`.
 
 ```csharp
 public class OrderBatch
@@ -284,7 +284,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser) : SaveChangesInte
 > `new` нужен для versioning: если база в новой версии добавила метод с тем же именем, ваш метод не становится override молча. В дизайне `new` избегают: один объект ведёт себя по-разному в зависимости от типа ссылки.
 
 > [!qard]- Как runtime выбирает метод при virtual-вызове, и почему `base.Fee()` не уходит в рекурсию?
-> По runtime type объекта: вызывается override из самого производного класса. В CoreCLR объект начинается с указателя на MethodTable, в ней vtable со слотом на каждый virtual метод, и вызов берёт адрес из слота по индексу. `base.Fee()` компилятор выдаёт как IL `call`: метод определяет класс в инструкции, vtable объекта не читается, рекурсии нет. Цена virtual-вызова: JIT не встроит его, пока не знает точный тип.
+> По runtime type объекта: вызывается override из самого производного класса. В CoreCLR объект начинается с указателя на MethodTable, в ней vtable со слотом на каждый virtual метод, и вызов берёт адрес из слота по индексу. `base.Fee()` компилятор выдаёт как IL `call`: метод определяет класс в инструкции, vtable объекта не читается, рекурсии нет. Цена virtual-вызова: JIT не заинлайнит его, пока не знает точный тип.
 
 > [!qard]- В каком порядке создаётся объект наследника, и что выполнит virtual-вызов из конструктора базы?
 > Инициализаторы полей наследника, затем конструктор базы (её инициализаторы, потом тело), затем тело конструктора наследника; без явного `base(...)` компилятор подставляет `base()`.

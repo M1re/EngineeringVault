@@ -1,10 +1,10 @@
 ---
-title: "Relational Databases"
+title: "Joins"
 tags: []
 status: new
 publish: true
-order: 1
-created: 2026-12-10
+order: 3
+created: 2026-12-14
 ---
 
 > [!warning] Stub

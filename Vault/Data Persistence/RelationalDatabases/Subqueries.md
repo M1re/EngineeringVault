@@ -1,10 +1,10 @@
 ---
-title: "JSONB"
+title: "Subqueries"
 tags: []
 status: new
 publish: true
-order: 3
-created: 2026-12-10
+order: 4
+created: 2026-12-14
 ---
 
 > [!warning] Stub

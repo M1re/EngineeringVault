@@ -12,7 +12,7 @@ created: 2026-07-09
 ---
 
 > [!summary]
-> Generics — типы и методы с параметром типа: компилятор проверяет типы, value types не упаковываются, runtime знает реальный `T`.
+> Generics — типы и методы с параметром типа: компилятор проверяет типы, value types не боксятся, runtime знает реальный `T`.
 > Generic код компилируется для любого `T`, а ломается на конкретном: `==` сравнивает ссылки, а «общая» статика оказывается отдельной на каждый тип.
 
 ## Why Generics
@@ -21,7 +21,7 @@ created: 2026-07-09
 
 Generic тип или метод принимает тип как параметр: в `List<T>` вместо `T` подставляется `Order`. Что это даёт по сравнению с `ArrayList` и `object`:
 - компилятор проверяет типы, и не нужны приведения в runtime с риском `InvalidCastException`;
-- generic коллекции не упаковывают value types: `List<int>` хранит числа без boxing, см. [[Value vs Reference Types]].
+- generic коллекции не боксят value types: `List<int>` хранит числа без boxing, см. [[Value vs Reference Types]].
 
 В .NET нет type erasure, как в Java: runtime знает реальный `T`, его видно через `typeof(T)` и reflection.
 
@@ -73,7 +73,7 @@ public sealed class InMemoryRepository<T> where T : Entity
 |---|---|---|
 | `class` / `class?` | `as`, присвоить `null` (без constraint нельзя, только `default`) | value types. `class` в nullable context ждёт non-nullable тип; `Order?` даёт warning, не ошибку. `class?` принимает и `Order?` |
 | `struct` | `T?` означает `Nullable<T>`; `new T()` доступен, `struct` уже включает `new()` | reference types и `int?`: nullable value type не проходит |
-| `notnull` | ничего нового внутри; это обещание для nullable анализа | nullable типы, но нарушение — warning и только в nullable context |
+| `notnull` | ничего нового внутри; это контракт для nullable анализа | nullable типы, но нарушение — warning и только в nullable context |
 | `unmanaged` | `sizeof(T)` и указатель на `T` в `unsafe` коде | struct, у которого на любом уровне вложенности есть reference поле. Включает `struct`, вместе с `struct` и `new()` не пишется |
 | `new()` | `new T()` | abstract тип и тип без public конструктора без параметров |
 | базовый класс / interface | члены этого типа | типы, которые от него не наследуют. `static abstract` члены — в [[Generic Math]] |

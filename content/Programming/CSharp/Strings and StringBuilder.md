@@ -2,8 +2,8 @@
 publish: true
 title: Strings and StringBuilder
 created: 2026-12-06
-modified: 2026-12-13T14:49:53.826Z
-published: 2026-12-13T14:49:53.826Z
+modified: 2026-12-14T16:30:47.541Z
+published: 2026-12-14T16:30:47.541Z
 tags:
   - csharp
   - strings
@@ -155,7 +155,7 @@ Interpolated string handlers появились в C# 10, и runtime .NET 6 ис
 2. идёт по строке слева направо: кусок текста → `AppendLiteral`, подстановка → generic `AppendFormatted<T>`;
 3. `ToStringAndClear()` отдаёт собранную строку и очищает handler.
 
-Выигрыш против `string.Format`: тот принимает `object`, и `decimal` пришлось бы упаковать (boxing — копия value type в куче), а `AppendFormatted<T>` получает значение как `T`. Буфер handler в исходниках runtime арендует из `ArrayPool<char>.Shared`.
+Выигрыш против `string.Format`: тот принимает `object`, и `decimal` пришлось бы забоксить (boxing — копия value type в куче), а `AppendFormatted<T>` получает значение как `T`. Буфер handler в исходниках runtime арендует из `ArrayPool<char>.Shared`.
 
 ```csharp
 // string line = $"Order {order.Id}: {order.Total}"; компилятор генерирует примерно это:
@@ -213,7 +213,7 @@ string masked = string.Create(card.Length, card, static (span, c) => // стро
 
 2. **`string.Intern` на пользовательском вводе.** Номера заказов или email клиентов интернируют «ради экономии памяти». Каждое уникальное значение остаётся в pool, и память процесса растёт вместе с трафиком. Компромисс: выигрываете одну копию повторяющихся значений; платите памятью, которая не возвращается, и поиском в pool на каждый вызов. Исправление: интернировать только маленький закрытый набор (статусы, коды валют) или дедуплицировать через `Dictionary<string, string>`, который живёт только на время импорта. См. [[Memory Leaks]].
 
-3. **Обрезка по `Length`.** Колонка `CustomerName` в БД — 50 символов, код режет `name[..50]`. Если на границе стоит emoji, срез разрежет surrogate pair, и в строке останется одинокий surrogate: некорректный UTF-16. При кодировании в байты `Encoding` по умолчанию подставит replacement character, и в БД ляжет мусор вместо половины emoji.
+3. **Обрезка по `Length`.** Колонка `CustomerName` в БД — 50 символов, код режет `name[..50]`. Если на границе стоит emoji, `name[..50]` разрежет surrogate pair, и в строке останется одинокий surrogate: некорректный UTF-16. При кодировании в байты `Encoding` по умолчанию подставит replacement character, и в БД ляжет мусор вместо половины emoji.
    ```csharp
    var stored = name.Length > 50 ? name[..50] : name; // ❌ может разрезать surrogate pair
    ```

@@ -2,8 +2,8 @@
 publish: true
 title: Static Members and Type Initialization
 created: 2026-12-06
-modified: 2026-12-14T10:51:34.960Z
-published: 2026-12-14T10:51:34.960Z
+modified: 2026-12-14T16:20:24.113Z
+published: 2026-12-14T16:20:24.113Z
 tags:
   - clr
   - type-initialization
@@ -188,7 +188,7 @@ public static class InvoiceFormatter
 
 Почему сервис зависает на первом запросе, если в коде нет ни одного `lock`?
 
-`Deadlock` — взаимная блокировка: два потока ждут друг друга, и оба висят навсегда. Runtime вызывает static-конструктор внутри блокировки, своей для каждого типа. Назовём её init lock. Поток, который выполняет static-конструктор, держит её, и другой поток, которому нужна инициализация этого типа, упирается в тот же init lock.
+`Deadlock`: два потока ждут друг друга, и оба висят навсегда. Runtime вызывает static-конструктор внутри блокировки, своей для каждого типа. Назовём её init lock. Поток, который выполняет static-конструктор, держит её, и другой поток, которому нужна инициализация этого типа, упирается в тот же init lock.
 
 Как получается deadlock:
 
@@ -245,11 +245,11 @@ public static class CurrencyRates
 
     private static async Task<Dictionary<string, decimal>> LoadAsync() =>
         (await new RatesApiClient().GetRatesAsync()) // HTTP-запрос к API курсов
-            .ToDictionary(p => Normalize(p.Key), p => p.Value); // продолжение ждёт init lock
+            .ToDictionary(p => Normalize(p.Key), p => p.Value); // continuation ждёт init lock
 }
 ```
 
-В нём нет `SynchronizationContext`, поэтому продолжение `LoadAsync` выполняет другой поток пула, а не заблокированный поток платежа. `Normalize` — static-метод, но у типа явный static-конструктор, поэтому и этому вызову нужен init lock.
+В нём нет `SynchronizationContext`, поэтому continuation `LoadAsync` выполняет другой поток пула, а не заблокированный поток платежа. `Normalize` — static-метод, но у типа явный static-конструктор, поэтому и этому вызову нужен init lock.
 
 Симптом: платежи висят до таймаута клиента, в логах ни одного исключения. Каждый новый платёж тоже обращается к `CurrencyRates` и блокирует ещё один поток пула, а много заблокированных потоков ведут к [[Thread Pool Starvation]]: пулу не хватает свободных потоков, и тормозят все endpoints. В дампе `dotnet-dump analyze` команда `clrstack -all` показывает managed-стек каждого потока, и по нему видно, где поток заблокирован (см. [[Memory Dumps]]).
 
@@ -308,9 +308,9 @@ app.Run();
 - [[Multithreading]] — синхронизация общего состояния, `Lazy<T>` в `ConcurrentDictionary`.
 - [[Threads and the Thread Pool]] — как пул переиспользует потоки.
 - [[Thread Pool Starvation]] — что происходит, когда потоки пула заблокированы.
-- [[Deadlocks]] — взаимные блокировки в общем виде.
+- [[Deadlocks]] — deadlock в общем виде.
 - [[CLR and JIT]] — как JIT компилирует метод и вставляет проверки инициализации типа.
-- [[SynchronizationContext and ConfigureAwait]] — продолжения после `await`, `AsyncLocal<T>`.
+- [[SynchronizationContext and ConfigureAwait]] — continuation после `await`, `AsyncLocal<T>`.
 - [[Const vs Readonly|const vs readonly]] — `static readonly` против `const`.
 - [[Memory Leaks]] — static-поля как GC roots.
 

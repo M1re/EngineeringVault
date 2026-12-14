@@ -3,7 +3,7 @@ title: "Query Plans"
 tags: []
 status: new
 publish: true
-order: 5
+order: 10
 created: 2026-12-10
 ---
 

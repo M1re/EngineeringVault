@@ -2,8 +2,8 @@
 publish: true
 title: Value vs Reference Types
 created: 2026-07-09
-modified: 2026-12-14T10:51:34.955Z
-published: 2026-12-14T10:51:34.955Z
+modified: 2026-12-14T16:20:24.113Z
+published: 2026-12-14T16:20:24.113Z
 tags:
   - value-types
   - reference-types
@@ -59,7 +59,7 @@ Struct-аргумент метод получает как копию всех �
 
 Box и исходная переменная лежат в разных местах памяти. Это две независимые копии, и изменение одной не видно в другой.
 
-Unboxing к другому value type не работает. Если в `object` упакован `int`, то `(short)boxed` бросит `InvalidCastException`.
+Unboxing к другому value type не работает. Если в `object` забоксен `int`, то `(short)boxed` бросит `InvalidCastException`.
 
 Boxing дороже простого присваивания: runtime должен создать новый объект. Чем больше объектов создаётся в куче, тем чаще и дольше работает GC. Почему это стоит времени, разобрано в [[Garbage Collection]].
 

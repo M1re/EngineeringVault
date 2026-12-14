@@ -2,8 +2,8 @@
 publish: true
 title: Records
 created: 2026-07-09
-modified: 2026-12-13T14:49:53.829Z
-published: 2026-12-13T14:49:53.829Z
+modified: 2026-12-14T16:20:54.805Z
+published: 2026-12-14T16:20:54.805Z
 tags:
   - csharp
   - immutability
@@ -222,14 +222,14 @@ Records в EF Core всё же уместны в двух местах: DTO из
        public OrderLine WithQuantity(int quantity) => new(Price, quantity); // ✅ проверка в конструкторе выполнится
    }
    ```
-2. **`with` копирует поверхностно.** Снимок заказа для аудита сделали через `with`, и он делит список `Lines` с живым заказом. Следующее изменение заказа переписывает «историю». Исправление: ссылочным свойствам — неизменяемые типы ([[Immutable Collections]]), где `Add` возвращает новый список и не трогает старый, или свой copy constructor. Компромисс: shallow copy дешёвая, а платите общим изменяемым состоянием.
+2. **`with` копирует поверхностно.** Snapshot заказа для аудита сделали через `with`, и он делит список `Lines` с живым заказом. Следующее изменение заказа переписывает «историю». Исправление: ссылочным свойствам — неизменяемые типы ([[Immutable Collections]]), где `Add` возвращает новый список и не трогает старый, или свой copy constructor. Компромисс: shallow copy дешёвая, а платите общим изменяемым состоянием.
    ```csharp
    public record OrderSnapshot(Guid OrderId, List<OrderLine> Lines);
    var audit = current with { };
    current.Lines.Add(extraLine); // ❌ audit.Lines тоже изменился: список один на двоих
    public record OrderSnapshot(Guid OrderId, ImmutableList<OrderLine> Lines); // ✅ Add возвращает новый список
    ```
-3. **Коллекция внутри record сравнивается по ссылке.** `OrderSnapshot` служит ключом кэша для дедупликации событий. Снимки с одинаковыми строками для кэша — разные ключи, и он не срабатывает ни разу. Исправление: свой `Equals` с `SequenceEqual` и `GetHashCode` по элементам или ключ из скалярных полей. Получаете правильное равенство, платите проходом по всему списку в каждом `Equals` и `GetHashCode`.
+3. **Коллекция внутри record сравнивается по ссылке.** `OrderSnapshot` служит ключом кэша для дедупликации событий. Snapshot-ы с одинаковыми строками для кэша — разные ключи, и он не срабатывает ни разу. Исправление: свой `Equals` с `SequenceEqual` и `GetHashCode` по элементам или ключ из скалярных полей. Получаете правильное равенство, платите проходом по всему списку в каждом `Equals` и `GetHashCode`.
    ```csharp
    var first = new OrderSnapshot(orderId, [new OrderLine(10m, 1)]);
    var second = new OrderSnapshot(orderId, [new OrderLine(10m, 1)]);

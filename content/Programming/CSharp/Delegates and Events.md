@@ -2,8 +2,8 @@
 publish: true
 title: Delegates and Events
 created: 2026-07-09
-modified: 2026-12-14T10:47:43.899Z
-published: 2026-12-14T10:47:43.899Z
+modified: 2026-12-14T16:30:47.444Z
+published: 2026-12-14T16:30:47.444Z
 tags:
   - csharp
   - delegates
@@ -19,7 +19,7 @@ prereqs:
 
 > [!summary]
 > Delegate — объект, который хранит ссылку на метод (и объект, на котором его вызвать) и список таких ссылок. `event` — пара accessors `add`/`remove` над private полем-делегатом: снаружи можно только подписаться и отписаться.
-> Обработчики события выполняются синхронно, по очереди, на потоке издателя: исключение в одном останавливает остальные и достаётся тому, кто поднял событие. В backend это значит — внутри HTTP-запроса.
+> Обработчики события выполняются синхронно, по очереди, на потоке publisher-а: исключение в одном останавливает остальные и достаётся тому, кто вызвал событие. В backend это значит — внутри HTTP-запроса.
 
 ## Delegate Types
 
@@ -77,7 +77,7 @@ string result = notify(new Order(Guid.NewGuid(), 200m)); // result == "audit": "
 
 `event` относится к полю-делегату, как property к полю: это пара accessors `add`/`remove` над private делегатом. Снаружи класса доступны только `+=` и `-=`, любое другое использование — ошибка CS0070.
 
-Публичное поле разрешает любому коду три вещи: вызвать подписчиков от имени издателя, стереть чужие подписки через `=` и присвоить `null`. `event` запрещает всё это при компиляции.
+Публичное поле разрешает любому коду три вещи: вызвать подписчиков от имени publisher-а, стереть чужие подписки через `=` и присвоить `null`. `event` запрещает всё это при компиляции.
 
 | Снаружи класса | public delegate field | `event` |
 |---|---|---|
@@ -105,7 +105,7 @@ public class OrderService
 
 Для field-like event, то есть события без своих accessors, компилятор сам создаёт поле и `add`/`remove`, и подписка через них потокобезопасна. Свои `add`/`remove` пишут, когда обработчики нужно хранить иначе.
 
-Конвенция .NET: тип события — `EventHandler<TEventArgs>` с сигнатурой `(object? sender, TEventArgs e)`. Событие поднимает метод `protected virtual void OnOrderPlaced(...)`. Наследник переопределяет его и обязан вызвать базовую реализацию, иначе подписчики событие не получат.
+Конвенция .NET: тип события — `EventHandler<TEventArgs>` с сигнатурой `(object? sender, TEventArgs e)`. Событие вызывает метод `protected virtual void OnOrderPlaced(...)`. Наследник переопределяет его и обязан вызвать базовую реализацию, иначе подписчики событие не получат.
 
 Внутри `On…` пишут `?.Invoke`. Оператор `?.` читает поле один раз, а делегат immutable, поэтому отписка на другом потоке не обнулит прочитанную копию между проверкой и вызовом.
 
@@ -120,7 +120,7 @@ public sealed class OrderPlacedEventArgs(Order order) : EventArgs { public Order
 
 Как в `OrderService` уведомить почту, склад и аудит о новом заказе: C# event, интерфейс в DI или сообщение в очередь?
 
-C# event работает внутри процесса и синхронно. Обработчики выполняются внутри `PlaceOrderAsync`, на том же потоке, в том же запросе. Исключение обработчика получает издатель.
+C# event работает внутри процесса и синхронно. Обработчики выполняются внутри `PlaceOrderAsync`, на том же потоке, в том же запросе. Исключение обработчика получает publisher.
 
 Что происходит при `POST /orders`:
 
@@ -140,9 +140,9 @@ sequenceDiagram
     S--xAPI: исключение уходит в запрос
 ```
 
-`EventHandler` возвращает `void`, поэтому async обработчик — это `async void` метод, и издатель его не ждёт. Механика — в [[Async and Await]].
+`EventHandler` возвращает `void`, поэтому async обработчик — это `async void` метод, и publisher его не ждёт. Механика — в [[Async and Await]].
 
-Singleton-издатель держит ссылку на каждого подписчика: scoped подписчик без отписки не освобождается, см. [[Memory Leaks]].
+Singleton-publisher держит ссылку на каждого подписчика: scoped подписчик без отписки не освобождается, см. [[Memory Leaks]].
 
 Поэтому в ASP.NET Core чаще берут `IEnumerable<IOrderPlacedHandler>` из DI: порядок явный, каждый обработчик можно `await`, при scoped регистрации все живут в scope запроса. Так строят [[Domain Events]]. Побочные эффекты, которые должны пережить падение процесса, пишут в [[Transactional Outbox]]. Очередь внутри процесса с backpressure — [[Channels]]. C# event естественен в UI, библиотеках и долгоживущих компонентах.
 
@@ -178,22 +178,22 @@ public sealed record OrderPlaced(Guid OrderId) : OrderEvent(OrderId);
 
 ## Pitfalls & Trade-offs
 
-1. **Async обработчик события.** Такой обработчик выполняется синхронно до первого `await`, потом `Invoke` переходит к следующему, и издатель идёт дальше, не дождавшись письма. Ни одно исключение из `async void` — даже брошенное до первого `await` — не доходит до издателя: без `SynchronizationContext` оно уходит в ThreadPool, и такие исключения «likely to cause your application to fail». Исправление: `IOrderPlacedHandler` с `Task HandleAsync(...)`, который издатель `await`-ит в цикле.
+1. **Async обработчик события.** Такой обработчик выполняется синхронно до первого `await`, потом `Invoke` переходит к следующему, и publisher идёт дальше, не дождавшись письма. Ни одно исключение из `async void` — даже брошенное до первого `await` — не доходит до publisher-а: без `SynchronizationContext` оно уходит в ThreadPool, и такие исключения «likely to cause your application to fail». Исправление: `IOrderPlacedHandler` с `Task HandleAsync(...)`, который publisher `await`-ит в цикле.
    ```csharp
    private async void HandleOrderPlacedAsync(object? sender, OrderPlacedEventArgs e) =>
        await _email.SendConfirmationAsync(e.Order); // ❌ async void: SMTP-ошибка не дойдёт до OrderService
    ```
-2. **`-=` с новой lambda.** Вторая такая же lambda — другой метод, а делегаты равны только при том же методе и target. Отписка молча ничего не удаляет. Если издатель singleton, подписчик живёт, пока жив издатель, — см. [[Memory Leaks]].
+2. **`-=` с новой lambda.** Вторая такая же lambda — другой метод, а делегаты равны только при том же методе и target. Отписка молча ничего не удаляет. Если publisher singleton, подписчик живёт, пока жив publisher, — см. [[Memory Leaks]].
    ```csharp
    orderService.OrderPlaced += (s, e) => _cache.Invalidate(e.Order.Id);
    orderService.OrderPlaced -= (s, e) => _cache.Invalidate(e.Order.Id); // ❌ ничего не удалено, ошибки нет
    ```
 3. **Аллокация делегата в горячем пути.** С C# 11 компилятор переиспользует делегат для static method group. Для instance-метода этого нет: в примере .NET Blog `Sort(lines, StringComparer.OrdinalIgnoreCase.Compare)` создаёт новый `Comparison<string>` на каждый вызов. Получаете короткий код, платите нагрузкой на GC в цикле на каждый запрос. Исправление: создать делегат один раз и хранить в поле. Closures — в [[Lambdas and Closures]].
-4. **Event или явный вызов.** Получаете слабую связь: `OrderService` не знает подписчиков, новая реакция появляется без правки издателя. Платите скрытым потоком управления: чтобы понять, что случится при заказе, ищут все `+=`. Порядок задаёт тот, кто раньше подписался, а один медленный обработчик тормозит `PlaceOrderAsync`.
+4. **Event или явный вызов.** Получаете слабую связь: `OrderService` не знает подписчиков, новая реакция появляется без правки publisher-а. Платите скрытым потоком управления: чтобы понять, что случится при заказе, ищут все `+=`. Порядок задаёт тот, кто раньше подписался, а один медленный обработчик тормозит `PlaceOrderAsync`.
 
 ## In Production
 
-`OrdersApi`, `POST /orders`. `OrderService.PlaceOrderAsync` сохраняет заказ и поднимает `OrderPlaced`. Подписаны по порядку: `EmailNotifier`, `InventoryReserver`, `AuditLog`.
+`OrdersApi`, `POST /orders`. `OrderService.PlaceOrderAsync` сохраняет заказ и вызывает событие `OrderPlaced`. Подписаны по порядку: `EmailNotifier`, `InventoryReserver`, `AuditLog`.
 
 ```csharp
 // ❌ BAD: первый упавший обработчик останавливает остальных и роняет запрос
@@ -239,7 +239,7 @@ GOOD-версия изолирует обработчики, но не дела�
 > [!qard]- Чем `event` отличается от публичного поля-делегата?
 > Событие — accessors `add`/`remove` над скрытым полем. Чужой код может только подписаться и отписаться, остальное — CS0070.
 > С публичным полем кто угодно вызовет подписчиков, затрёт их через `=` или обнулит.
-> Поднимает событие только издатель, наследники — через `protected virtual On…`.
+> Вызывает событие только publisher, наследники — через `protected virtual On…`.
 
 > [!qard]- Что вернёт вызов multicast-делегата с тремя методами, и что будет, если второй бросит исключение?
 > Вернётся значение третьего метода, первые два пропадут.

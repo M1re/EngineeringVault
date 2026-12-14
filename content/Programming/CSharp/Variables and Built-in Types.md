@@ -2,14 +2,14 @@
 publish: true
 title: Variables and Built-in Types
 created: 2026-12-06
-modified: 2026-12-13T14:51:12.165Z
-published: 2026-12-13T14:51:12.165Z
+modified: 2026-12-14T16:30:47.560Z
+published: 2026-12-14T16:30:47.560Z
 tags:
   - csharp
   - numeric-types
   - nullable
   - overflow
-summary: "Псевдонимы и `var`, числовые типы и литералы, `double` против `decimal`, переполнение и `checked`, округление денег, `Nullable<T>`: встроенные типы C# и места, где они тихо портят суммы."
+summary: "Aliases типов и `var`, числовые типы и литералы, `double` против `decimal`, переполнение и `checked`, округление денег, `Nullable<T>`: встроенные типы C# и места, где они тихо портят суммы."
 status: done
 order: 1
 prereqs:
@@ -17,7 +17,7 @@ prereqs:
 ---
 
 > [!summary]
-> Встроенные типы C# — псевдонимы типов .NET; деньги хранят в `decimal`, потому что `double` двоичный и `0.1` в нём неточно.
+> Встроенные типы C# — aliases типов .NET; деньги хранят в `decimal`, потому что `double` двоичный и `0.1` в нём неточно.
 > У этих типов неочевидные правила: тип литерала выбирает компилятор, `checked` действует только на текст внутри блока, `Math.Round` по умолчанию округляет половину к чётному, а `<`, `>`, `<=`, `>=` с пустым `int?` дают `false`.
 > Нарушение этих правил обычно не бросает исключение. Ошибка видна как неверная сумма, ноль в процентах или цент в сверке.
 
@@ -25,7 +25,7 @@ prereqs:
 
 Есть ли разница между `int` и `Int32`, и чем `var` отличается от `dynamic`?
 
-Разницы нет. Почти все ключевые слова встроенных типов — псевдонимы (aliases) типов .NET: `int` = `System.Int32`, `long` = `System.Int64`, `decimal` = `System.Decimal`, `string` = `System.String`. Оба имени объявляют один и тот же тип. Выбор — вопрос стиля; соглашения документации предпочитают ключевое слово.
+Разницы нет. Почти все ключевые слова встроенных типов — aliases типов .NET: `int` = `System.Int32`, `long` = `System.Int64`, `decimal` = `System.Decimal`, `string` = `System.String`. Оба имени объявляют один и тот же тип. Выбор — вопрос стиля; соглашения документации предпочитают ключевое слово.
 
 Числовые типы — value types, `string` и `object` — reference types (см. [[Value vs Reference Types]]).
 
@@ -177,7 +177,7 @@ API:
 - `GetValueOrDefault()` — значение или `default` базового типа (`0` для `int`);
 - `order.DiscountPercent ?? 0` — значение или указанный fallback.
 
-Lifted operators — обычные операторы `int`, «поднятые» на `int?`. Арифметика с `null` даёт `null`: `null + 5` — `null`. Сравнения `<`, `>`, `<=`, `>=` с `null` дают `false`. Значит, `a > b` и `a <= b` могут оба быть `false`. `==` считает два `null` равными.
+Lifted operators — обычные операторы `int`, которые работают и с `int?`. Арифметика с `null` даёт `null`: `null + 5` — `null`. Сравнения `<`, `>`, `<=`, `>=` с `null` дают `false`. Значит, `a > b` и `a <= b` могут оба быть `false`. `==` считает два `null` равными.
 
 ```csharp
 // ❌ BAD: null > 50 → false, заказ без скидки попал в ветку «скидка ≤ 50»
@@ -195,7 +195,7 @@ else if (order.DiscountPercent is int percent)
 
 Защищает `is int percent`: для `null` он не совпадает и сразу даёт значение без `.Value`.
 
-Boxing (упаковка в `object`) у `int?` особый. Пустой `int?` упаковывается в `null` ссылку. Непустой — в упакованный `int`, а не в `Nullable<int>`, поэтому `GetType()` возвращает `System.Int32`. Стоимость упаковки — в [[Value vs Reference Types]].
+Boxing в `object` у `int?` особый. Пустой `int?` боксится в `null` ссылку. Непустой — в забоксенный `int`, а не в `Nullable<int>`, поэтому `GetType()` возвращает `System.Int32`. Стоимость boxing — в [[Value vs Reference Types]].
 
 `int?` и `string?` — разные механизмы. `int?` — runtime struct `Nullable<int>`. `string?` — только аннотация для компилятора, в runtime это тот же `string`. Подробнее в [[Nullable Reference Types]].
 
@@ -243,7 +243,7 @@ decimal walletPart = refund.Amount - cardPart;                                  
 ## Questions
 
 > [!qard]- Чем `int` отличается от `Int32`, чем `var` отличается от `dynamic`, и когда вы не пишете `var`?
-> Ничем: `int` — псевдоним `System.Int32`, это один тип. Ключевое слово — стиль, его предпочитают соглашения документации.
+> Ничем: `int` — alias для `System.Int32`, это один тип. Ключевое слово — стиль, его предпочитают соглашения документации.
 > С `var` компилятор выводит тип из инициализатора, переменная строго типизирована. `dynamic` связывает операции в runtime: неверный вызов всплывёт исключением, а не ошибкой компиляции.
 > Явный тип пишу, когда справа тип не виден (`CalculateTotal(order)`) или когда литерал дал бы не тот тип: `var discount = 0` — это `int`.
 
@@ -264,7 +264,7 @@ decimal walletPart = refund.Amount - cardPart;                                  
 
 > [!qard]- Как устроен `int?`, и что будет при `.Value` у пустого значения?
 > `int?` — это `Nullable<int>`, struct с членами `HasValue` и `Value`. `.Value` у пустого бросает `InvalidOperationException`; безопасно — `GetValueOrDefault()` или `??`.
-> При boxing пустой `int?` становится `null` ссылкой, а непустой — упакованным `int`, не `Nullable<int>`.
+> При boxing пустой `int?` становится `null` ссылкой, а непустой — забоксенным `int`, не `Nullable<int>`.
 > `string?` устроен иначе: это аннотация компилятора, в runtime тот же `string`.
 
 > [!qard]- Почему для `int?` и для `double.NaN` выражения `a < b` и `a >= b` могут быть оба `false`?
