@@ -2,8 +2,8 @@
 publish: true
 title: Timers
 created: 2026-12-10
-modified: 2026-12-14T16:30:47.648Z
-published: 2026-12-14T16:30:47.648Z
+modified: 2026-12-15T15:32:59.888Z
+published: 2026-12-15T15:32:59.888Z
 tags:
   - timers
   - async
@@ -186,6 +186,7 @@ public sealed class PaymentReconciliationService(
                 // новый scope на каждый тик: свежий PaymentsDbContext
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var reconciler = scope.ServiceProvider.GetRequiredService<IPaymentReconciler>();
+                // единица работы — один платёж: обрыв между платежами доделает следующий тик
                 await reconciler.ReconcilePendingAsync(stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
@@ -198,7 +199,9 @@ public sealed class PaymentReconciliationService(
 }
 ```
 
-**Остановка.** `stoppingToken` передают во все вызовы БД и HTTP. Host ждёт сервисы не дольше `ShutdownTimeout`: 30 секунд по умолчанию, в .NET 5 и раньше — 5. Кто не успел, останавливается посреди работы. Подробнее — [[Graceful Shutdown]].
+**Остановка.** Между тиками цикл останавливает `WaitForNextTickAsync(stoppingToken)`. Внутрь тика токен передают, только если единица работы мельче тика. Здесь это один платёж: если статус каждого платежа обновляется своей транзакцией, а сверка идемпотентна, оборванный запуск доделает следующий. Если шаги должны пройти вместе (отправить письмо и поставить отметку), токен проверяют только между единицами работы, а шаги внутри идут с `CancellationToken.None` — правило из [[Graceful Shutdown]].
+
+Host ждёт сервисы не дольше `ShutdownTimeout`: 30 секунд по умолчанию, в .NET 5 и раньше — 5. Потом host перестаёт ждать, процесс завершается, и недоделанная работа обрывается.
 
 **Реплики.** Каждый процесс строит свой host и запускает свои hosted services. Три pod'а — три сверки в минуту. Если задачу должен выполнять один инстанс, берут distributed lock или leader election ([[Distributed Locks]]), либо внешний scheduler вроде Hangfire или Quartz.NET.
 
@@ -326,7 +329,7 @@ public sealed class OutboxPublisherService(
 > One-shot платит дрейфом: интервал отсчитывается от конца работы.
 
 > [!qard]- Как сделать периодическую задачу в `BackgroundService`, которой нужен `DbContext`?
-> `PeriodicTimer` в `ExecuteAsync` и `stoppingToken` во всех вызовах.
+> `PeriodicTimer` в `ExecuteAsync`, `stoppingToken` в `WaitForNextTickAsync`. Внутрь тика токен передают, только если работа идемпотентна и каждый шаг атомарен; иначе — `CancellationToken.None` внутри единицы работы.
 > `DbContext` берётся из нового async scope на каждой итерации, потому что сам сервис — singleton.
 > Тело итерации — в `try/catch`: начиная с .NET 6 необработанное исключение по умолчанию гасит host.
 
