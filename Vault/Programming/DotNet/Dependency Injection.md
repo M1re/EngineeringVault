@@ -4,13 +4,13 @@ summary: "DI-контейнер создаёт объекты и передаё�
 tags: [dependency-injection, aspnet-core, service-lifetime]
 status: done
 publish: true
-order: 1
+order: 2
 created: 2026-07-09
 ---
 
 > [!summary]
 > Dependency Injection — класс получает зависимости через конструктор и не создаёт их сам. Контейнер `Microsoft.Extensions.DependencyInjection` строит граф объектов и решает, сколько живёт каждый экземпляр: Transient, Scoped или Singleton.
-> Главное здесь — lifetimes: singleton, который держит scoped `DbContext`, падает под нагрузкой или тихо отдаёт устаревшие данные. Часть хаба [[Application Hosting]].
+> Главное здесь — lifetimes: singleton, который держит scoped `DbContext`, падает под нагрузкой или тихо отдаёт устаревшие данные.
 
 ## Container and Registration
 
@@ -233,7 +233,7 @@ foreach (int orderId in orderIds)
 ## Pitfalls & Trade-offs
 
 1. **Scoped внутри singleton.** `PriceCache(AppDbContext db)` — один контекст на все запросы: "A second operation was started on this context instance…" под нагрузкой и устаревшие данные. Ловит только scope validation, а она по умолчанию включена лишь в Development.
-2. **Transient внутри singleton никто не ловит**. Singleton `FraudCheckService(PaymentGatewayClient payments)` держит typed client всё время жизни процесса, и клиент может перестать замечать смену DNS платёжного шлюза. Исправление: сделать `FraudCheckService` scoped или transient, внедрить `IHttpClientFactory` и создавать клиента по необходимости, либо дать typed client-у `SocketsHttpHandler` с `PooledConnectionLifetime`. Подробно — в [[HttpClient and IHttpClientFactory]].
+2. **Transient внутри singleton никто не ловит**. Singleton `FraudCheckService(PaymentGatewayClient payments)` держит typed client всё время жизни процесса, и клиент может перестать замечать смену DNS платёжного шлюза. Исправление: сделать `FraudCheckService` scoped или transient, внедрить `IHttpClientFactory` и создавать клиента по необходимости, либо дать typed client-у `SocketsHttpHandler` с `PooledConnectionLifetime`. Подробно — в [[HttpClient Factory]].
 3. **Разрешение из root-провайдера** (`app.Services`). Scoped тихо становится singleton, а transient `IDisposable` копятся до остановки. Исправление — `CreateScope()`.
 4. **Scoped-сервис в конструкторе middleware.** Middleware создан один раз: с проверкой — исключение, без неё — один `AppDbContext` на всё приложение. Исправление — параметр `InvokeAsync`.
 5. **Service locator в бизнес-коде.** `OrderService(IServiceProvider services)` достаёт `AppDbContext` внутри метода. Зависимостей не видно в конструкторе, а unit-тест должен собирать контейнер.
@@ -299,11 +299,10 @@ using ServiceProvider provider = services.BuildServiceProvider(
 
 ## Related
 
-- [[Application Hosting]] — хаб: как хост собирает приложение.
-- [[Generic Host]] — построение хоста, environment и порядок старта.
+- [[Generic Host]] — как хост собирает приложение и контейнер, environment и порядок старта.
 - [[Background Services]] — `BackgroundService` и hosted services.
 - [[Configuration and Options]] — `IOptions`, `IOptionsSnapshot`, `IOptionsMonitor` и их lifetimes.
-- [[HttpClient and IHttpClientFactory]] — handlers, DNS и typed clients.
+- [[HttpClient Factory]] — handlers, DNS и typed clients.
 - [[Middleware Pipeline]] — conventional middleware и `IMiddleware`.
 - [[Async and Await]] — fire-and-forget в запросе и scoped `DbContext`.
 - [[SOLID Principles]] — Dependency Inversion Principle.

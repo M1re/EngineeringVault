@@ -93,30 +93,30 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - Source Generators (incl. partial methods and partial members C# 9/13/14, `[LoggerMessage]`, `[GeneratedRegex]`, SYSLIB1010/1032 — moved out of Classes and Structs) — DONE
 
 ### .NET Hosting — P1
-- **Application Hosting** — STUB (folder `DotNet`)
-  - Generic Host — STUB
+- Overview in `DotNet/index.md` (the empty Application Hosting hub stub is deleted; alias keeps the URL).
+  - Generic Host — DONE
   - Dependency Injection (lifetimes, captive dependencies) — DONE
-  - Configuration and Options — STUB
-  - Logging — STUB
-  - Background Services (`IHostedService`, `BackgroundService`) — STUB
-  - Health Checks (liveness vs readiness in ASP.NET Core) — STUB
-  - HttpClient Factory (socket exhaustion, typed clients, resilience handlers) — STUB
-  - Graceful Shutdown (host shutdown, draining requests) — STUB (P2)
+  - Configuration and Options — DONE
+  - Logging — DONE
+  - Background Services (`IHostedService`, `BackgroundService`) — DONE
+  - Health Checks (liveness vs readiness in ASP.NET Core) — DONE
+  - HttpClient Factory (socket exhaustion, typed clients, resilience handlers) — DONE
+  - Graceful Shutdown (host shutdown, draining requests) — DONE
 
 ### ASP.NET Core — P1
-- **ASP.NET Core Request Pipeline** — STUB (folder `AspNetWebApi`)
-  - Middleware Pipeline — STUB
-  - Routing — STUB
-  - Model Binding and Validation (incl. what the client gets after a `JsonException`: 400 in minimal APIs vs controllers — moved out of Enums) — STUB
-    - JSON Serialization (System.Text.Json: records and constructor binding, name matching, `Respect*` flags, source generation — moved out of Records) — NEW
-  - Filters — STUB
-  - Minimal APIs vs Controllers — STUB
-  - Error Handling (`ProblemDetails`) — STUB
-  - Authentication — STUB
-  - Authorization — STUB
-  - CORS — STUB
-  - Output Caching (output cache, response caching, `HybridCache` in endpoints) — STUB (P2)
-  - Pagination (offset vs keyset / cursor) — STUB (P2)
+- Overview in `AspNetWebApi/index.md` (the empty Request Pipeline hub stub is deleted; alias keeps the URL).
+  - Middleware Pipeline — DONE
+  - Routing — DONE
+  - Model Binding and Validation (incl. what the client gets after a `JsonException`: 400 in minimal APIs vs controllers — moved out of Enums) — DONE
+    - JSON Serialization (System.Text.Json: records and constructor binding, name matching, `Respect*` flags, source generation — moved out of Records) — DONE
+  - Filters — DONE
+  - Minimal APIs vs Controllers — DONE
+  - Error Handling (`ProblemDetails`) — DONE
+  - Authentication — DONE
+  - Authorization — DONE
+  - CORS — DONE
+  - Output Caching (output cache, response caching, `HybridCache` in endpoints) — DONE
+  - Pagination (offset vs keyset / cursor) — DONE
   - OpenAPI — STUB (P3)
 
 ### Testing — P2
@@ -187,7 +187,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 
 ## Networks — P2
 - **HTTP** — STUB (folder `Networks/HttpProtocol`)
-  - HTTP Semantics (methods, status codes, safety and idempotency) — STUB
+  - HTTP Semantics (methods, status codes, safety and idempotency) — DONE
   - HTTP Versions (1.1, 2, 3) — STUB
   - HTTP Caching — STUB
   - TLS Handshake — STUB
@@ -274,8 +274,8 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
 ## Security — P2
 - **Web Application Security** — STUB (folder `Security/WebSecurity`)
   - OWASP Top 10 — STUB
-  - OAuth 2.0 and OpenID Connect — STUB
-  - JWT — STUB
+  - OAuth 2.0 and OpenID Connect — DONE
+  - JWT — DONE
   - Password Hashing and Secrets Management — STUB
   - Service-to-Service Auth (client credentials, mTLS, managed identity) — STUB
   - RBAC vs ABAC — STUB (P3)
@@ -411,9 +411,9 @@ The order below is also the author's reading order for senior interviews. Inside
 in their `order`; lines marked (P3) are skipped in this pass.
 
 1. ~~Concurrency~~ — DONE.
-2. .NET Hosting: Generic Host, Configuration and Options, Logging, Background Services,
+2. ~~.NET Hosting~~ — DONE: Generic Host, Configuration and Options, Logging, Background Services,
    HttpClient Factory, Health Checks, Graceful Shutdown.
-3. ASP.NET Core, plus three notes it depends on: HTTP Semantics (Networks), JWT and
+3. ~~ASP.NET Core~~ — DONE (OpenAPI left for P3), plus three notes it depends on: HTTP Semantics (Networks), JWT and
    OAuth 2.0 and OpenID Connect (Security).
 4. Data Persistence: Relational Databases (SQL from the basics) → Entity Framework Core →
    Caching → NoSQL (Document Databases, SQL vs NoSQL).

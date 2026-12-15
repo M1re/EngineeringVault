@@ -2,14 +2,14 @@
 publish: true
 title: Records
 created: 2026-07-09
-modified: 2026-12-14T16:20:54.805Z
-published: 2026-12-14T16:20:54.805Z
+modified: 2026-12-15T15:01:29.604Z
+published: 2026-12-15T15:01:29.604Z
 tags:
   - csharp
   - immutability
   - equality
   - serialization
-summary: Что компилятор генерирует для record, record против record struct, равенство при наследовании и с коллекциями, механика with и поверхностная копия, что можно переопределить и где records ломаются в JSON, EF Core и логах.
+summary: Что компилятор генерирует для record, record против record struct, равенство при наследовании и с коллекциями, механика with и поверхностная копия, что можно переопределить и где records ломаются в EF Core и логах.
 status: done
 order: 12
 prereqs:
@@ -182,20 +182,11 @@ public sealed record OrderKey(string CustomerId, string Number)
 
 ## Records as DTOs, Messages and Entities
 
-Можно ли сделать EF Core entity record'ом, и как System.Text.Json создаёт positional record, у которого нет setter?
+Можно ли сделать EF Core entity record'ом, и где records уместны?
 
 Records задуманы для неизменяемых данных. Они уместны там, где данные пересекают границу или служат значением: DTO запросов и ответов, сообщения и события в очереди, value objects, ключи кэша, проекции `Select(o => new OrderSummary(o.Id, o.Total))`. Сущность с identity и меняющимся состоянием остаётся классом.
 
-System.Text.Json (STJ) создаёт positional record через конструктор. Если у класса единственный конструктор с параметрами, STJ вызывает его; при нескольких нужный помечают `[JsonConstructor]`. У positional `record struct` есть ещё конструктор без параметров, и без `[JsonConstructor]` STJ возьмёт его.
-
-Атрибут для свойства на позиционном параметре ставят с target `property:`:
-
-```csharp
-public record OrderDto([property: JsonPropertyName("order_id")] Guid Id, decimal Total);
-// JSON "order_id" → свойство Id → параметр конструктора Id
-```
-
-Отсутствующее в JSON поле получает default, если не включён `RespectRequiredConstructorParameters` (.NET 9+). Явный `null` в non-nullable свойстве разобран в [[Nullable Reference Types]], сопоставление имён параметров — в [[JSON Serialization]].
+System.Text.Json создаёт positional record через его конструктор; как выбирается конструктор, куда ставить атрибуты (`property:`) и что будет с отсутствующим полем — в [[JSON Serialization]].
 
 EF Core. Microsoft прямо пишет: EF Core полагается на reference equality, чтобы на одну сущность был один экземпляр, поэтому records и record structs не подходят как entity types. `DbContext` отслеживает только один экземпляр на значение ключа.
 
@@ -303,7 +294,7 @@ public sealed record CardChargeCommand(Guid OrderId, decimal Amount, string Card
 
 > [!qard]- Почему records не подходят как entity в EF Core, и где они уместны?
 > EF Core полагается на reference equality: один экземпляр на сущность, и `DbContext` отслеживает один экземпляр на ключ. `with` создаёт второй объект с тем же ключом, и `Update` бросает `InvalidOperationException`.
-> Records уместны как DTO, сообщения, value objects, проекции и complex types (EF Core 8+). STJ создаёт positional record через его конструктор, атрибуты ставят с `property:`.
+> Records уместны как DTO, сообщения, value objects, проекции и complex types (EF Core 8+).
 
 ## Related
 
@@ -333,12 +324,6 @@ public sealed record CardChargeCommand(Guid OrderId, decimal Amount, string Card
 - Microsoft Learn — ImmutableList<T>: https://learn.microsoft.com/en-us/dotnet/api/system.collections.immutable.immutablelist-1
 - Microsoft Learn — ImmutableList<T>.Add: https://learn.microsoft.com/en-us/dotnet/api/system.collections.immutable.immutablelist-1.add
 - .NET runtime source — ImmutableArray<T>: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Collections.Immutable/src/System/Collections/Immutable/ImmutableArray\_1.Minimal.cs
-- Microsoft Learn — Use immutable types and properties (System.Text.Json): https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/immutability
-- Microsoft Learn — Require properties for deserialization (System.Text.Json): https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/required-properties
-- Microsoft Learn — Customize property names (System.Text.Json): https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/customize-properties
-- .NET runtime source — JsonPropertyNameAttribute: https://github.com/dotnet/runtime/blob/main/src/libraries/System.Text.Json/src/System/Text/Json/Serialization/Attributes/JsonPropertyNameAttribute.cs
-- Microsoft Learn — JsonSerializerOptions.RespectRequiredConstructorParameters: https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonserializeroptions.respectrequiredconstructorparameters
-- Microsoft Learn — Attributes (general): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/attributes/general
 - Microsoft Learn — EF Core identity resolution: https://learn.microsoft.com/en-us/ef/core/change-tracking/identity-resolution
 - EF Core source — CoreStrings.resx: https://github.com/dotnet/efcore/blob/main/src/EFCore/Properties/CoreStrings.resx
 - Microsoft Learn — EF Core complex types: https://learn.microsoft.com/en-us/ef/core/modeling/complex-types

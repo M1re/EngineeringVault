@@ -6,10 +6,12 @@ tags:
   - FolderNote
 publish: true
 order: 6
+aliases:
+  - Programming/AspNetWebApi/ASP.NET Core Request Pipeline
 ---
 
 > [!abstract] Scope
-> _Sub-topic of [[Programming/index|Programming]]. Overview coming._
+> Путь HTTP-запроса через ASP.NET Core: от middleware до ответа. Порядок чтения: [[Middleware Pipeline]] → [[Routing]] → [[Minimal APIs|Minimal APIs vs Controllers]] → [[Model Binding|Model Binding and Validation]] → [[JSON Serialization]] → [[Filters]] → [[Error Handling]] → [[Authentication]] → [[Authorization]] → [[CORS]] → [[Output Caching]] → [[Pagination]]. Первые три заметки задают модель pipeline, остальные встраиваются в неё. Хост под приложением — в [[Programming/DotNet/index|.NET]], семантика методов и статусов — в [[HTTP Semantics]]. Подтема [[Programming/index|Programming]].
 
 ## Contents
 

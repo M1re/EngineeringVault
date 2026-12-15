@@ -6,10 +6,12 @@ tags:
   - FolderNote
 publish: true
 order: 4
+aliases:
+  - Programming/DotNet/Application Hosting
 ---
 
 > [!abstract] Scope
-> _Sub-topic of [[Programming/index|Programming]]. Overview coming._
+> Как .NET-приложение собирается, живёт и останавливается: всё вокруг бизнес-кода. Порядок чтения: [[Generic Host]] (из чего состоит хост) → [[Dependency Injection]] → [[Configuration and Options]] → [[Logging]] → [[Background Services]] → [[HttpClient Factory]] → [[Health Checks]] → [[Graceful Shutdown]]. Каждая заметка опирается на хост и DI из первых двух; последние три — про жизнь сервиса в Kubernetes. HTTP-слой поверх хоста — в [[Programming/AspNetWebApi/index|ASP.NET Core Web API]]. Подтема [[Programming/index|Programming]].
 
 ## Contents
 
