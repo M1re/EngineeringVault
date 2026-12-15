@@ -7,6 +7,8 @@ tags:
   - FolderNote
 publish: true
 order: 4
+aliases:
+  - Data Persistence/Cache/Caching
 ---
 
 > [!abstract] Scope

@@ -1,9 +1,9 @@
 ---
 publish: true
-title: Entity Framework Core
+title: EF Core Basics
 created: 2026-12-10
-modified: 2026-12-10T15:20:01.169Z
-published: 2026-12-10T15:20:01.169Z
+modified: 2026-12-15T16:32:42.803Z
+published: 2026-12-15T16:32:42.803Z
 tags: []
 status: new
 order: 1

@@ -1,5 +1,5 @@
 ---
-title: "Entity Framework Core"
+title: "EF Core Basics"
 tags: []
 status: new
 publish: true

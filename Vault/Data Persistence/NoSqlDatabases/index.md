@@ -7,6 +7,8 @@ tags:
   - FolderNote
 publish: true
 order: 5
+aliases:
+  - Data Persistence/NoSqlDatabases/NoSQL
 ---
 
 > [!abstract] Scope
