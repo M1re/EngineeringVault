@@ -3,7 +3,7 @@ title: "Indexes"
 summary: "Как устроены clustered и nonclustered индексы в SQL Server: B+ tree, key lookup, covering index и порядок колонок. Индекс ускоряет чтение, но каждый замедляет запись."
 tags: [sql, indexes, performance, sql-server]
 format: focused
-status: in-progress
+status: done
 publish: true
 order: 9
 created: 2026-12-10
