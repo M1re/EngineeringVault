@@ -27,8 +27,9 @@ const PAGES = [
   { slug: "", graph: false },
   { slug: "AI-and-ML/", graph: false },
   { slug: "AI-and-ML/Retrieval/Vector-Search", graph: true },
-  { slug: "AI-and-ML/Retrieval/Ingestion-Pipeline", graph: true, mermaid: true, nav: true },
-  { slug: "AI-and-ML/Retrieval/RAG", graph: true, viz: true, nav: true },
+  { slug: "Programming/Runtime/Garbage-Collection", graph: true, mermaid: true, nav: true },
+  // The ```viz widget check (viz: true) is off: no note has a viz block right now. Put it back on a
+  // page that has one when a rewritten note gets a widget.
 ]
 const NAV_FROM = "AI-and-ML/Retrieval/Vector-Search"
 const SEARCH_TERM = "pgvector"
