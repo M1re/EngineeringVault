@@ -3,7 +3,7 @@
 The study roadmap for a **senior / tech lead .NET backend engineer** and the queue for the note
 pipeline (#21). Structure: **Section → Topic → Note** (`##` = section, `###` = topic, a folder;
 every bullet is a note). There are no hub notes. A note indented under another goes deeper into one
-part of it and is linked from it. A topic's big picture is the overview in its `index.md`, at most
+part of it. A topic's big picture is the overview in its `index.md`, at most
 100 words.
 
 Markers: **DONE** — written, reviewed, `status: done` · **NEW** — no file yet · **STUB** — an empty `new` stub exists · **REWRITE** — a written
@@ -13,21 +13,26 @@ overview, the file is deleted (an `aliases` entry keeps its old URL) · **MOVE**
 Priority: **P1** first (the core of .NET backend interviews), then **P2**, then **P3**. A marker like
 "(P3)" on a single line overrides its group's priority.
 
-Text in parentheses after a title is the scope of the note, not part of its title: the note-writer
-title style (1–2 words, no "and"-pairs) applies when the file is created.
+Text in parentheses after a title is the scope of the note, not part of its title.
+
+**This map is the registry of scope.** A note answers only its own scope here. When `/note` finds
+an interview question that does not fit the note, it never squeezes it in and never
+edits another note. It adds a line to `## Queue` (the question goes to an existing note, which
+takes it the next time it is written) or to `## Proposals` (a new note). The author reviews
+proposals in batches; no file is created for a proposal without the author's yes.
 
 ## Programming
 
 ### Concurrency — P1
 Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and their deep parts moved into the notes below.
-- **Asynchronous Execution** — DONE (file `Async and Await`)
-  - Async State Machine — DONE
-  - Task and TaskScheduler — DONE
-  - ValueTask — DONE
-  - CancellationToken — DONE
-  - SynchronizationContext and ConfigureAwait — DONE
-  - Async Streams (`IAsyncEnumerable`) — DONE
-  - Thread Pool Starvation (sync over async) — DONE
+- **Asynchronous Execution** (why async frees threads, what `await` does step by step and where the code after it runs, the state machine in outline (`MoveNext`, the `IsCompleted` fast path, struct vs class), exceptions and `async void`) — DONE (file `Async and Await`)
+  - Async State Machine (the generated code in full: states, builder, boxing and allocations) — DONE
+  - Task and TaskScheduler (what a `Task` is, `Task.Run`, `WhenAll`/`WhenAny`, `TaskCompletionSource`, unobserved exceptions) — DONE
+  - ValueTask (when `ValueTask` avoids an allocation and the rules for consuming it) — DONE
+  - CancellationToken (cooperative cancellation, linked tokens, timeouts) — DONE
+  - SynchronizationContext and ConfigureAwait (which thread runs a continuation, the UI deadlock on `.Result`, `ConfigureAwait(false)`, ExecutionContext and `AsyncLocal`) — DONE
+  - Async Streams (`IAsyncEnumerable`, `await foreach`, cancellation of a stream) — DONE
+  - Thread Pool Starvation (sync over async, how blocked threads starve a server) — DONE
 - **Multithreading** — DONE (absorbed `Concurrency vs Parallelism`)
   - Thread Pool — DONE (file `Threads and the Thread Pool`)
   - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — DONE
@@ -43,19 +48,19 @@ Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and t
 ### Runtime — P1
 Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Performance Diagnostics were merged into their notes and deleted (aliases on the index keep the old URLs).
 - Value vs Reference Types (incl. boxing) — DONE
-- Stack vs Heap — DONE
-- Garbage Collection (generations, LOH, workstation vs server GC) — DONE
-- IDisposable and Finalizers — DONE
-- Span and Memory — DONE (file `Runtime/Spans.md`, title "Span and Memory")
+- Stack vs Heap (where values live, stack frames, allocation cost, stack overflow, escape analysis) — DONE
+- Garbage Collection (how the GC finds and frees objects: generations, mark and compact, LOH, pauses, workstation vs server GC) — DONE
+- IDisposable and Finalizers (deterministic cleanup, `using`, the finalization queue, the dispose pattern) — DONE
+- Span and Memory (`Span<T>`, `Memory<T>`, slicing without copies, ref struct limits) — DONE (file `Runtime/Spans.md`, title "Span and Memory")
   - System.IO.Pipelines (`PipeReader`/`PipeWriter`, `ReadOnlySequence<T>`, `IBufferWriter<T>`, back-pressure — moved out of Span and Memory) — NEW
 - Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`/`SkipLocalsInit`, reducing allocations; incl. the LOH buffer story moved out of Span and Memory and Garbage Collection) — DONE
-- Memory Leaks — DONE
+- Memory Leaks (how managed memory leaks through events, static caches and timers, and how to find it) — DONE
 - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
   - Runtime Host (host and startup before `Main`, roll-forward, framework-dependent vs self-contained, the `aspnet` image version pitfall — moved out of CLR and JIT) — NEW
-- Assemblies and Loading — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
+- Assemblies and Loading (what an assembly is, `AssemblyLoadContext`, loading and unloading) — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
   - Library Versioning (`InformationalVersion` `+<commit>`, `AssemblyVersion` policy, source vs binary breaking changes, strong naming for OSS libraries — moved out of Assemblies and Loading) — NEW
-- Static Members and Type Initialization — DONE
-- Reflection — DONE
+- Static Members and Type Initialization (static constructors, `beforefieldinit`, initialization order) — DONE
+- Reflection (inspecting and invoking types at run time, its cost, trimming) — DONE
 - Benchmarking (BenchmarkDotNet, measuring in Release) — DONE
 - Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — DONE
 - Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps; incl. gcdump vs dump, `finalizequeue`, dump permissions — moved out of Memory Leaks) — DONE
@@ -71,24 +76,24 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - Arrays and Iterators (`yield`) — DONE
 - Parameters (`ref`, `out`, `in`, `params`) — DONE
 - Enums (including `[Flags]`) — DONE
-- Classes and Structs — DONE
-- Properties and Access Modifiers — DONE
-- Const vs Readonly — DONE
+- Classes and Structs (declaring reference and value types, constructors, `readonly struct`) — DONE
+- Properties and Access Modifiers (properties, auto-properties, `init`, access levels) — DONE
+- Const vs Readonly (compile-time vs run-time constants, the versioning pitfall) — DONE
 - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — DONE
 - Interfaces vs Abstract Classes (incl. default interface methods) — DONE
-- Records — DONE
+- Records (value equality, `with`, positional records, record structs) — DONE
 - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — DONE
-- Exceptions — DONE
-- Nullable Reference Types — DONE
+- Exceptions (throwing and catching, `finally`, exception filters, the cost of exceptions) — DONE
+- Nullable Reference Types (annotations, flow analysis, the `!` operator, enabling it in a project) — DONE
 - Generics (constraints, variance) — DONE
   - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — NEW
 - Delegates and Events (incl. delegate variance — moved out of Generics) — DONE
-- Extension Methods — DONE
+- Extension Methods (how they bind, when an instance method wins) — DONE
 - LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — DONE
   - Expression Trees (building trees by hand, `ExpressionVisitor`, custom `IQueryProvider`, dynamic predicates — moved out of LINQ) — NEW
-- Pattern Matching — DONE
+- Pattern Matching (`is`, `switch` expressions, property and list patterns) — DONE
 - Lambdas and Closures (captured variables, hidden allocations) — DONE
-- Collections Internals (`List`, `Dictionary`, `HashSet`; incl. the cached empty enumerator and HashSet layout / resize steps — moved out of Arrays and Iterators and Equality and Hashing) — DONE
+- Collections Internals (how `List<T>`, `Dictionary<TKey,TValue>` and `HashSet<T>` work inside: growth, hashing and buckets, what operations cost, thread safety) — DONE
 - Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — DONE
 - Source Generators (incl. partial methods and partial members C# 9/13/14, `[LoggerMessage]`, `[GeneratedRegex]`, SYSLIB1010/1032 — moved out of Classes and Structs) — DONE
 
@@ -148,19 +153,19 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - Refactoring — STUB
 
 ## Data Persistence — P1
-- **Relational Databases** — MERGE: the empty hub stub is deleted, the overview goes to `RelationalDatabases/index.md` (folder `Data Persistence/RelationalDatabases`). Examples use PostgreSQL syntax. The author is new to SQL: the topic starts from the basics.
-  - SQL Basics (`SELECT`, `WHERE`, `ORDER BY`, `LIMIT`, `NULL` and three-valued logic, logical query order) — STUB
+- **Relational Databases** — MERGE: the empty hub stub is deleted, the overview goes to `RelationalDatabases/index.md` (folder `Data Persistence/RelationalDatabases`). Examples use SQL Server (T-SQL). The author is new to SQL: the topic starts from the basics.
+  - SQL Basics (`SELECT`, `WHERE`, `ORDER BY`, `TOP` and `OFFSET … FETCH`, `NULL` and three-valued logic, logical query order) — STUB
   - Aggregation (`GROUP BY`, `HAVING`, aggregate functions, `COUNT(*)` vs `COUNT(col)`, typical mistakes) — STUB
   - Joins (`INNER`, `LEFT`, `RIGHT`, `FULL`, `CROSS`, self-join, anti-join; what happens to the rows) — STUB
   - Subqueries (`IN` vs `EXISTS`, `NOT IN` with `NULL`, correlated subqueries) — STUB
   - Window Functions and CTE (`ROW_NUMBER`, `RANK`, running totals, top-N per group, recursive CTE) — STUB
-  - Data Modification (`INSERT`, `UPDATE`, `DELETE`, upsert with `ON CONFLICT`, `RETURNING`) — STUB
+  - Data Modification (`INSERT`, `UPDATE`, `DELETE`, upsert with `MERGE`, `OUTPUT`) — STUB
   - Constraints (primary, foreign, unique keys, `CHECK`, `NOT NULL`, cascades) — STUB
-  - Normalization — STUB
-  - Indexes (B-tree, covering, composite) — STUB
-  - Transactions and Isolation Levels — STUB
-  - Locking and MVCC (optimistic vs pessimistic, database deadlocks) — STUB
-  - Query Plans (reading a plan, sargability, statistics, parameter sniffing) — STUB
+  - Normalization (normal forms, when to denormalize) — STUB
+  - Indexes (how clustered and nonclustered indexes are built, key lookup and covering indexes, key order in a composite index, what indexes cost) — STUB
+  - Transactions and Isolation Levels (what a transaction guarantees, how isolation levels trade correctness for blocking, opening a transaction from .NET in outline) — STUB
+  - Locking and MVCC (lock modes and granularity, how row versions are stored, optimistic vs pessimistic, database deadlocks) — STUB
+  - Query Plans (reading a plan, sargability, selectivity and statistics, why the optimizer skips an index, parameter sniffing) — STUB
   - Schema Changes (zero-downtime migrations, expand-contract) — STUB
 - **Entity Framework Core** (incl. backing-field naming conventions — moved out of Properties and Access Modifiers) — STUB (folder `Data Persistence/EFCore`)
   - Change Tracking — STUB
@@ -423,3 +428,40 @@ in their `order`; lines marked (P3) are skipped in this pass.
 7. DevOps: Containers (Docker, Kubernetes) → Observability, plus Deployment Strategies (CI/CD).
 8. Later, by priority: the rest of Networks, Security, Testing, Design, CI/CD, Cloud,
    Computer Science, Technical Leadership.
+
+## Queue
+
+Questions waiting for an existing note: `- <target note> ← <question> (from <source note>, <date>)`.
+
+- Query Plans ← reading Key Lookup and Nested Loops in a plan; parameter sniffing, `OPTION(RECOMPILE)`, `CONVERT_IMPLICIT` warnings (from Indexes, 2026-12-16)
+- Constraints ← what PK, UNIQUE and FK mean; NULL in UNIQUE (from Indexes, 2026-12-16)
+- Schema Changes ← building an index on a large live table: ONLINE, RESUMABLE, locks (from Indexes, 2026-12-16)
+- Constraints ← the C of ACID through keys and checks (from Transactions and Isolation Levels, 2026-12-16)
+- Schema Changes ← DDL under SNAPSHOT (error 3961); Sch-S / Sch-M (from Transactions and Isolation Levels, 2026-12-16)
+- Locking and MVCC ← full table-hint catalogue (HOLDLOCK and others); deadlocks; row-versioning internals and optimized locking (from Transactions and Isolation Levels, 2026-12-16)
+- Locking and MVCC ← optimistic vs pessimistic: EF Core rowversion and DbUpdateConcurrencyException (from Transactions and Isolation Levels, 2026-12-16)
+- Locking and MVCC ← locks taken on index keys and lock escalation (from Indexes and Transactions and Isolation Levels, 2026-12-16)
+- Async State Machine ← custom builders, `SetStateMachine`, ExecutionContext in `Start`, the late-completion race, `MethodImplOptions.Async` and CS9330 (from Async and Await, 2026-12-16)
+- SynchronizationContext and ConfigureAwait ← ConfigureAwait rules for libraries vs apps, `ConfigureAwaitOptions` (ForceYielding, SuppressThrowing), `Task.Yield` with a context, ExecutionContext vs SynchronizationContext, AsyncLocal (from Async and Await, 2026-12-16)
+- Task and TaskScheduler ← `Task.Run` vs async I/O, `WhenAll`/`WhenAny`, `TaskCompletionSource`, `UnobservedTaskException`, `ExceptionDispatchInfo` (from Async and Await, 2026-12-16)
+- Async Streams ← async iterators are always classes (from Async and Await, 2026-12-16)
+- Deadlocks ← details of the sync-over-async deadlock (from Async and Await, 2026-12-16)
+- Thread Pool Starvation ← starvation from sync over async in ASP.NET Core (from Async and Await, 2026-12-16)
+- Locks and Synchronization ← `SemaphoreSlim.WaitAsync` instead of `lock` around `await` (from Async and Await, 2026-12-16)
+- ValueTask ← when `ValueTask<T>` avoids allocating a task for a synchronously completed call (from Async and Await, 2026-12-16)
+- Thread Pool ← long work on a dedicated thread instead of `Task.Run` (from Async and Await, 2026-12-16)
+
+## Proposals
+
+New notes suggested by `/note`, for the author to review in a batch:
+`- <title> (<scope>) — folder <folder> (from <source note>, <date>)`.
+
+- Special Indexes (filtered indexes, indexes on computed columns, indexed views: when a partial or computed index helps, why a parameterized query does not use a filtered index) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
+- Columnstore Indexes (column storage, rowgroups and segments, deltastore, batch mode, rowstore vs columnstore) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
+- Heaps (table without a clustered index: RID, forwarded records, when a heap fits, `ALTER TABLE ... REBUILD`) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
+- Index Maintenance (fragmentation and page density, `REBUILD` vs `REORGANIZE`, fill factor, statistics updates) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
+- EF Core Connection Resiliency (execution strategies, retrying a user transaction, a new `DbContext` per attempt) — folder Data Persistence/EFCore (from Transactions and Isolation Levels, 2026-12-16)
+- Distributed Transactions (two-phase commit, MSDTC, transactions across servers and databases, support in .NET 7+) — folder Data Persistence/RelationalDatabases (from Transactions and Isolation Levels, 2026-12-16)
+- Async Method Rules (allowed return types, async `Main`, `await` in catch/finally, ref locals and `Span<T>` across `await`) — folder Programming/Concurrency (from Async and Await, 2026-12-16)
+- Specialized Collections (`SortedDictionary` vs `SortedList`, `LinkedList`, `Queue`, `Stack`: what each costs and when it beats `List`/`Dictionary`) — folder Programming/CSharp (from Collections Internals, 2026-12-17)
+- High-Performance Collection APIs (`CollectionsMarshal.AsSpan`, `GetValueRefOrAddDefault`, `TryAdd`/`GetAlternateLookup`, avoiding copies and double lookups) — folder Programming/CSharp (from Collections Internals, 2026-12-17)

@@ -2,8 +2,8 @@
 publish: true
 title: const vs readonly
 created: 2026-07-19
-modified: 2026-12-14T16:20:54.807Z
-published: 2026-12-14T16:20:54.807Z
+modified: 2026-12-16T09:25:43.382Z
+published: 2026-12-16T09:25:43.382Z
 tags:
   - constants
   - immutability

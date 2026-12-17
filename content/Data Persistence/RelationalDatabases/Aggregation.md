@@ -2,8 +2,8 @@
 publish: true
 title: Aggregation
 created: 2026-12-14
-modified: 2026-12-14T13:45:24.379Z
-published: 2026-12-14T13:45:24.379Z
+modified: 2026-12-15T22:17:49.065Z
+published: 2026-12-15T22:17:49.065Z
 tags: []
 status: new
 order: 2

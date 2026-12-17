@@ -2,8 +2,8 @@
 publish: true
 title: Bulk Operations
 created: 2026-12-10
-modified: 2026-12-10T15:20:01.170Z
-published: 2026-12-10T15:20:01.170Z
+modified: 2026-12-15T22:17:49.061Z
+published: 2026-12-15T22:17:49.061Z
 tags: []
 status: new
 order: 8

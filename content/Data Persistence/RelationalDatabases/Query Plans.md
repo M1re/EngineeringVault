@@ -2,8 +2,8 @@
 publish: true
 title: Query Plans
 created: 2026-12-10
-modified: 2026-12-14T13:45:24.387Z
-published: 2026-12-14T13:45:24.387Z
+modified: 2026-12-15T22:17:49.067Z
+published: 2026-12-15T22:17:49.067Z
 tags: []
 status: new
 order: 10

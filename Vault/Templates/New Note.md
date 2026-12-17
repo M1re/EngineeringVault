@@ -67,44 +67,34 @@ while (true) {
 const tagsYaml = chosen.length ? `\n${chosen.map((t) => `  - ${t}`).join("\n")}` : " []";
 const today = tp.date.now("YYYY-MM-DD");
 
-// 5. Scaffold — the vault's concept-note format, linked back to the topic.
+// 5. Scaffold — the focused concept-note format (.claude/note-standard.md).
 const body = `---
 title: "${title}"
 summary: ""
 tags:${tagsYaml}
+format: focused
 status: new
 publish: false
 created: ${today}
 ---
 
 > [!summary]
-> <!-- The gist in 1–3 plain sentences a mid-level engineer gets immediately (+ one line on why it matters). -->
+> <!-- The main idea in 1–3 plain sentences. -->
 
-## How it works
+<!-- Topic sections as the topic needs. No links to other notes. -->
 
-<!-- The mechanism, under the hood. Go deep but keep it simple; ### subsections and a Mermaid diagram where it helps. -->
+## Key Takeaways
 
-## Pitfalls & trade-offs
-
-<!-- Real production failure modes and costs: "X buys you A at the cost of B" — not a feature list. -->
-
-## In production
-
-<!-- A concrete, real production situation — not a toy — with a real number or a small correct snippet. -->
+- 
 
 ## Questions
 
-> [!qard]- <a design- or review-level question>
-> <the answer — concrete and correct>
-
-## Related
-
-- Part of [[${sub.dir}/index|${sub.title}]]
+> [!qard]- <interview question>
+> <short answer>
 
 ## References
 
-<!-- Primary sources only: RFC, official docs, canonical book/paper. -->
--
+- 
 `;
 
 const file = await app.vault.create(path, body);

@@ -8,11 +8,14 @@
 //   - body: no top-level `# Title` (Quartz renders the title), every code fence names a language,
 //     self-test questions are `> [!qard]-` cards (Qard spaced repetition), not `[!question]`
 //   - `done` notes: required sections present, in order; References hold no images
-//   - length: at most MAX_TEACHING_LINES lines before `## Related` (error on `done`, warning on `in-progress`);
+//   - old notes only (not `format: focused`):
+//     length: at most MAX_TEACHING_LINES lines before `## Related` (error on `done`, warning on `in-progress`);
 //     fenced blocks (code, ```mermaid, ```viz) and the paragraph that introduces each are not counted
-//   - prose: at most MAX_PROSE_WORDS words in the topic sections (first `##` up to `## Pitfalls`), without
+//     prose: at most MAX_PROSE_WORDS words in the topic sections (first `##` up to `## Pitfalls`), without
 //     fenced blocks and their lead-in paragraphs, tables and headings (warning)
 //   - no `banner` (covers belong to folder-notes)
+//   - `format: focused` shape (warnings): code blocks ≤ 10 lines, mermaid labels ≤ 4 words / 30 chars,
+//     headings ≤ 5 words; at most 9 topic sections (error); no size limits on paragraphs or sections
 // Folder-notes (index.md): tags include FolderNote, title, publish: true, banner; a `> [!abstract] Overview`
 //   callout (the topic overview) holds at most MAX_OVERVIEW_WORDS words. Vault/index.md (home) is exempt.
 //
@@ -27,13 +30,20 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const VAULT = path.join(ROOT, "Vault")
 const SKIP_DIRS = new Set([".obsidian", ".trash", "attachments", "Templates"])
 const STATUSES = new Set(["new", "in-progress", "done"])
-// Length budget (note-writer skill): a note must be learnable for an interview in one sitting.
+// Length budget: a note must be learnable for an interview in one sitting.
 const MAX_TEACHING_LINES = 350
 // The 5–7 minute talk: prose of the topic sections (warning only while existing notes are shortened).
 const MAX_PROSE_WORDS = 1000
 // A topic's overview in its index.md (no hub notes): what it is, how the notes connect, the reading order.
 const MAX_OVERVIEW_WORDS = 100
-// Required `done` sections, in order (matched case-insensitively).
+// `format: focused` notes (.claude/note-standard.md): required `done` sections, in order.
+const FOCUSED_SECTIONS = [
+  { label: "> [!summary]", re: /^>\s*\[!summary\]/i },
+  { label: "## Key Takeaways", re: /^##\s+key takeaways\s*$/i },
+  { label: "## Questions", re: /^##\s+questions\s*$/i },
+  { label: "## References", re: /^##\s+references\s*$/i },
+]
+// Older notes: required `done` sections, in order (matched case-insensitively).
 const DONE_SECTIONS = [
   { label: "> [!summary]", re: /^>\s*\[!summary\]/i },
   { label: "## Pitfalls & Trade-offs", re: /^##\s+pitfalls\s*&\s*trade-offs\s*$/i },
@@ -47,9 +57,9 @@ const DONE_SECTIONS = [
 const META_LABEL = /senior[- ]детал|на собеседовании|senior (объясняет|должен|знает|выбирает|провер|предлагает)|предлагает senior|для senior|интервьюер|не код проекта/i
 
 // Literal translations of English terms that .NET developers do not say aloud ("кадр стека").
-// One home for the list: the note-writer skill's references/terminology.md, section
+// One home for the list: .claude/terms.md, section
 // "Checked by the validator": rows `| \`<regex>\` | <write instead> |`, `\|` = a literal `|`.
-const TERMS_FILE = path.join(ROOT, ".claude/skills/note-writer/references/terminology.md")
+const TERMS_FILE = path.join(ROOT, ".claude/terms.md")
 const CALQUES = (() => {
   const md = readFileSync(TERMS_FILE, "utf8").split(/\r?\n/)
   const start = md.findIndex((l) => /^##\s+Checked by the validator/.test(l))
@@ -217,6 +227,56 @@ function proseWordCount(text, bodyStart) {
   return words
 }
 
+// Shape of a `format: focused` note (.claude/note-standard.md), warnings only: code blocks of at most
+// MAX_CODE_LINES lines, short mermaid labels, headings that name a concept (≤ MAX_HEADING_WORDS words);
+// at most MAX_TOPIC_SECTIONS topic sections (error). No size limits on paragraphs or sections.
+// Topic sections only (up to `## Key Takeaways`).
+const MAX_CODE_LINES = 10
+const MAX_LABEL_WORDS = 4
+const MAX_LABEL_CHARS = 30
+const MAX_HEADING_WORDS = 5
+const MAX_TOPIC_SECTIONS = 9
+function checkFocusedShape(file, text, bodyStart) {
+  const lines = text.split(/\r?\n/)
+  let fence = null, lang = "", fenceStart = 0, codeLines = 0, sections = 0
+  const countSections = (at) => {
+    if (sections > MAX_TOPIC_SECTIONS)
+      report("error", file, at, `${sections} topic sections (max ${MAX_TOPIC_SECTIONS}): move what does not fit to another note through docs/topic-map.md`)
+  }
+  for (let i = bodyStart; i < lines.length; i++) {
+    const line = lines[i]
+    const f = line.match(/^\s{0,3}(`{3,}|~{3,})(.*)$/)
+    if (fence) {
+      if (f && f[1][0] === fence[0] && !f[2].trim()) {
+        if (!["mermaid", "text", "viz"].includes(lang) && codeLines > MAX_CODE_LINES)
+          report("warn", file, fenceStart, `${lang} block of ${codeLines} lines (max ${MAX_CODE_LINES}): use a table or diagram, or keep only the lines that show the point`)
+        fence = null
+        continue
+      }
+      if (line.trim()) codeLines++
+      if (lang === "mermaid")
+        for (const m of line.matchAll(/[\[({|]"([^"]+)"[\])}|]/g)) {
+          const label = m[1].replace(/<br\s*\/?>/g, " ")
+          const labelWords = label.split(/\s+/).filter((t) => /\p{L}/u.test(t)).length
+          if (labelWords > MAX_LABEL_WORDS || label.length > MAX_LABEL_CHARS)
+            report("warn", file, i + 1, `mermaid label "${label}" is long (max ${MAX_LABEL_WORDS} words / ${MAX_LABEL_CHARS} chars): explain in the text`)
+        }
+      continue
+    }
+    if (f) { fence = f[1]; lang = f[2].trim(); fenceStart = i + 1; codeLines = 0; continue }
+    const h = line.match(/^##\s+(.*)$/)
+    if (h) {
+      if (/^key takeaways\s*$/i.test(h[1])) { countSections(i + 1); return }
+      sections++
+      const section = h[1].trim()
+      const headingWords = section.replace(/`[^`]*`/g, "x").split(/\s+/).filter(Boolean).length
+      if (headingWords > MAX_HEADING_WORDS)
+        report("warn", file, i + 1, `heading "${section}" has ${headingWords} words (max ${MAX_HEADING_WORDS}): name the concept, not a claim`)
+    }
+  }
+  countSections(lines.length)
+}
+
 function checkConcept(file, fm, body, bodyStart, text) {
   checkPrereqs(file, fm)
   if (typeof fm.title !== "string" || !fm.title.trim())
@@ -233,8 +293,8 @@ function checkConcept(file, fm, body, bodyStart, text) {
     report("error", file, null, "frontmatter `publish` must be true or false")
   if (!isDate(fm.created)) report("error", file, null, "frontmatter `created` must be YYYY-MM-DD")
   if (fm.banner) report("error", file, null, "`banner` belongs to folder-notes only")
-  if (fm.summary !== undefined && (typeof fm.summary !== "string" || !fm.summary.trim()))
-    report("error", file, null, "`summary` must be a non-empty string")
+  if (fm.summary !== undefined && typeof fm.summary !== "string")
+    report("error", file, null, "`summary` must be a string")
 
   for (const { n, line } of body) {
     if (/^#\s/.test(line))
@@ -244,7 +304,7 @@ function checkConcept(file, fm, body, bodyStart, text) {
     const prose = line.replace(/`[^`]*`/g, "").replace(/\[\[[^\]]*\]\]|\]\([^)]*\)|https?:\S+/g, "")
     for (const c of CALQUES) {
       const hit = prose.match(c.re)
-      if (hit) report("error", file, n, `literal translation «${hit[0]}…»: write ${c.instead} (see note-writer references/terminology.md)`)
+      if (hit) report("error", file, n, `literal translation «${hit[0]}…»: write ${c.instead} (see .claude/terms.md)`)
     }
     if (META_LABEL.test(line))
       report("error", file, n, "meta label («Senior-деталь», «На собеседовании…»): state the fact plainly")
@@ -254,8 +314,18 @@ function checkConcept(file, fm, body, bodyStart, text) {
     checkWikilinks(file, n, line)
   }
 
+  const focused = fm.format === "focused"
+  if (focused) {
+    if (fm.prereqs?.length) report("error", file, null, "focused notes have no `prereqs`: explain inline")
+    for (const { n, line } of body)
+      if (/\[\[/.test(line.replace(/`[^`]*`/g, "")))
+        report("error", file, n, "focused notes are self-contained: no links to other notes")
+  }
+
+  if (focused && fm.status !== "new") checkFocusedShape(file, text, bodyStart)
+
   const related = body.find((b) => /^##\s+related\s*$/i.test(b.line))
-  if (related && fm.status !== "new") {
+  if (!focused && related && fm.status !== "new") {
     const teaching = related.n - 1 - bodyStart - visualLineCount(text, bodyStart, related.n)
     if (teaching > MAX_TEACHING_LINES)
       report(
@@ -266,7 +336,7 @@ function checkConcept(file, fm, body, bodyStart, text) {
       )
   }
 
-  if (fm.status !== "new") {
+  if (!focused && fm.status !== "new") {
     const words = proseWordCount(text, bodyStart)
     if (words > MAX_PROSE_WORDS)
       report("warn", file, null, `${words} words of prose in the topic sections (budget ${MAX_PROSE_WORDS}): move topics to a deeper note`)
@@ -278,7 +348,7 @@ function checkConcept(file, fm, body, bodyStart, text) {
 
   let from = 0
   let refsAt = -1
-  for (const section of DONE_SECTIONS) {
+  for (const section of focused ? FOCUSED_SECTIONS : DONE_SECTIONS) {
     const idx = body.findIndex((b, i) => i >= from && section.re.test(b.line))
     if (idx === -1) {
       const anywhere = body.some((b) => section.re.test(b.line))

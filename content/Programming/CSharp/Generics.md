@@ -2,8 +2,8 @@
 publish: true
 title: Generics
 created: 2026-07-09
-modified: 2026-12-14T16:20:54.801Z
-published: 2026-12-14T16:20:54.801Z
+modified: 2026-12-17T14:15:54.539Z
+published: 2026-12-17T14:15:54.539Z
 tags:
   - csharp
   - generics

@@ -1,263 +1,271 @@
 ---
 title: "Collections Internals"
-summary: "Как устроены List<T>, Dictionary и HashSet внутри: рост массива, resize hash table, free list, лишние поиски и почему общий Dictionary ломается под параллельной записью."
+summary: "List<T> — массив с запасом, который удваивается при заполнении, а Dictionary и HashSet — хеш-таблицы, где поиск по ключу стоит O(1) вместо O(n)."
 tags: [collections, data-structures, performance, csharp]
+format: focused
 status: done
 publish: true
 order: 22
-prereqs: ["[[Arrays and Iterators]]", "[[Equality and Hashing]]"]
 created: 2026-12-10
 ---
 
 > [!summary]
-> `List<T>` — массив, который удваивается при заполнении. `Dictionary` и `HashSet` — hash table на двух массивах: resize в простое число, освобождённые слоты уходят в free list.
-> Отсюда цена каждой операции, неопределённый порядок перебора и поломки при записи из нескольких потоков.
-
-## Choosing a Collection
-
-Нужно находить заказ по номеру тысячи раз в секунду: `List<Order>`, `Dictionary<string, Order>` или `HashSet<string>`?
-
-`List<T>` хранит элементы по порядку и отдаёт их по индексу. Поиск по значению — линейный проход по всему списку.
-
-`Dictionary<TKey,TValue>` находит значение по ключу почти за O(1), потому что внутри hash table. Hash code ключа выбирает bucket, и поиск идёт только внутри него. Как устроен bucket — в [[Equality and Hashing]].
-
-`HashSet<T>` — та же hash table без значения: она отвечает только «есть / нет» и не хранит дубликаты. Для заказа по номеру ответ — `Dictionary<string, Order>`.
-
-| Операция | `List<T>` | `Dictionary<TKey,TValue>` | `HashSet<T>` |
-|---|---|---|---|
-| По индексу | O(1) | — | — |
-| По ключу / значению | `Contains` O(n) | ~O(1) | `Contains` O(1) |
-| `Add` | O(1), O(n) при росте | ~O(1), O(n) при росте | O(1), O(n) при росте |
-| Вставка / удаление в середине | `Insert` O(n), `RemoveAt` O(Count − index) | — | — |
-| Порядок | сохраняет | не определён | не гарантирован |
+> `List<T>` — обычный массив с запасом: когда место кончается, список заводит массив вдвое больше и копирует туда элементы. `Dictionary` и `HashSet` — хеш-таблицы: hash code ключа сразу говорит, где искать, поэтому поиск стоит O(1), а не O(n), как у `List.Contains`.
 
 ## List<T> Growth
 
-Почему `Add` у `List<T>` считают O(1), если иногда он копирует весь массив?
+Внутри `List<T>` лежит обычный массив, который почти всегда больше, чем нужно прямо сейчас. Свободные ячейки в конце — это запас под будущие `Add`.
 
-`List<T>` — это внутренний массив плюс `Count`. Пока `Count < Capacity`, `Add` пишет в свободную ячейку за O(1). Когда массив заполнен, список выделяет новый, копирует туда все элементы, и такой `Add` стоит O(n). Новый capacity — удвоенная длина старого массива, для пустого — 4. Подробности роста — в [[Arrays and Iterators]].
+Пусть в списке четыре заказа, и массив тоже на четыре ячейки. Пятый `Add` в старый массив уже не влезает. Тогда список заводит новый массив вдвое больше, копирует туда четыре старых элемента и только потом кладёт пятый:
 
-Поэтому `Add` — amortized O(1): копирование случается редко, и его цена, разложенная на все вызовы, постоянна. При удвоении миллион `Add` копируют в сумме меньше двух миллионов элементов.
+```text
+До Add(7):    Count 4, массив на 4
+┌───┬───┬───┬───┐
+│ 5 │ 8 │ 3 │ 1 │
+└───┴───┴───┴───┘
 
-Если размер известен заранее, копий можно избежать совсем:
-
-```csharp
-var orders = new List<Order>();       // Capacity == 0
-// 1-й Add: массив на 4; 5-й Add: массив на 8 и копия 4 элементов
-var page = new List<Order>(pageSize); // сразу нужный размер: ни одной копии
+После Add(7): Count 5, массив на 8
+┌───┬───┬───┬───┬───┬───┬───┬───┐
+│ 5 │ 8 │ 3 │ 1 │ 7 │   │   │   │
+└───┴───┴───┴───┴───┴───┴───┴───┘
 ```
 
-`Insert(0, order)` и `RemoveAt(0)` сдвигают весь хвост массива. По документации `Insert` — O(n), где n = `Count`. `RemoveAt` — O(Count − index), поэтому удаление последнего элемента — O(1). `Remove(item)` сначала ищет элемент линейно, потом сдвигает хвост.
+Длину внутреннего массива называют capacity, а число занятых ячеек — `Count`. Пустой `new List<T>()` массива вообще не выделяет. Первый `Add` заводит массив на 4, дальше каждый раз, когда массив заполнен, capacity удваивается, а старый массив становится мусором для GC.
 
-`EnsureCapacity` (.NET 6+) растит массив заранее. `TrimExcess` отдаёт лишнее место, но ничего не делает, если список заполнен больше чем на 90 %. Массив от 85 000 байт попадает в LOH, который собирается только в gen 2 — см. [[Garbage Collection]].
+Отдельный `Add` с копированием стоит O(n), но случается всё реже. Если добавить 1000 элементов, список создаст 9 массивов и сделает 1020 копий — в сумме около одной копии на элемент. Поэтому `Add` в среднем стоит O(1), и это называют amortized O(1).
 
-## Enumerator Allocations
+Отсюда практика: если размер известен заранее, его передают в конструктор. `new List<Order>(1000)` выделит один массив и не сделает ни одной копии. В обратную сторону список сам не сжимается: `Remove` и `Clear` уменьшают `Count`, а массив остаётся прежним, пока не вызвать `TrimExcess`.
 
-Сколько аллокаций стоит `foreach` по `List<T>`, который пришёл как `IEnumerable<T>`?
+## Buckets and Entries
 
-По конкретному типу `List<T>` `foreach` берёт struct `List<T>.Enumerator`, и enumerator в куче не создаётся. Через `IEnumerable<T>` непустой список отдаёт этот struct как `IEnumerator<T>`, а это boxing — объект в куче. Разбор `foreach` — в [[Arrays and Iterators]].
+`Dictionary` находит значение по ключу, не перебирая все элементы: hash code ключа сразу говорит, где искать.
 
-Пустой список за интерфейсом (.NET 8+) отдаёт закешированный пустой enumerator и не аллоцирует его:
-
-```csharp
-IEnumerable<Order> none = new List<Order>();
-IEnumerable<Order> some = new List<Order> { order };
-none.GetEnumerator(); // пустой: закешированный экземпляр, enumerator не аллоцируется
-some.GetEnumerator(); // непустой: struct List<Order>.Enumerator боксится в кучу
-```
-
-Если профайлер показал эти аллокации в горячем пути, принимайте `List<T>` или `IReadOnlyList<T>` и идите циклом по индексу. В остальном коде разница не важна.
-
-## Dictionary Resize and Remove
-
-Что происходит внутри `Dictionary`, когда записи не помещаются, и куда девается место после `Remove`?
-
-`Dictionary` держит два массива: `_buckets` с номером первой записи каждого bucket и `_entries` с самими записями, связанными в цепочки через `next`. Поиск по ним разобран в [[Equality and Hashing]].
-
-Новая запись сначала занимает слот из free list. Если free list пуст и `_entries` заполнен, начинается resize. Шаги в текущей реализации:
-
-1. Новый размер — простое число ≥ 2·`Count` из внутренней таблицы простых чисел.
-2. Создаётся новый `_entries`, старые записи копируются через `Array.Copy`.
-3. Создаётся новый `_buckets` того же размера.
-4. Каждая запись попадает в новый bucket по сохранённому `hashCode`; обычный resize не вызывает `GetHashCode` заново.
-5. Старые массивы словарю больше не нужны и становятся мусором для GC.
-
-Поэтому `Add`, который вызвал resize, — O(n). Та же последовательность на схеме:
+Возьмём `Dictionary<int, string>`: ключ — номер заказа, значение — его статус. Положим туда заказы 10, 5 и 7. У `int` hash code равен самому числу. Словарь, созданный без capacity, при первом `Add` заводит таблицу на 3 места. Номер места для ключа — остаток от деления hash code на 3: 10 % 3 = 1, 5 % 3 = 2, 7 % 3 = 1.
 
 ```mermaid
-flowchart TD
-    A["Add: free list пуст, _entries заполнен"] --> B["newSize = простое из таблицы ≥ 2·Count"]
-    B --> C["new Entry[newSize] + Array.Copy записей"]
-    C --> D["new int[newSize] для _buckets"]
-    D --> E["каждая запись → bucket по сохранённому hashCode"]
-    E --> F["старые массивы → мусор для GC"]
+flowchart LR
+    subgraph buckets
+        B0["bucket 0: пусто"]
+        B1["bucket 1"]
+        B2["bucket 2"]
+    end
+    subgraph entries
+        E0["[0] 10: Paid"]
+        E1["[1] 5: New"]
+        E2["[2] 7: Shipped"]
+    end
+    B1 --> E2
+    E2 -- next --> E0
+    B2 --> E1
 ```
 
-Bucket выбирает остаток от деления hash code на размер `_buckets`. Теория hash table — в [[Hash Tables]].
+Такое место называется bucket. В нём лежит не сам ключ, а номер записи в отдельном массиве записей. Каждая запись хранит hash code, ключ, значение и номер следующей записи. Ключи 10 и 7 попали в один bucket. Это называется collision. Записи одного bucket-а связаны в цепочку через номер следующей записи. Новая запись встаёт в начало цепочки.
 
-`Remove` массив не сдвигает. Запись отцепляется от цепочки, а её слот встаёт в начало free list. Следующая вставка займёт этот слот первой. Перебор идёт по `_entries` от индекса 0, поэтому новая запись окажется в середине, а не в конце. Документация обещает только одно: порядок не определён.
+Поиск ключа 10 идёт так. 10 % 3 = 1, из bucket 1 словарь переходит к записи 7. Её hash code не совпал, поэтому словарь идёт по next к записи 10. Hash code совпал, `Equals` подтвердил — значение найдено. Цена поиска — длина цепочки, а пока ключи расходятся по разным bucket-ам, цепочки короткие и поиск стоит O(1).
 
-`Clear` обнуляет содержимое, но массивы оставляет прежнего размера. Вернуть память — `TrimExcess`, выделить заранее — `EnsureCapacity`, оба с .NET Core 2.1.
+Отсюда видно, почему порядок перебора словаря не гарантирован. Записи ложатся в массив подряд, в порядке `Add`, поэтому свежий словарь перебирается как будто упорядоченно. Но `Remove` оставляет в массиве дыру, и следующий `Add` займёт именно её. После этого новый ключ при переборе окажется посередине. Документация называет порядок неопределённым, так что код, который на него опирается, ломается на первом удалении.
 
-## HashSet<T>
+## Resize and Rehash
 
-Чем `HashSet<T>` отличается от `Dictionary<T, bool>`, и почему `List.Contains` в цикле — баг производительности?
+Когда место в `Dictionary` кончается, он не дописывает таблицу, а строит её заново.
 
-`HashSet<T>` — та же hash table без значения. Те же `_buckets` и `_entries`, а запись — это `HashCode`, `Next` и `Value`. Resize и free list работают так же, как в `Dictionary`. Comparer передаётся в конструктор, как у `Dictionary` ([[Equality and Hashing]]). В отличие от `Dictionary<T, bool>`, в записи нет лишнего поля value, а операции над множествами встроены. Цена по сравнению с `List<T>` — память на `_buckets` и сохранённые hash codes, и нет индекса и порядка.
+Пусть в словаре заказы 10, 5 и 7, и таблица на 3 места заполнена. `Add(12, "New")` уже не помещается, поэтому словарь заводит новые массивы на 7 мест. Каждый старый ключ получает новый bucket: остаток теперь считается от 7. Ключ 12 попадает в bucket 5 и встаёт в цепочку перед ключом 5.
 
-`Add` для дубликата возвращает `false` и не бросает исключение. Это проверка идемпотентности в один вызов: `if (!processedPaymentIds.Add(paymentId)) return;` отсекает повторный webhook того же платежа.
-
-`UnionWith`, `IntersectWith` и `ExceptWith` меняют текущее множество на месте, а не возвращают новое.
-
-`List.Contains` — линейный поиск, `HashSet.Contains` — O(1). В цикле по n заказам с m оплатами это O(n·m) против O(n + m):
-
-```csharp
-// ❌ BAD: на каждый из n заказов — проход по m оплатам, O(n·m)
-List<string> paidList = paidIds.ToList();
-var paidOrdersSlow = orders.Where(o => paidList.Contains(o.PaymentId)).ToList();
-
-// ✅ GOOD: один проход, чтобы построить множество, и O(1) на проверку, O(n + m)
-HashSet<string> paidSet = paidIds.ToHashSet();
-var paidOrders = orders.Where(o => paidSet.Contains(o.PaymentId)).ToList();
+```text
+Таблица на 3              Таблица на 7
+bucket │ ключи            bucket │ ключи
+───────┼───────           ───────┼───────
+   0   │ —                   0   │ 7
+   1   │ 7, 10               1   │ —
+   2   │ 5                   2   │ —
+                             3   │ 10
+                             4   │ —
+                             5   │ 12, 5
+                             6   │ —
 ```
 
-## Lookup Patterns
+Такая перестройка называется rehash — пересчёт bucket-а для каждого ключа под новый размер. Hash code ключа хранится в его записи, поэтому `GetHashCode` второй раз не вызывается: пересчитывается только остаток. Зато вся работа идёт разом, и такой `Add` стоит O(n). Словарь заново выделяет и массив bucket-ов, и массив записей.
 
-Что не так с `if (dict.ContainsKey(k)) return dict[k];`?
+Новая таблица примерно вдвое больше старой. Если бы все id заказов были чётными, а таблица была на 8, чётный hash code давал бы только чётный остаток, и половина bucket-ов стояла бы пустой. Поэтому размер таблицы — простое число.
 
-Этот код ищет ключ дважды: два раза считает hash и дважды проходит цепочку bucket-а. `TryGetValue` возвращает значение за один поиск:
+Отсюда практика: если число ключей известно, его передают в конструктор, `new Dictionary<int, Order>(50_000)`, или вызывают `EnsureCapacity`. Таблица строится один раз, без промежуточных rehash. Сам словарь не сжимается: после массового `Remove` память держится, пока не вызвать `TrimExcess`.
 
-```csharp
-// ❌ BAD: два поиска
-if (ordersByNumber.ContainsKey(number))
-    return ordersByNumber[number];
+## Hash Collisions
 
-// ✅ GOOD: один поиск
-if (ordersByNumber.TryGetValue(number, out var order))
-    return order;
-```
-
-У записи три способа с разной семантикой. `Add` бросает `ArgumentException` на дубликате ключа, индексатор `dict[key] = value` молча перезаписывает. `TryAdd` не бросает и не перезаписывает, а возвращает `false`. Выбирайте способ под то, что должно случиться с дубликатом.
-
-Для счётчика в горячем пути `CollectionsMarshal.GetValueRefOrAddDefault` (.NET 6+) возвращает `ref` на значение внутри записи и добавляет запись, если ключа нет. Пока `ref` используется, словарь менять нельзя:
+`Dictionary` быстрый ровно настолько, насколько хорошо ключи расходятся по bucket-ам. Вот ключ, который этого не делает:
 
 ```csharp
-ref int count = ref CollectionsMarshal.GetValueRefOrAddDefault(countsBySku, sku, out _);
-count++; // один поиск вместо TryGetValue + индексатор
-```
-
-## Thread Safety
-
-Можно ли из нескольких потоков писать в общий `Dictionary`, если ключи разные?
-
-Нет. Документация разрешает много reader-ов одновременно, только пока коллекцию никто не меняет. Для чтения и записи из нескольких потоков нужна своя синхронизация. То же сказано для `List<T>`.
-
-Разные ключи не спасают. Каждая вставка меняет общие `_count`, free list и массивы, а resize заменяет массивы целиком. Две одновременные вставки могут повредить состояние словаря.
-
-Симптом не гарантирован. Текущий исходный код считает шаги по цепочке: если их больше, чем записей, цепочка зациклилась. Тогда словарь бросает `InvalidOperationException` «Operations that change non-concurrent collections must have exclusive access. …» вместо вечного цикла. Это срабатывает только на зацикленной цепочке, не на каждой гонке. В задокументированном случае на .NET Framework потоки зависли в `Dictionary.FindEntry` с 100 % CPU.
-
-Что выбрать:
-- `lock` вокруг каждого обращения: просто, но потоки ждут друг друга.
-- `ConcurrentDictionary` для общих записей — [[Concurrent Collections]].
-- Данные собираются один раз и дальше только читаются — `FrozenDictionary` (.NET 8+) или immutable-коллекции ([[Immutable Collections]]).
-
-## Pitfalls & Trade-offs
-
-1. **`List<T>` as a queue.** Фоновая задача разбирает outbox через `RemoveAt(0)` в цикле. На 100 000 сообщений это около 5·10⁹ перемещений элементов, O(n²). `Queue<T>` — кольцевой массив с `Dequeue` за O(1).
-   ```csharp
-   while (outboxList.Count > 0) { Send(outboxList[0]); outboxList.RemoveAt(0); } // ❌ O(n²)
-   while (outboxQueue.Count > 0) Send(outboxQueue.Dequeue());                   // ✅ O(n)
-   ```
-2. **Relying on `Dictionary` order.** API отдаёт `ordersByNumber.Values`, и в тестах порядок совпадает с порядком вставки. В проде заказ отменили (`Remove`), пришёл новый (`Add`), и он появился у клиента в середине списка. Сортируйте явно; для порядка вставки есть `OrderedDictionary<TKey,TValue>` (.NET 9+).
-3. **`Add` vs indexer on import.** Импорт тарифов из CSV кладёт строки в словарь по коду. С `Add` одна повторная строка роняет весь batch; с индексатором импорт проходит, но первая строка молча теряется. `TryAdd` плюс запись в лог делает дубликат явным решением. Выбор такой: громкий отказ всего импорта или тихая потеря данных.
-4. **Capacity is never given back.** Кэш однажды вырос до 2 млн записей, потом его почистили. Память процесса не упала: словарь держит большие массивы в LOH. Выигрыш заранее выделенного capacity — нет копий при росте; плата — память, занятая до `TrimExcess` или нового экземпляра.
-
-## In Production
-
-`TariffService` — singleton, который лениво кэширует тарифы в `static Dictionary`. Под нагрузкой параллельные запросы с новыми кодами пишут в словарь одновременно, и две вставки могут запустить resize в двух потоках. Симптом — редкий `InvalidOperationException` из словаря, если цепочка зациклилась; в остальных случаях состояние повреждается без ошибки. В задокументированном случае на .NET Framework такой код держал процесс на 100 % CPU.
-
-```csharp
-public sealed class TariffService
+public sealed class OrderKey(string region, int number)
 {
-    // ❌ BAD: общий Dictionary, в который пишут параллельные запросы
-    private static readonly Dictionary<string, Tariff> _cache = new();
+    public string Region { get; } = region;
+    public int Number { get; } = number;
 
-    public Tariff Get(string code)
-    {
-        if (!_cache.TryGetValue(code, out var tariff))
-        {
-            tariff = LoadTariff(code);
-            _cache[code] = tariff; // две вставки одновременно → повреждённое состояние
-        }
-        return tariff;
-    }
+    // ❌ хеширует только регион: все заказы "EU" попадут в один bucket
+    public override int GetHashCode() => Region.GetHashCode();
+    public override bool Equals(object? obj) =>
+        obj is OrderKey k && k.Region == Region && k.Number == Number;
 }
 ```
 
-Исправление — `ConcurrentDictionary.GetOrAdd`. Factory может выполниться несколько раз для одного кода, но в словарь попадёт одно значение:
+Все заказы региона `EU` получают один hash code и выстраиваются в одну цепочку:
 
-```csharp
-// ✅ GOOD
-private static readonly ConcurrentDictionary<string, Tariff> _cache = new();
-
-public Tariff Get(string code) => _cache.GetOrAdd(code, LoadTariff);
+```mermaid
+flowchart LR
+    B0["bucket 0: пусто"]
+    B1["bucket 1"] --> K4["EU, 4"] --> K3["EU, 3"] --> K2["EU, 2"] --> K1["EU, 1"]
+    B2["bucket 2: пусто"]
 ```
 
-Если все тарифы известны при старте, проще собрать `FrozenDictionary` (.NET 8+) один раз и только читать его ([[Immutable Collections]]).
+Каждый поиск теперь идёт по цепочке целиком и сравнивает ключи через `Equals`, поэтому стоит O(n) вместо O(1). Заполнение словаря на n таких ключей стоит O(n²): каждый `Add` сначала проходит цепочку в поисках дубликата. Лечат правилом: хешировать все поля из `Equals`, здесь это `HashCode.Combine(Region, Number)`.
+
+## Mutable Keys
+
+Ключ нельзя менять после `Add`: словарь перестанет его находить.
+
+Пусть у `OrderKey` регион можно поменять, а `GetHashCode` считается по региону и номеру. Заказ `EU, 4` положили в словарь, а потом сменили ему регион на `US`. Словарь сохранил hash code в записи и положил её в bucket по старому значению. Поиск по тому же объекту посчитает новый hash code и придёт не туда.
+
+`ContainsKey` вернёт `false`, хотя запись по-прежнему видна в `foreach`. Удалить её по ключу тоже не выйдет, и она висит в словаре до его очистки. Поэтому ключом делают только неизменяемые значения.
+
+## HashSet<T>
+
+`HashSet<T>` хранит только ключи, без значений, и отвечает на один вопрос: есть ли такой элемент. Внутри он устроен так же, как `Dictionary`: bucket-ы, записи с hash code и цепочки. Поэтому `Contains`, `Add` и `Remove` стоят O(1) в среднем, а плохой `GetHashCode` бьёт по нему точно так же.
+
+`Add` на дубликат не бросает исключение, как `Dictionary.Add`, а возвращает `false`. Так дедупликация укладывается в один проход: `if (seen.Add(id)) Process(id);`.
+
+Для сравнения двух наборов есть операции, которые меняют множество на месте:
+
+- **`ExceptWith(other)`** убирает всё, что есть в `other`.
+- **`IntersectWith(other)`** оставляет только общие элементы.
+- **`UnionWith(other)`** добавляет недостающие.
+
+```csharp
+// какие из запрошенных заказов не нашлись в базе
+var missing = new HashSet<int>(requestedIds); // {10, 5, 7, 12}
+missing.ExceptWith(foundIds);                 // foundIds: [5, 12]
+// missing: {10, 7}
+```
+
+Каждая такая операция проходит по наборам один раз и стоит O(n + m). Тот же расчёт через `List.Contains` внутри цикла стоил бы O(n · m), и на тысячах id разница уже заметна в latency запроса.
+
+## Operation Costs
+
+Цена операции зависит от того, сколько элементов ей приходится тронуть. `List<T>` хорош в доступе по индексу и в работе с концом, а `Dictionary` и `HashSet` — в поиске по значению.
+
+| Операция | `List<T>` | `Dictionary` / `HashSet` |
+|---|---|---|
+| Добавить | O(1) в среднем, в конец | O(1) в среднем |
+| Взять по индексу | O(1) | — |
+| Найти элемент или ключ | O(n), перебор всего списка | O(1) в среднем |
+| Удалить элемент или ключ | O(n), поиск и сдвиг хвоста | O(1) в среднем |
+| Вставить или удалить в начале | O(n), сдвиг всего хвоста | — |
+| Удалить последний | O(1) | — |
+
+Главная ловушка — `List.Contains` внутри цикла. Каждый вызов перебирает список, поэтому цикл целиком стоит O(n²):
+
+```csharp
+var unique = new List<int>();
+foreach (var id in incomingIds)      // 10 000 id
+    if (!unique.Contains(id))        // ❌ каждый Contains идёт по всему списку
+        unique.Add(id);
+
+var uniqueIds = new HashSet<int>(incomingIds); // ✅ 10 000 поисков по O(1)
+```
+
+На 10 000 разных id первый вариант делает около 50 миллионов сравнений. Рост квадратичный: в десять раз больше id — в сто раз больше работы. На тестовых данных из десятка строк этого не видно.
+
+Вторая частая потеря — двойной поиск в словаре. `if (prices.ContainsKey(sku)) total += prices[sku];` вычисляет hash code и ищет ключ дважды. `TryGetValue(sku, out var price)` делает то же за один поиск.
+
+## Modification During Enumeration
+
+Менять `List<T>` внутри `foreach` по нему же нельзя: следующий шаг цикла бросит исключение.
+
+```csharp
+foreach (var order in orders)          // List<Order>
+{
+    if (order.IsCancelled)
+        orders.Remove(order);          // ❌ следующий шаг бросит InvalidOperationException
+}
+
+orders.RemoveAll(o => o.IsCancelled);  // ✅ один проход, O(n)
+```
+
+За этим стоит version — счётчик изменений внутри коллекции. Каждый `Add`, `Remove` и даже запись через индексатор увеличивает его на единицу. Enumerator запоминает version в начале `foreach` и сверяет её на каждом шаге. Не совпало — `InvalidOperationException` с текстом `Collection was modified; enumeration operation may not execute.`
+
+Поэтому удаляют по-другому. `RemoveAll` проходит список один раз и сдвигает элементы за O(n). Цикл `for` от конца к началу с `RemoveAt(i)` тоже корректен, но каждое удаление сдвигает хвост, поэтому на большом списке `RemoveAll` быстрее.
+
+У `Dictionary` с .NET Core 3.0 правило мягче. `Remove` счётчик не трогает, поэтому удалять текущий ключ прямо внутри `foreach` можно. Так чистят просроченные записи кэша без копии ключей. А вот добавление нового ключа по-прежнему меняет version, и следующий шаг бросит исключение.
+
+## Thread Safety
+
+Обычные коллекции не защищены от одновременной записи: читать из многих потоков можно, писать — нет.
+
+Возьмём `List<int>` с `Count` 3 и массивом на 4. `Add` сначала запоминает текущий `Count`, увеличивает его и только потом пишет элемент в ячейку. Два потока делают `Add` одновременно:
+
+```mermaid
+sequenceDiagram
+    participant A as Поток A
+    participant L as List, Count 3
+    participant B as Поток B
+    A->>L: читает Count = 3
+    B->>L: читает Count = 3
+    A->>L: Count = 4
+    B->>L: Count = 4
+    A->>L: items[3] = 101
+    B->>L: items[3] = 102
+    Note over L: заказ 101 потерян
+```
+
+Оба потока пишут в ячейку 3, и второй затирает первого. Заказ 101 молча пропал: ни исключения, ни строчки в логе.
+
+С `Dictionary` хуже. Одновременные `Add` из двух потоков могут испортить цепочки так, что ссылки next замкнутся в круг. Поиск по такой цепочке ходил бы по кругу вечно. Поэтому .NET считает шаги, и когда их больше, чем ячеек в массиве записей, бросает `InvalidOperationException` о том, что коллекцию испортило одновременное изменение. Данным в таком словаре верить уже нельзя.
+
+Чтение без записи безопасно: документация разрешает сколько угодно потоков, которые только читают, пока коллекцию никто не меняет. Отсюда три рабочих варианта:
+
+- **Заполнить и только читать.** Словарь собирается при старте и дальше не меняется, поэтому `lock` не нужен.
+- **`lock` на каждый доступ.** Если хоть один поток пишет, под `lock` идут и записи, и чтения: поток, который только читает, без `lock` может застать словарь посреди rehash.
+- **`ConcurrentDictionary`.** Читает без блокировок, а при записи блокирует только часть таблицы, поэтому потоки почти не ждут друг друга.
+
+## Key Takeaways
+
+- `List<T>` — массив с запасом: при заполнении capacity удваивается, элементы копируются, поэтому `Add` — amortized O(1).
+- `Dictionary` и `HashSet` — хеш-таблицы: hash code выбирает bucket, а ключи с одинаковым bucket-ом связаны в цепочку.
+- Поиск по ключу стоит O(1) в среднем и O(n), если плохой `GetHashCode` собрал ключи в одну цепочку.
+- `List.Contains`, `Insert` и удаление из начала стоят O(n); поиск в цикле переводят на `HashSet`.
+- Resize словаря перестраивает всю таблицу, поэтому известный размер передают в конструктор.
+- Ключ нельзя менять после `Add`: словарь его больше не найдёт.
+- Изменение `List<T>` в `foreach` бросает `InvalidOperationException`, а `Remove` из `Dictionary` во время перебора разрешён.
+- Запись из нескольких потоков ломает `List<T>` и `Dictionary`; параллельное чтение без записи у них безопасно.
 
 ## Questions
 
-> [!qard]- Как устроен `List<T>` и почему `Add` — amortized O(1)?
-> Внутри массив и `Count`; запись в свободную ячейку стоит O(1).
-> Полный массив заменяется вдвое большим с копией, это O(n), но за n вставок копируется меньше 2n элементов.
-> Вставка в начало двигает все элементы, так что как очередь `List<T>` не годится. Известен размер — передайте capacity в конструктор.
+> [!qard]- Почему `List<T>.Add` считается O(1), если иногда он копирует весь массив?
+> Копирование случается только при заполнении, и capacity каждый раз удваивается. В сумме выходит около одной копии на элемент, поэтому в среднем `Add` стоит O(1) — amortized O(1).
 
-> [!qard]- Что происходит, когда `Dictionary` растёт?
-> Free list пуст и `_entries` полон — словарь берёт из таблицы простое число ≥ 2·Count и выделяет массивы такого размера.
-> Записи копируются, buckets строятся заново по сохранённым hash codes без `GetHashCode`.
-> Такой `Add` — O(n) плюс мусор для GC; `EnsureCapacity` или capacity в конструкторе убирают resize.
+> [!qard]- Как `Dictionary` ищет значение по ключу?
+> Считает hash code ключа и берёт остаток от деления на размер таблицы — это номер bucket-а. Дальше идёт по цепочке записей этого bucket-а и сравнивает hash code и `Equals`.
+
+> [!qard]- Когда поиск в `Dictionary` становится O(n)?
+> Когда много ключей получают один hash code и собираются в одну цепочку. Обычно виноват `GetHashCode`, который хеширует не все поля из `Equals`.
+
+> [!qard]- Что будет, если изменить объект-ключ после добавления в `Dictionary`?
+> Запись останется в bucket-е по старому hash code, а поиск пойдёт по новому. `ContainsKey` вернёт `false`, хотя элемент виден в `foreach`.
 
 > [!qard]- Гарантирует ли `Dictionary` порядок перебора?
-> Нет, документация называет его неопределённым.
-> Сейчас перебор идёт по индексам `_entries`, а дыру после `Remove` занимает следующий `Add` — «порядок вставки» ломается.
-> Нужен порядок — сортировка, отдельный `List` или `OrderedDictionary<TKey,TValue>` (.NET 9+).
+> Нет. Без удалений порядок совпадает с порядком `Add`, но `Remove` оставляет дыру, и следующий `Add` встаёт в неё.
 
-> [!qard]- Чем `HashSet<T>` лучше `List<T>.Contains`, и что делает `Add` с дубликатом?
-> Множество проверяет наличие за O(1), список перебирает все элементы.
-> На дубликате `Add` отвечает `false` без исключения, так что «проверить и добавить» — один вызов.
-> Цена — память на buckets и hash codes, нет индекса и порядка.
+> [!qard]- Можно ли удалять элементы во время `foreach`?
+> Из `List<T>` нельзя: version изменится, и следующий шаг бросит `InvalidOperationException`, поэтому используют `RemoveAll`. Из `Dictionary` с .NET Core 3.0 `Remove` во время перебора разрешён.
 
-> [!qard]- Почему `TryGetValue` лучше `ContainsKey` + индексатор?
-> Пара вызовов делает поиск по hash table два раза, `TryGetValue` — один.
-> С записью то же внимание к семантике: `Add` бросает, индексатор перезаписывает, `TryAdd` отвечает `false`.
-> Для счётчиков — `CollectionsMarshal.GetValueRefOrAddDefault`, пока держите `ref`, словарь не меняйте.
-
-> [!qard]- Потокобезопасны ли `List` и `Dictionary`, и что выбрать для общего кэша?
-> Только на чтение: параллельные reader-ы безопасны, пока никто не пишет.
-> Запись рядом с другой записью или чтением портит общие счётчики, free list и массивы при resize.
-> Кэш с записью — `ConcurrentDictionary`, данные известны при старте — `FrozenDictionary`, самый простой вариант — `lock` ценой ожидания.
-
-## Related
-
-- [[Programming/CSharp/index|C#]]
-- [[Arrays and Iterators]]
-- [[Equality and Hashing]]
-- [[Concurrent Collections]]
-- [[Immutable Collections]]
-- [[Hash Tables]]
-- [[Garbage Collection]]
+> [!qard]- Что случится при записи в `List<T>` или `Dictionary` из нескольких потоков?
+> `List<T>` молча теряет элементы. `Dictionary` может испортить цепочки и бросить `InvalidOperationException`. Нужен `lock` на каждый доступ или `ConcurrentDictionary`.
 
 ## References
 
-- [Dictionary<TKey,TValue> Class — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2)
-- [List<T> Class — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1)
-- [HashSet<T>.Add — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.hashset-1.add)
-- [CollectionsMarshal.GetValueRefOrAddDefault — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.runtime.interopservices.collectionsmarshal.getvaluereforadddefault)
-- [ConcurrentDictionary.GetOrAdd — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.getoradd)
-- [Large object heap — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap)
-- [dotnet/runtime: List.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/List.cs)
-- [dotnet/runtime: Dictionary.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/Dictionary.cs)
-- [dotnet/runtime: HashSet.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/HashSet.cs)
-- [dotnet/runtime: HashHelpers.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/Common/src/System/Collections/HashHelpers.cs)
-- [dotnet/runtime PR #82499: singleton enumerators for empty collections](https://github.com/dotnet/runtime/pull/82499)
-- [ASP.NET application 100% CPU caused by Dictionary — Microsoft support blog archive](https://learn.microsoft.com/en-us/archive/blogs/asiatech/asp-net-application-100-cpu-caused-by-system-collections-generic-dictionary)
+- [List\<T\> class](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1)
+- [Dictionary\<TKey,TValue\> class](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2)
+- [Dictionary\<TKey,TValue\>.Remove method](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.remove)
+- [HashSet\<T\> class](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.hashset-1)
+- [ConcurrentDictionary\<TKey,TValue\> class](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2)
+- [List.cs in dotnet/runtime](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/List.cs)
+- [Dictionary.cs in dotnet/runtime](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Generic/Dictionary.cs)
+- [HashHelpers.cs in dotnet/runtime](https://github.com/dotnet/runtime/blob/main/src/libraries/Common/src/System/Collections/HashHelpers.cs)

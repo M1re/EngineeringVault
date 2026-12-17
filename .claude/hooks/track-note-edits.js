@@ -22,7 +22,7 @@ try {
       JSON.stringify({
         hookSpecificOutput: {
           hookEventName: "PostToolUse",
-          additionalContext: `${note} changed; it needs a reviewer pass and a receipt before you finish (see "Reviewer gate" in AGENTS.md).`,
+          additionalContext: `${note} changed; it needs the fact check and a receipt before you finish (see "Note format and fact check" in AGENTS.md).`,
         },
       }),
     );

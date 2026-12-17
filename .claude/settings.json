@@ -29,10 +29,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/check-ledger-size.js"
-          },
-          {
-            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/track-note-edits.js\""
           }
         ]

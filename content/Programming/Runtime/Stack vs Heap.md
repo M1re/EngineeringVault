@@ -2,8 +2,8 @@
 publish: true
 title: Stack vs Heap
 created: 2026-07-09
-modified: 2026-12-14T16:30:47.816Z
-published: 2026-12-14T16:30:47.816Z
+modified: 2026-12-15T22:40:11.063Z
+published: 2026-12-15T22:40:11.063Z
 tags:
   - memory-management
   - stack

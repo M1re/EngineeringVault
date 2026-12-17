@@ -2,8 +2,8 @@
 publish: true
 title: Value vs Reference Types
 created: 2026-07-09
-modified: 2026-12-14T16:20:24.113Z
-published: 2026-12-14T16:20:24.113Z
+modified: 2026-12-16T09:25:43.383Z
+published: 2026-12-16T09:25:43.383Z
 tags:
   - value-types
   - reference-types

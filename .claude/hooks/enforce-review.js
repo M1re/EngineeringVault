@@ -20,7 +20,7 @@ try {
           decision: "block",
           reason:
             `Reviewer gate: no receipt for the current text of ${pending.join(", ")}. ` +
-            "Run the reviewer subagent on each note, apply every must-fix, then record it: " +
+            "Run the fact and readability checks from .claude/commands/note.md on each note, fix what they find, then record it: " +
             `node .claude/hooks/review-receipt.js --verdict PUBLISH-READY|FIXES-APPLIED ${list}`,
         }),
       );

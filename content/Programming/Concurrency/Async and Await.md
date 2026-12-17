@@ -1,263 +1,263 @@
 ---
 publish: true
-title: Asynchronous Execution
+title: Async and Await
 created: 2026-07-11
-modified: 2026-12-14T16:20:28.171Z
-published: 2026-12-14T16:20:28.171Z
+modified: 2026-12-17T14:15:15.016Z
+published: 2026-12-17T14:15:15.016Z
 tags:
   - async
-  - concurrency
+  - await
   - task
-  - io-bound
-summary: "Асинхронный метод запускает медленную I/O-операцию и отпускает поток вместо ожидания: на await он встаёт на паузу и продолжается, когда результат готов."
+  - concurrency
+  - thread-pool
+summary: async/await отпускает поток, пока программа ждёт базу или сеть, и продолжает метод, когда ответ готов. Поэтому код после await может идти на другом потоке, а исключение живёт внутри Task.
+format: focused
 status: done
 order: 6
-prereqs:
-  - "[[Threads and the Thread Pool]]"
 ---
 
 > [!summary]
-> Асинхронный метод запускает медленную операцию (запрос в базу, HTTP-вызов) и отпускает поток, вместо того чтобы ждать. На `await` метод встаёт на паузу и продолжается, когда результат готов.
-> Так сервер обслуживает тысячи запросов на небольшом числе потоков. Это concurrency, а не parallelism: один вызов быстрее не становится, просто поток перестаёт стоять без дела.
+> `async`/`await` отпускает поток, пока программа ждёт базу или сеть: метод выходит на `await` и продолжается, когда ответ готов. Для этого компилятор превращает метод в state machine. Отсюда главное: код после `await` может идти на другом потоке, а исключение живёт внутри `Task`.
 
-## Blocking vs Async
+## Asynchronous I/O
 
-**Зачем нужен `async`, если поток может синхронно дождаться ответа базы?**
+Async нужен затем, чтобы поток не стоял без дела, пока база или сеть готовят ответ.
 
-Потому что ожидание занимает поток, а поток стоит дорого. Заблокированный поток резервирует стек (по умолчанию 1.5 MB на Windows) и, главное, не может взять другой запрос, а пул добавляет новые потоки постепенно. Запрос в базу идёт ~20 мс, и все 20 мс поток ничего не делает и не может взять другой запрос.
+Представьте API, в который одновременно пришли 100 запросов, и каждый ждёт SQL-запрос по 200 ms. В синхронном коде поток отправляет запрос в базу и блокируется до ответа. Получается 100 потоков thread pool, которые ничего не делают, но заняты. Новым запросам потоков не хватает, и они встают в очередь.
 
-```csharp
-// ❌ BAD: поток пула стоит все ~20 мс, пока база ищет заказ
-public Order? GetOrder(int id) => _db.Orders.Find(id);
+С `await` поток отправляет запрос и сразу возвращается в thread pool. Пока база думает, этот запрос не ждёт ни один поток: о пришедшем ответе сообщит ОС. Тогда любой свободный поток подхватит метод и доведёт его до конца.
 
-// ✅ GOOD: на время запроса поток возвращается в пул и обслуживает другие запросы
-public async Task<Order?> GetOrderAsync(int id, CancellationToken ct)
-    => await _db.Orders.FindAsync(new object[] { id }, ct);   // FindAsync возвращает ValueTask<Order?>
+```mermaid
+sequenceDiagram
+    participant T7 as поток 7
+    participant DB as SQL Server
+    participant T12 as поток 12
+    T7->>DB: SELECT заказа
+    Note over T7: вернулся в thread pool
+    DB-->>T12: ответ через 200 ms
+    Note over T12: дописывает метод
 ```
 
-Под нагрузкой блокирующие вызовы съедают свободные потоки пула, и новые запросы ждут в очереди. Это thread-pool starvation, подробно — в [[Thread Pool Starvation]].
+Отсюда ответ на частый вопрос: async не ускоряет отдельный запрос. Те же 200 ms он ждёт так же. Выигрыш в другом: сервер держит намного больше одновременных запросов теми же несколькими потоками.
 
-Async расползается по цепочке вызовов: стал асинхронным репозиторий — станут `async` и сервис, и контроллер. Вернуться в середине цепочки к синхронному коду через `.Result` — значит получить starvation на сервере или deadlock в UI-приложении. Почему — в [[Thread Pool Starvation]] и [[SynchronizationContext and ConfigureAwait]].
+По той же причине async ничего не даёт работе на CPU. Если метод считает хеш большого файла, поток занят расчётом, и отпускать его нечего. `Task.Run` в таком случае не делает работу асинхронной, а просто переносит её на другой поток thread pool.
 
-## I/O-bound vs CPU-bound
+## The await Operator
 
-**Ускоряет ли `async` CPU-bound код, например расчёт скидки?**
+Если задача ещё не готова, `await` не ждёт её на месте, а выходит из метода и продолжает его потом.
 
-Нет. Всё решает один вопрос: пока операция идёт, работает ли какой-то поток?
-
-- **I/O-bound** (база, HTTP, диск). Работу делает устройство или удалённый сервер. Пока она идёт, у настоящего асинхронного I/O ни один поток не ждёт. ОС сообщает о завершении, и метод продолжается.
-- **CPU-bound** (хеширование, генерация PDF, тяжёлый LINQ). Работу делает сам поток. Здесь `async` ничего не меняет.
-
-Частый миф: «`async` запускает метод в другом потоке». Нет: `async` и `await` не создают потоков. Асинхронный метод выполняется синхронно, на вызывающем потоке, до первого `await` незавершённой задачи. В расчёте скидки нет ни одного `await`, и он целиком пройдёт синхронно.
+Возьмём метод, который грузит заказ:
 
 ```csharp
-// ❌ BAD: async без await. Метод всё равно синхронный, плюс лишняя state machine
-public async Task<decimal> CalculateDiscountAsync(Order order)
-    => order.Lines.Sum(l => l.Price * l.Quantity * _rates.For(l.ProductId));
-
-// ✅ GOOD: честный синхронный метод
-public decimal CalculateDiscount(Order order)
-    => order.Lines.Sum(l => l.Price * l.Quantity * _rates.For(l.ProductId));
+public async Task<OrderDto> GetOrderAsync(int id)
+{
+    _logger.LogInformation("Loading order {Id}", id); // выполняется сразу, у вызывающего
+    var order = await _db.Orders.FindAsync(id);       // здесь метод может выйти
+    return order.ToDto();                             // выполнится, когда база ответит
+}
 ```
 
-`Task.Run` отдаёт CPU-работу потоку пула. В UI-приложении, например WPF-бэкофисе, это полезно: `await Task.Run(() => _pricing.CalculateDiscount(order))` в обработчике кнопки уносит расчёт с UI-потока, и окно не замерзает. В ASP.NET Core `await Task.Run(...)` внутри запроса бесполезен: код и так работает на потоке пула, а `Task.Run` добавляет лишнее планирование и не спасает от блокировки.
+Вызов `GetOrderAsync(42)` начинается как обычный метод: на потоке вызывающего кода, строка за строкой. На `await` метод проверяет у задачи `IsCompleted`. Ответа от базы ещё нет, поэтому `false`.
 
-## How await Works
-
-**Что происходит с потоком, когда выполнение доходит до `await`?**
-
-Если задача ещё не готова, поток возвращается вызывающему коду. Метод встаёт на паузу и продолжится позже, возможно, на другом потоке.
-
-Два термина. **Continuation** — остаток метода после `await`, который надо вызвать, когда задача завершится. **State machine** — объект, в который компилятор превращает async-метод: он помнит, на каком `await` метод остановился, и хранит локальные переменные через паузу. Как он устроен — в [[Async State Machine]].
-
-1. Метод выполняется синхронно до первого `await`.
-2. Задача уже завершена (`IsCompleted == true`): паузы нет, метод идёт дальше синхронно.
-3. Задача не завершена: метод отдаёт задаче свою continuation и возвращает вызывающему `Task`, который ещё не завершён. Поток свободен.
-4. **Кто будит метод.** У задачи есть «хозяин» — код, который её создал и обязан её завершить. Для HTTP-запроса это `HttpClient`: ОС сообщает о завершении I/O, и .NET кладёт результат в задачу. Если задачу вернул другой async-метод, её хозяин — этот метод: дойдя до `return`, он завершает свою задачу, и это будит того, кто её ждёт. Так пробуждение идёт по цепочке снизу вверх, от `HttpClient` до контроллера.
-5. Метод продолжается и вызывает `GetResult()`: он возвращает результат или пробрасывает исключение задачи.
-
-Завершаясь, задача сама вызывает continuation — никто не опрашивает её в цикле. `SynchronizationContext` — объект, который умеет запустить делегат на «своём» потоке; у UI-потока он через `Post` кладёт continuation в очередь сообщений окна. Где метод продолжится: если при паузе был `SynchronizationContext` (UI), continuation отправляется в него через `Post`, иначе обычно выполняется прямо там, где завершилась операция. Подробно, вместе с `ConfigureAwait(false)`, — в [[SynchronizationContext and ConfigureAwait]].
+Тогда метод запоминает, с какого места продолжать, и выходит. Вызывающий код получает незавершённый `Task<OrderDto>` и может сам сделать на нём `await`. Остаток метода, начиная с `return order.ToDto()`, подписан на завершение задачи — это continuation. Когда база ответит, continuation выполнится и завершит тот самый `Task`, который получил вызывающий код.
 
 ```mermaid
 flowchart TD
-    A[Метод идёт синхронно до await] --> B{"GetAwaiter().IsCompleted?"}
-    B -->|true| C["GetResult(): дальше синхронно, без паузы"]
-    B -->|false| D[Задаче отдана continuation]
-    D --> E[Вызывающему — незавершённый Task, поток свободен]
-    E --> F[Хозяин завершает задачу, задача запускает continuation]
-    F --> G{"Захвачен SynchronizationContext (и нет ConfigureAwait(false))?"}
-    G -->|да| H[Post на UI-поток]
-    G -->|нет| I[Сразу, обычно на потоке, где завершилась операция]
-    H --> J["continuation: метод продолжается за await, GetResult()"]
-    I --> J
+    A["await FindAsync(42)"] --> B{"IsCompleted?"}
+    B -- да --> C["идём дальше сразу"]
+    B -- нет --> D["подписать continuation"]
+    D --> E["вернуть незавершённый Task"]
+    E --> F["база ответила"]
+    F --> G["continuation дописывает метод"]
 ```
 
-**Пошагово.** Тот же путь — вызов, пауза, ожидание без потока, continuation и результат — в интерактивной схеме. Переключите контекст, `ConfigureAwait(false)`, готовый `Task` или ошибку, и шаги перестроятся.
+Если задача уже готова, например заказ отдал кэш, `IsCompleted` возвращает `true`. Метод идёт дальше, никуда не выходя. Это fast path: ни continuation, ни смены потока.
 
-```viz
-scenario: async-await
+Из этого порядка следуют две вещи на практике:
+
+- **Синхронный старт.** Всё до первого незавершённого `await` выполняется у вызывающего. Если метод сначала 300 ms разбирает JSON, а потом идёт в сеть, вызывающий поток эти 300 ms занят.
+- **`await` подряд.** Два `await` подряд идут друг за другом: второй запрос стартует только после ответа на первый. Чтобы они шли одновременно, сначала запускают обе задачи, а потом ждут обе через `Task.WhenAll`.
+
+## Continuations
+
+Код после `await` не обязан продолжиться на том же потоке, на котором метод начался.
+
+В ASP.NET Core это видно прямо в логе:
+
+```csharp
+_logger.LogInformation("before: {Thread}", Environment.CurrentManagedThreadId); // 7
+await _db.SaveChangesAsync();
+_logger.LogInformation("after: {Thread}", Environment.CurrentManagedThreadId);  // 12
 ```
 
-## Task
+Когда задача завершилась, остаток метода после `await` — continuation — нужно где-то запустить. В UI-приложениях его возвращает на UI-поток SynchronizationContext, потому что менять контролы можно только с UI-потока.
 
-**Что возвращать из async-метода: `Task`, `ValueTask` или `void`?**
-
-По умолчанию `Task` или `Task<T>` — promise результата: задача хранит состояние операции, а в конце результат или исключение. Задача заканчивается одним из трёх финальных состояний, подробно — в [[Task and TaskScheduler]]:
-
-- `RanToCompletion` — метод дошёл до `return` или до конца тела;
-- `Faulted` — из метода вылетело необработанное исключение;
-- `Canceled` — операция подтвердила отмену через `OperationCanceledException`.
-
-| Тип | Когда |
+| Где выполняется код | Кто выполнит continuation |
 |---|---|
-| `Task<T>` | по умолчанию |
-| `ValueTask<T>` | горячий путь, который обычно завершается синхронно; строгие правила — в [[ValueTask]] |
-| `async void` | только обработчики событий |
-| `IAsyncEnumerable<T>` | элементы приходят порциями, `await foreach` — в [[Async Streams]] |
+| ASP.NET Core, консоль, worker | любой поток thread pool |
+| WPF, WinForms | UI-поток |
 
-Все четыре — допустимые возвращаемые типы async-метода. У `async void` нет `Task`: вызывающий не может его дождаться и не поймает его исключение.
+Поэтому код после `await` не должен полагаться на конкретный поток. `lock` компилятор вообще не пустит: `await` внутри `lock` — ошибка компиляции. `lock` привязан к потоку, который его взял, и отпустить его с другого потока нельзя.
 
-Каждый async-метод принимает `CancellationToken` и передаёт его дальше, в EF Core и `HttpClient`. В ASP.NET Core параметр `CancellationToken` у action и в minimal API привязывается к `HttpContext.RequestAborted`. Как работает отмена — в [[CancellationToken]].
-
-## Composition
-
-**Как выполнить три независимых запроса по 100 мс за ~100 мс, а не за 300?**
-
-Сначала запустить все задачи, потом ждать. `Task.WhenAll` завершается, когда завершились все переданные задачи. Итог — примерно самый долгий запрос, а не сумма. Ждать только через `await`: `Task.WaitAll`, `.Result` и `.Wait()` блокируют поток.
+Для асинхронного кода есть `SemaphoreSlim`. Его `WaitAsync` ждёт через `await`, не занимая поток, а `Release` можно вызвать с любого потока:
 
 ```csharp
-// ❌ BAD: три await подряд, ~100 + ~100 + ~100 мс
-bool fraudOk = await _fraud.CheckAsync(order, ct);
-bool inStock = await _inventory.CheckStockAsync(order, ct);
-decimal shipping = await _shipping.QuoteAsync(order, ct);
+private readonly SemaphoreSlim _gate = new(1, 1); // один владелец за раз
 
-// ✅ GOOD: все три запроса уже в полёте, ждём самый долгий
-Task<bool> fraud = _fraud.CheckAsync(order, ct);
-Task<bool> stock = _inventory.CheckStockAsync(order, ct);
-Task<decimal> quote = _shipping.QuoteAsync(order, ct);
-Task all = Task.WhenAll(fraud, stock, quote);
-try { await all; }
-catch { _logger.LogError(all.Exception, "Checkout checks failed for {OrderId}", order.Id); throw; }
-bool fraudOk = await fraud;   // уже завершена: не блокирует, берёт результат
-// аналогично stock и quote
+await _gate.WaitAsync();
+try { await RefreshCacheAsync(); }
+finally { _gate.Release(); }
 ```
 
-Если упали две задачи, `await` бросит только одно из исключений. Все они лежат в `all.Exception` в виде `AggregateException`. Поэтому задачу от `WhenAll` сохраняют в переменную.
+## State Machine
 
-`Task.WhenAny` возвращает задачу, результат которой — победившая задача, и завершается вместе с первой готовой задачей. Сам он не бросает, даже если победитель упал, поэтому результат или исключение получают через `await` победившей задачи. Остальные задачи продолжают работать, и отменить их нужно самому, через `CancellationToken`.
+Чтобы метод мог выйти на `await`, а потом продолжить с той же строки, компилятор переписывает его в объект, который помнит, где остановился.
 
-Обратная крайность — неограниченный fan-out, то есть запуск сразу всех задач без лимита. Письма 10 000 покупателям через один `WhenAll` — это 10 000 одновременных запросов к почтовому сервису. Ограничь параллелизм: `Parallel.ForEachAsync` (.NET 6+) с `MaxDegreeOfParallelism` или `SemaphoreSlim`. Подробно — в [[Parallel Programming]].
-
-```csharp
-var options = new ParallelOptions { MaxDegreeOfParallelism = 10 };   // не больше 10 писем сразу
-await Parallel.ForEachAsync(customers, options, async (customer, token) =>
-    await _emailSender.SendOrderConfirmationAsync(customer, token));
-```
-
-EF Core не поддерживает параллельные операции на одном `DbContext`. Если EF Core это заметит, бросит `InvalidOperationException` («A second operation started on this context...»), если не заметит — undefined behaviour. Два параллельных запроса к базе — это два разных `DbContext`.
-
-## Pitfalls & Trade-offs
-
-1. **Sync over async** — синхронное ожидание через `.Result`, `.Wait()` или `GetAwaiter().GetResult()`. Все три блокируют вызывающий поток, отличается только форма исключения. В UI-приложении и классическом ASP.NET это deadlock, если ожидаемый async-метод продолжается на захваченном контексте (без `ConfigureAwait(false)`): continuation встаёт в очередь UI-потока, а тот заблокирован `.Result`; разбор — в [[SynchronizationContext and ConfigureAwait]]. В ASP.NET Core контекста нет, но каждый такой вызов держит поток пула, пример — в In Production. Исправление — async по всей цепочке, до контроллера.
-2. **`async void` вне обработчиков событий.** Исключение из такого метода уходит через `Post` в `SynchronizationContext`, который был текущим при вызове. Если контекста не было, исключение выбрасывается на Thread Pool, и по умолчанию процесс завершается. Исправление — возвращать `Task`; в настоящем обработчике событий `await` оборачивают в `try/catch`.
-   ```csharp
-   public async void SendConfirmation(Order order) => await _emailSender.SendAsync(order);   // ❌
-   ```
-3. **Fire-and-forget в запросе.**
-   ```csharp
-   _ = SendConfirmationAsync(order.Id);   // ❌ внутри читает заказ через scoped _db
-   return Ok(order.Id);
-   ```
-   Ответ уходит клиенту, request scope закрывается, и DI уничтожает scoped `DbContext`. Когда `SendConfirmationAsync` после своего `await` снова обратится к базе, он получит `ObjectDisposedException`. Эту задачу никто не ждёт, поэтому исключение никто не поймает. Runtime сообщит о нём через `TaskScheduler.UnobservedTaskException`, но только когда задачу финализирует GC, то есть поздно. Исправление — `await` или очередь, которую разбирает `BackgroundService` в собственном scope; про scoped-сервисы — [[Dependency Injection]].
-4. **Fake async.** `await Task.Run(() => _db.Orders.Find(id))` в ASP.NET Core только меняет один поток пула на другой: синхронный `Find` всё так же блокирует поток. Исправление — настоящий асинхронный `FindAsync`.
-5. **Trade-off.** Async покупает throughput: поток не простаивает на I/O. Платишь за это state machine и объектом `Task` в куче, что заметно в горячих циклах. Отлаживать тоже труднее: метод выполняется кусками между `await`, и эти куски могут идти на разных потоках.
-
-## In Production
-
-Распродажа, checkout на ASP.NET Core. Глубоко внутри `OrderService` сидит синхронный платёжный клиент:
+Возьмём метод с двумя `await`:
 
 ```csharp
-// ❌ BAD: каждый checkout держит поток пула, пока платёжный шлюз отвечает
-public PaymentResult Charge(Payment payment)
+public async Task<decimal> GetTotalAsync(int orderId)
 {
-    HttpResponseMessage response = _http.PostAsync("charges", ToJson(payment)).Result;
-    return response.IsSuccessStatusCode ? PaymentResult.Approved : PaymentResult.Declined;
+    var order = await _orders.GetAsync(orderId);        // точка 0
+    var rate = await _fx.GetRateAsync(order.Currency);  // точка 1
+    return order.Amount * rate;
+}
+```
+
+Такой объект называют state machine: у него есть поле `state` и метод `MoveNext`. `MoveNext` — это тело исходного метода, разрезанное по `await` на куски, а `state` говорит, с какого куска начать. Каждый вызов `MoveNext` выполняет код до следующего незавершённого `await`, записывает номер этой точки в `state` и возвращается. Когда задача завершится, `MoveNext` вызовут снова, и он перейдёт прямо к нужному куску.
+
+```mermaid
+flowchart LR
+    A["до await GetAsync"] --> B["выход: ждём заказ"]
+    B -- "заказ готов, MoveNext" --> C["до await GetRateAsync"]
+    C --> D["выход: ждём курс"]
+    D -- "курс готов, MoveNext" --> E["return сумма"]
+```
+
+Переменная `order` нужна после первого `await`, а стек метода к этому моменту уже снят. Поэтому она становится полем state machine.
+
+В Release state machine — struct, в Debug — class, чтобы работал Edit and Continue. Пока метод не остановился, struct живёт как обычная локальная переменная, а при первой настоящей остановке уезжает в кучу, потому что должна пережить выход из метода.
+
+Параметры тоже копируются в поля state machine, а ссылку на чужую переменную в таком поле не сохранить. Поэтому `ref` и `out` параметры в async-методе компилятор запрещает.
+
+## Exceptions
+
+Исключение из async-метода не летит в вызывающий код сразу: оно ложится внутрь возвращённого `Task`.
+
+Это касается даже проверки аргументов в первой строке, до любого `await`:
+
+```csharp
+public async Task SaveAsync(Order order)
+{
+    ArgumentNullException.ThrowIfNull(order);
+    await _db.SaveChangesAsync();
 }
 
-// ✅ GOOD: async до самого контроллера, токен запроса передан до HttpClient
-public async Task<PaymentResult> ChargeAsync(Payment payment, CancellationToken ct)
-{
-    using HttpResponseMessage response = await _http.PostAsync("charges", ToJson(payment), ct);
-    return response.IsSuccessStatusCode ? PaymentResult.Approved : PaymentResult.Declined;
-}
-// OrdersController: await _orderService.PlaceOrderAsync(request, HttpContext.RequestAborted);
+var task = SaveAsync(null); // не бросает: исключение лежит в task
+await task;                 // ArgumentNullException вылетает здесь
 ```
 
-Симптом (цифры условные): при ~20 запросах в секунду (RPS) всё хорошо, а при ~300 RPS p99 растёт с ~100 мс до нескольких секунд. **p99** — время ответа, в которое укладываются 99% запросов. CPU при этом низкий. `dotnet-counters monitor` показывает рост `dotnet.thread_pool.queue.length` и `dotnet.thread_pool.thread.count`; на .NET 8 и ниже — `threadpool-queue-length` и `threadpool-thread-count`. Медленный рост числа потоков при низком CPU — главный признак starvation: пул добавляет потоки с задержкой (с .NET 6 для `.Result` быстрее, но не мгновенно). Почему пул не спасает себя сам — в [[Thread Pool Starvation]].
+Компилятор оборачивает всё тело метода в `try/catch`. Пойманное исключение переводит `Task` в состояние Faulted — завершён с ошибкой. Наружу оно вылетает только там, где задачу ждут. Поэтому `try/catch` ставят вокруг `await`, а не вокруг вызова.
+
+Ждать задачу можно по-разному, и исключение тогда выглядит по-разному:
+
+- **`await`** бросает исходное исключение, например `ArgumentNullException`, и сохраняет стек вызовов из места ошибки.
+- **`.Wait()` и `.Result`** заворачивают его в `AggregateException`, так что `catch (ArgumentNullException)` его уже не поймает.
+- **`GetAwaiter().GetResult()`** бросает исходное исключение, но поток блокирует так же, как `.Result`.
+
+### Eliding Async and Await
+
+Иногда метод не ждёт задачу, а просто возвращает её: без `async` и без `await`. Так не создаётся state machine, но поведение меняется.
+
+```csharp
+public Task<Order> GetAsync(int id)
+{
+    using var db = _factory.CreateDbContext();
+    return db.Orders.FirstAsync(o => o.Id == id); // ❌ db закроется раньше ответа
+}
+```
+
+`using` вызывает `Dispose` на `return`, а запрос в этот момент ещё идёт. Дальше он работает с объектом, который уже освобождён. Вторая разница в исключениях: проверка аргументов в таком методе бросает сразу при вызове, а не на `await`. Поэтому задачу возвращают напрямую только из простой обёртки, где нет `using`, `try` и кода после вызова.
+
+## Async Void
+
+`async void` метод нельзя дождаться, и его исключение некому поймать.
+
+Типичная ошибка — отправить чек «в фоне» прямо из контроллера:
+
+```csharp
+public IActionResult Pay(PaymentRequest request)
+{
+    _payments.Charge(request);
+    SendReceipt(request.Email); // ответ клиенту уходит, не дожидаясь письма
+    return Ok();
+}
+
+private async void SendReceipt(string email) => await _smtp.SendAsync(email);
+```
+
+Ответ клиенту уже ушёл, а через пару секунд SMTP-сервер отвечает ошибкой. У метода `async Task` исключение легло бы в `Task`. У `async void` задачи нет, поэтому исключение бросается прямо в поток. В UI-приложении оно попадает на UI-поток, в ASP.NET Core — на поток thread pool. Там его никто не ловит, и по умолчанию процесс падает вместе со всеми активными запросами.
+
+```mermaid
+flowchart TD
+    E["исключение в методе"] --> Q{"какой метод?"}
+    Q -- "async Task" --> T["Task стал Faulted"]
+    T --> W["await бросает его"]
+    Q -- "async void" --> N["Task нет"]
+    N --> P["брошено в thread pool"]
+    P --> X["процесс падает"]
+```
+
+`try/catch` вокруг вызова `SendReceipt` не поможет: метод вернул управление ещё на `await`, до ошибки. Вторая беда — никто не знает, когда он закончился. Запрос завершился, его DI-scope закрылся, и scoped-сервисы, которыми метод ещё пользуется, уже disposed.
+
+Поэтому `async void` оставляют только для обработчиков событий, где сигнатуру `void` требует сам делегат, например `button.Click`. Тело такого обработчика целиком оборачивают в `try/catch`. Для настоящей фоновой работы метод возвращает `Task`, а задачу отдают в очередь, которую разбирает `BackgroundService`.
+
+## Key Takeaways
+
+- `await` отпускает поток на время ожидания I/O: один запрос не становится быстрее, но сервер держит больше нагрузки.
+- Async-метод выполняется синхронно до первого незавершённого `await`; готовая задача проходит по fast path без остановки.
+- Код после `await` в ASP.NET Core выполняет любой поток thread pool, в WPF и WinForms — UI-поток. На конкретный поток полагаться нельзя, `await` внутри `lock` не компилируется.
+- Компилятор делает из метода state machine: `state` помнит точку `await`, `MoveNext` продолжает с неё, а переменные, нужные после `await`, становятся полями.
+- В Release state machine — struct и уезжает в кучу только при первой настоящей остановке; в Debug это class.
+- Исключение async-метода лежит в `Task` и вылетает на `await`; `.Result` и `.Wait()` заворачивают его в `AggregateException`.
+- Возврат задачи без `async` ломает `using` и меняет момент, когда вылетает исключение.
+- `async void` — только для обработчиков событий: его исключение по умолчанию роняет процесс.
 
 ## Questions
 
-> [!qard]- Блокирует ли `await` поток? Что с ним происходит?
-> Нет. Если задача не готова, метод отдаёт ей continuation и возвращает вызывающему незавершённый `Task`. Поток уходит обратно — в пул или на UI-поток.
-> Когда операция завершится, задача сама вызовет continuation: через `Post` в захваченный `SynchronizationContext`, если он был, иначе обычно там, где завершилась операция. Если задача уже готова, паузы нет вообще.
+> [!qard]- Создаёт ли `await` новый поток?
+> Нет. Пока задача не готова, метод выходит, и поток возвращается в thread pool. Continuation выполнит поток, который окажется свободен, когда придёт ответ.
 
-> [!qard]- Почему в ASP.NET Core нельзя `.Result`, если deadlock-а там нет?
-> В ASP.NET Core нет `SynchronizationContext`, continuation не ждёт заблокированный поток, поэтому deadlock-а нет.
-> Но `.Result` держит поток пула всё время ожидания. Под нагрузкой такие потоки кончаются, запросы копятся в очереди, p99 растёт — это starvation.
-> В UI-приложении тот же `.Result` ещё и вешает приложение навсегда, если ожидаемый async-метод продолжается на захваченном контексте (без `ConfigureAwait(false)`): continuation встаёт в очередь UI-потока, а тот заблокирован `.Result` — см. [[SynchronizationContext and ConfigureAwait]].
+> [!qard]- Ускоряет ли async отдельный запрос?
+> Нет, ожидание базы длится столько же. Async отпускает поток на время ожидания, поэтому сервер обслуживает больше одновременных запросов.
 
-> [!qard]- Метод пересчитывает цены в цикле. Поможет ли `async`? Когда нужен `Task.Run`?
-> Нет. Метод без `await` выполняется синхронно на вызывающем потоке, `async` добавит только state machine.
-> `Task.Run` переносит CPU-работу на поток пула: в UI-приложении это спасает UI-поток от зависания. В ASP.NET Core `await Task.Run(...)` в запросе ничего не даёт, код уже на потоке пула.
+> [!qard]- Что происходит на `await`, если задача уже завершена?
+> `IsCompleted` возвращает `true`, и метод идёт дальше без остановки, на том же потоке. State machine при этом в кучу не уезжает.
 
-> [!qard]- Почему `async void` опасен и где он допустим?
-> Вызывающий получает `void`, а не `Task`: ждать нечего, и `try/catch` вокруг вызова ошибку не увидит.
-> Исключение уходит в `SynchronizationContext`, а без него выбрасывается на Thread Pool, и процесс падает.
-> Допустим только в обработчиках событий: тип делегата события требует `void`, другого выбора нет, поэтому обработчик сам оборачивает `await` в `try/catch`.
+> [!qard]- На каком потоке выполнится код после `await`?
+> В ASP.NET Core и консоли — на любом свободном потоке thread pool. В WPF и WinForms SynchronizationContext вернёт его на UI-поток.
 
-> [!qard]- Две задачи в `Task.WhenAll` упали. Какое исключение увидит `await`, и как получить все?
-> `await` пробросит одно из исключений. `WhenAll` не прерывается на первой ошибке: он ждёт все задачи.
-> Все исключения лежат в `Exception` его задачи как `AggregateException`. Поэтому задачу от `WhenAll` держат в переменной и в `catch` читают `all.Exception.InnerExceptions`.
+> [!qard]- Почему нельзя `await` внутри `lock`?
+> `lock` привязан к потоку, а после `await` код может идти на другом. Компилятор выдаёт ошибку; вместо `lock` берут `SemaphoreSlim.WaitAsync`.
 
-> [!qard]- Можно ли запустить два запроса EF Core параллельно через `WhenAll`?
-> Не на одном `DbContext`: он не поддерживает параллельные операции. EF Core бросит `InvalidOperationException`, а если не заметит — поведение не определено.
-> Каждой параллельной операции нужен свой `DbContext`. Если таких операций много, fan-out ещё и ограничивают через `Parallel.ForEachAsync`.
+> [!qard]- Почему у async-метода не может быть `ref` или `out` параметра?
+> Параметры копируются в поля state machine, которая может уехать в кучу. Ссылку на чужую переменную там не сохранить, поэтому компилятор это запрещает.
 
-## Related
+> [!qard]- Почему `.Result` бросает `AggregateException`, а `await` — исходное исключение?
+> `.Result` и `.Wait()` заворачивают ошибку задачи в `AggregateException`. `await` достаёт исходное исключение и бросает его с исходным стеком.
 
-- [[Async State Machine]] — что генерирует компилятор: `MoveNext`, поле `state`, builders, awaiter pattern.
-- [[Task and TaskScheduler]] — `Task` как promise, его состояния, `TaskCompletionSource`, `Task.Run` и schedulers.
-- [[ValueTask]] — результат без аллокации для обычно синхронных методов и правила использования.
-- [[CancellationToken]] — кооперативная отмена: источники, связанные токены, таймауты.
-- [[SynchronizationContext and ConfigureAwait]] — где продолжается метод, `ConfigureAwait(false)`, `ExecutionContext` и `AsyncLocal`.
-- [[Async Streams]] — `IAsyncEnumerable<T>` и `await foreach`.
-- [[Thread Pool Starvation]] — sync over async под нагрузкой: симптомы, диагностика, рост пула.
-- [[Parallel Programming]] — `Parallel.ForEachAsync` и ограничение параллелизма.
-- [[Dependency Injection]] — scoped `DbContext` и почему fire-and-forget теряет его.
-- [[Multithreading]] — async это concurrency, а не parallelism.
-- [[Threads and the Thread Pool]] — где на самом деле выполняются continuations.
-- [[Locks and Synchronization]] — `await` внутри `lock` и `SemaphoreSlim` как асинхронный lock.
-- [[Deadlocks]] — общая картина взаимных блокировок.
+> [!qard]- Чем опасен `async void`?
+> Его нельзя дождаться, и у него нет `Task` для исключения. Ошибка улетает в SynchronizationContext или thread pool и по умолчанию роняет процесс.
 
 ## References
 
-- [Consuming the Task-based Asynchronous Pattern (.NET)](https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/consuming-the-task-based-asynchronous-pattern). Где продолжается метод, исключения `WhenAll`, `WhenAny`.
-- [Task-based Asynchronous Pattern (.NET)](https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/task-based-asynchronous-pattern-tap). Модель TAP.
-- [Task asynchronous programming model (C#)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/task-asynchronous-programming-model). `async` не создаёт потоков, continuation, возврат задачи при паузе.
-- [Asynchronous programming scenarios (C#)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios). I/O-bound против CPU-bound, `Task.Run` в UI, `WhenAll`, аллокация `Task`.
-- [Task exception handling (.NET)](https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/task-exception-handling). `.Result` против `GetAwaiter().GetResult()`, unobserved exceptions.
-- [await operator (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/await) и [C# standard: await expressions](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/expressions). Порядок `GetAwaiter` → `IsCompleted` → `OnCompleted` → `GetResult`.
-- [Async return types (C#)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-return-types). `Task`, `ValueTask`, `async void`, async streams, `Result` блокирует.
-- [TaskStatus API](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskstatus). Финальные состояния задачи.
-- [Async/Await FAQ (.NET blog)](https://devblogs.microsoft.com/pfxteam/asyncawait-faq/). Синхронный старт метода, исключения `async void`.
-- [How Async/Await Really Works in C# (.NET blog)](https://devblogs.microsoft.com/dotnet/how-async-await-really-works/). Синхронное выполнение до первой паузы, `GetResult()` и исключения.
-- [ConfigureAwait FAQ (.NET blog)](https://devblogs.microsoft.com/dotnet/configureawait-faq/). Захват `SynchronizationContext`, где выполняется continuation.
-- [Using async for file access (C#)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/using-async-for-file-access) и [I/O completion ports (Win32)](https://learn.microsoft.com/en-us/windows/win32/fileio/i-o-completion-ports). Асинхронный I/O без ожидающего потока.
-- [Runtime configuration: threading (.NET)](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/threading). Размер стека потока, реакция пула на блокировку.
-- [ASP.NET Core best practices](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices). Блокирующие вызовы, `Task.Run`, fire-and-forget и scoped-сервисы.
-- [Model binding (ASP.NET Core)](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/model-binding) и [Minimal API parameter binding](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/parameter-binding). Привязка `CancellationToken` к `RequestAborted`.
-- [DbContext configuration (EF Core)](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/) и [DbSet.FindAsync](https://learn.microsoft.com/en-us/dotnet/api/microsoft.entityframeworkcore.dbset-1.findasync). Параллельные операции на одном `DbContext`, `FindAsync` возвращает `ValueTask`.
-- [Task.WhenAll](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall) и [Task.WhenAny](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenany). Семантика комбинаторов.
-- [Parallel.ForEachAsync](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.parallel.foreachasync) и [ParallelOptions.MaxDegreeOfParallelism](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.paralleloptions.maxdegreeofparallelism). Ограниченный fan-out.
-- [Debug ThreadPool starvation (.NET)](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-threadpool-starvation) и [The managed thread pool](https://learn.microsoft.com/en-us/dotnet/standard/threading/the-managed-thread-pool). Симптомы starvation и рост пула.
-- [dotnet-counters](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters) и [Well-known EventCounters](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/available-counters). Счётчики Thread Pool.
+- [Asynchronous programming with async and await — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
+- [Task asynchronous programming model — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/task-asynchronous-programming-model)
+- [The await operator — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/await)
+- [Async return types — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-return-types)
+- [The lock statement — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock)
+- [SemaphoreSlim Class — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim)
+- [How Async/Await Really Works in C# — .NET Blog](https://devblogs.microsoft.com/dotnet/how-async-await-really-works/)
+- [Async/Await Best Practices in Asynchronous Programming — MSDN Magazine](https://learn.microsoft.com/en-us/archive/msdn-magazine/2013/march/async-await-best-practices-in-asynchronous-programming)
+- [dotnet/roslyn: AsyncRewriter.cs](https://github.com/dotnet/roslyn/blob/main/src/Compilers/CSharp/Portable/Lowering/AsyncRewriter/AsyncRewriter.cs)
+- [dotnet/runtime: AsyncVoidMethodBuilder.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Runtime/CompilerServices/AsyncVoidMethodBuilder.cs)
