@@ -85,7 +85,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — DONE
 - Exceptions (throwing and catching, `finally`, exception filters, the cost of exceptions) — DONE
 - Nullable Reference Types (annotations, flow analysis, the `!` operator, enabling it in a project) — DONE
-- Generics (constraints, variance) — DONE
+- Generics (what generics give over `object`, how the runtime shares or specializes generic code, constraints, comparing values of `T`, variance, static fields per closed type) — DONE
   - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — NEW
 - Delegates and Events (incl. delegate variance — moved out of Generics) — DONE
 - Extension Methods (how they bind, when an instance method wins) — DONE
@@ -450,6 +450,9 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - Locks and Synchronization ← `SemaphoreSlim.WaitAsync` instead of `lock` around `await` (from Async and Await, 2026-12-16)
 - ValueTask ← when `ValueTask<T>` avoids allocating a task for a synchronously completed call (from Async and Await, 2026-12-16)
 - Thread Pool ← long work on a dedicated thread instead of `Task.Run` (from Async and Await, 2026-12-16)
+- Generic Math ← static abstract members and math over `T` (from Generics, 2026-12-17)
+- Delegates and Events ← variance of `Func<out TResult>` and `Action<in T>` (from Generics, 2026-12-17)
+- Reflection ← open and closed generic types, `MakeGenericType`, its limits under Native AOT (from Generics, 2026-12-17)
 
 ## Proposals
 
