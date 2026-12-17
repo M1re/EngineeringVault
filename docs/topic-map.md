@@ -26,102 +26,105 @@ proposals in batches; no file is created for a proposal without the author's yes
 ### Concurrency — P1
 Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and their deep parts moved into the notes below.
 - **Asynchronous Execution** (why async frees threads, what `await` does step by step and where the code after it runs, the state machine in outline (`MoveNext`, the `IsCompleted` fast path, struct vs class), exceptions and `async void`) — DONE (file `Async and Await`)
-  - Async State Machine (the generated code in full: states, builder, boxing and allocations) — DONE
-  - Task and TaskScheduler (what a `Task` is, `Task.Run`, `WhenAll`/`WhenAny`, `TaskCompletionSource`, unobserved exceptions) — DONE
-  - ValueTask (when `ValueTask` avoids an allocation and the rules for consuming it) — DONE
-  - CancellationToken (cooperative cancellation, linked tokens, timeouts) — DONE
-  - SynchronizationContext and ConfigureAwait (which thread runs a continuation, the UI deadlock on `.Result`, `ConfigureAwait(false)`, ExecutionContext and `AsyncLocal`) — DONE
-  - Async Streams (`IAsyncEnumerable`, `await foreach`, cancellation of a stream) — DONE
-  - Thread Pool Starvation (sync over async, how blocked threads starve a server) — DONE
-- **Multithreading** — DONE (absorbed `Concurrency vs Parallelism`)
-  - Thread Pool — DONE (file `Threads and the Thread Pool`)
-  - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — DONE
-  - Race Conditions — DONE
-  - Deadlocks — DONE
-  - Concurrent Collections — DONE
-  - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — DONE
-  - Channels (producer / consumer, bounded channels, backpressure) — DONE
-  - Memory Model and `volatile` — DONE
-  - Timers (`PeriodicTimer`, `System.Threading.Timer`, timers in background services) — DONE
+  - Async State Machine (the generated code in full: states, builder, boxing and allocations) — REWRITE
+  - Task and TaskScheduler (what a `Task` is, `Task.Run`, `WhenAll`/`WhenAny`, `TaskCompletionSource`, unobserved exceptions) — REWRITE
+  - ValueTask (when `ValueTask` avoids an allocation and the rules for consuming it) — REWRITE
+  - CancellationToken (cooperative cancellation, linked tokens, timeouts) — REWRITE
+  - SynchronizationContext and ConfigureAwait (which thread runs a continuation, the UI deadlock on `.Result`, `ConfigureAwait(false)`, ExecutionContext and `AsyncLocal`) — REWRITE
+  - Async Streams (`IAsyncEnumerable`, `await foreach`, cancellation of a stream) — REWRITE
+  - Thread Pool Starvation (sync over async, how blocked threads starve a server) — REWRITE
+  - Async Method Rules (allowed return types, async `Main`, `await` in catch/finally, ref locals and `Span<T>` across `await`) — STUB
+- **Multithreading** — REWRITE (absorbed `Concurrency vs Parallelism`)
+  - Thread Pool — REWRITE (file `Threads and the Thread Pool`)
+  - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — REWRITE
+  - Race Conditions — REWRITE
+  - Deadlocks — REWRITE
+  - Concurrent Collections — REWRITE
+  - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — REWRITE
+  - Channels (producer / consumer, bounded channels, backpressure) — REWRITE
+  - Memory Model and `volatile` — REWRITE
+  - Timers (`PeriodicTimer`, `System.Threading.Timer`, timers in background services) — REWRITE
   - TPL Dataflow — STUB (P3)
 
 ### Runtime — P1
 Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Performance Diagnostics were merged into their notes and deleted (aliases on the index keep the old URLs).
-- Value vs Reference Types (incl. boxing) — DONE
+- Value vs Reference Types (incl. boxing) — REWRITE
 - Stack vs Heap (where values live, stack frames, allocation cost, stack overflow, escape analysis) — DONE
 - Garbage Collection (how the GC finds and frees objects: generations, mark and compact, LOH, pauses, workstation vs server GC) — DONE
-- IDisposable and Finalizers (deterministic cleanup, `using`, the finalization queue, the dispose pattern) — DONE
-- Span and Memory (`Span<T>`, `Memory<T>`, slicing without copies, ref struct limits) — DONE (file `Runtime/Spans.md`, title "Span and Memory")
-  - System.IO.Pipelines (`PipeReader`/`PipeWriter`, `ReadOnlySequence<T>`, `IBufferWriter<T>`, back-pressure — moved out of Span and Memory) — NEW
-- Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`/`SkipLocalsInit`, reducing allocations; incl. the LOH buffer story moved out of Span and Memory and Garbage Collection) — DONE
-- Memory Leaks (how managed memory leaks through events, static caches and timers, and how to find it) — DONE
-- CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — DONE
-  - Runtime Host (host and startup before `Main`, roll-forward, framework-dependent vs self-contained, the `aspnet` image version pitfall — moved out of CLR and JIT) — NEW
-- Assemblies and Loading (what an assembly is, `AssemblyLoadContext`, loading and unloading) — DONE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
-  - Library Versioning (`InformationalVersion` `+<commit>`, `AssemblyVersion` policy, source vs binary breaking changes, strong naming for OSS libraries — moved out of Assemblies and Loading) — NEW
-- Static Members and Type Initialization (static constructors, `beforefieldinit`, initialization order) — DONE
-- Reflection (inspecting and invoking types at run time, its cost, trimming) — DONE
-- Benchmarking (BenchmarkDotNet, measuring in Release) — DONE
-- Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — DONE
-- Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps; incl. gcdump vs dump, `finalizequeue`, dump permissions — moved out of Memory Leaks) — DONE
-- GC Tuning (server GC in containers, `GCHeapHardLimit`, DATAS, config precedence, LOH settings — moved out of Garbage Collection and Memory Leaks) — DONE
+- IDisposable and Finalizers (deterministic cleanup, `using`, the finalization queue, the dispose pattern) — REWRITE
+- Span and Memory (`Span<T>`, `Memory<T>`, slicing without copies, ref struct limits) — REWRITE (file `Runtime/Spans.md`, title "Span and Memory")
+  - System.IO.Pipelines (`PipeReader`/`PipeWriter`, `ReadOnlySequence<T>`, `IBufferWriter<T>`, back-pressure — moved out of Span and Memory) — STUB
+- Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`/`SkipLocalsInit`, reducing allocations; incl. the LOH buffer story moved out of Span and Memory and Garbage Collection) — REWRITE
+- Memory Leaks (how managed memory leaks through events, static caches and timers, and how to find it) — REWRITE
+- CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — REWRITE
+  - Runtime Host (host and startup before `Main`, roll-forward, framework-dependent vs self-contained, the `aspnet` image version pitfall — moved out of CLR and JIT) — STUB
+- Assemblies and Loading (what an assembly is, `AssemblyLoadContext`, loading and unloading) — REWRITE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
+  - Library Versioning (`InformationalVersion` `+<commit>`, `AssemblyVersion` policy, source vs binary breaking changes, strong naming for OSS libraries — moved out of Assemblies and Loading) — STUB
+- Static Members and Type Initialization (static constructors, `beforefieldinit`, initialization order) — REWRITE
+- Reflection (inspecting and invoking types at run time, its cost, trimming) — REWRITE
+- Benchmarking (BenchmarkDotNet, measuring in Release) — REWRITE
+- Profiling (dotnet-counters, dotnet-trace, dotTrace, PerfView) — REWRITE
+- Memory Dumps (dotnet-dump, dotnet-gcdump, comparing two dumps; incl. gcdump vs dump, `finalizequeue`, dump permissions — moved out of Memory Leaks) — REWRITE
+- GC Tuning (server GC in containers, `GCHeapHardLimit`, DATAS, config precedence, LOH settings — moved out of Garbage Collection and Memory Leaks) — REWRITE
 
 ### C# — P1
 Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# Language Features were merged into their notes and deleted (aliases on the index keep the old URLs).
-- Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — DONE
-- Type Conversions (implicit / explicit casts, `is` / `as`, boxing, culture-aware `Parse`) — DONE
-- Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — DONE
-  - Globalization and ICU (NLS vs ICU, invariant globalization mode, culture-sensitive APIs and analyzers — moved out of Strings and StringBuilder) — NEW
-  - Text Encoding (UTF-8 / UTF-16, `Encoding`, BOM, `Rune`) — NEW
-- Arrays and Iterators (`yield`) — DONE
-- Parameters (`ref`, `out`, `in`, `params`) — DONE
-- Enums (including `[Flags]`) — DONE
-- Classes and Structs (declaring reference and value types, constructors, `readonly struct`) — DONE
-- Properties and Access Modifiers (properties, auto-properties, `init`, access levels) — DONE
-- Const vs Readonly (compile-time vs run-time constants, the versioning pitfall) — DONE
-- Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — DONE
-- Interfaces vs Abstract Classes (incl. default interface methods) — DONE
-- Records (value equality, `with`, positional records, record structs) — DONE
-- Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — DONE
-- Exceptions (throwing and catching, `finally`, exception filters, the cost of exceptions) — DONE
-- Nullable Reference Types (annotations, flow analysis, the `!` operator, enabling it in a project) — DONE
+- Variables and Built-in Types (`var`, numeric types, `decimal` vs `double`, `checked`) — REWRITE
+- Type Conversions (implicit / explicit casts, `is` / `as`, boxing, culture-aware `Parse`) — REWRITE
+- Strings and StringBuilder (immutability, interning, comparison, `StringBuilder`) — REWRITE
+  - Globalization and ICU (NLS vs ICU, invariant globalization mode, culture-sensitive APIs and analyzers — moved out of Strings and StringBuilder) — STUB
+  - Text Encoding (UTF-8 / UTF-16, `Encoding`, BOM, `Rune`) — STUB
+- Arrays and Iterators (`yield`) — REWRITE
+- Parameters (`ref`, `out`, `in`, `params`) — REWRITE
+- Enums (including `[Flags]`) — REWRITE
+- Classes and Structs (declaring reference and value types, constructors, `readonly struct`) — REWRITE
+- Properties and Access Modifiers (properties, auto-properties, `init`, access levels) — REWRITE
+- Const vs Readonly (compile-time vs run-time constants, the versioning pitfall) — REWRITE
+- Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — REWRITE
+- Interfaces vs Abstract Classes (incl. default interface methods) — REWRITE
+- Records (value equality, `with`, positional records, record structs) — REWRITE
+- Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — REWRITE
+- Exceptions (throwing and catching, `finally`, exception filters, the cost of exceptions) — REWRITE
+- Nullable Reference Types (annotations, flow analysis, the `!` operator, enabling it in a project) — REWRITE
 - Generics (what generics give over `object`, how the runtime shares or specializes generic code, constraints, comparing values of `T`, variance, static fields per closed type) — DONE
-  - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — NEW
-- Delegates and Events (incl. delegate variance — moved out of Generics) — DONE
-- Extension Methods (how they bind, when an instance method wins) — DONE
-- LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — DONE
-  - Expression Trees (building trees by hand, `ExpressionVisitor`, custom `IQueryProvider`, dynamic predicates — moved out of LINQ) — NEW
-- Pattern Matching (`is`, `switch` expressions, property and list patterns) — DONE
-- Lambdas and Closures (captured variables, hidden allocations) — DONE
+  - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — STUB
+- Delegates and Events (incl. delegate variance — moved out of Generics) — REWRITE
+- Extension Methods (how they bind, when an instance method wins) — REWRITE
+- LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — REWRITE
+  - Expression Trees (building trees by hand, `ExpressionVisitor`, custom `IQueryProvider`, dynamic predicates — moved out of LINQ) — STUB
+- Pattern Matching (`is`, `switch` expressions, property and list patterns) — REWRITE
+- Lambdas and Closures (captured variables, hidden allocations) — REWRITE
 - Collections Internals (how `List<T>`, `Dictionary<TKey,TValue>` and `HashSet<T>` work inside: growth, hashing and buckets, what operations cost, thread safety) — DONE
-- Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — DONE
-- Source Generators (incl. partial methods and partial members C# 9/13/14, `[LoggerMessage]`, `[GeneratedRegex]`, SYSLIB1010/1032 — moved out of Classes and Structs) — DONE
+  - Specialized Collections (`SortedDictionary` vs `SortedList`, `LinkedList`, `Queue`, `Stack`: what each costs and when it beats `List`/`Dictionary`) — STUB
+  - High-Performance Collection APIs (`CollectionsMarshal.AsSpan`, `GetValueRefOrAddDefault`, `TryAdd`/`GetAlternateLookup`, avoiding copies and double lookups) — STUB
+- Immutable Collections (`ImmutableArray`, `FrozenDictionary`) — REWRITE
+- Source Generators (incl. partial methods and partial members C# 9/13/14, `[LoggerMessage]`, `[GeneratedRegex]`, SYSLIB1010/1032 — moved out of Classes and Structs) — REWRITE
 
 ### .NET Hosting — P1
 - Overview in `DotNet/index.md` (the empty Application Hosting hub stub is deleted; alias keeps the URL).
-  - Generic Host — DONE
-  - Dependency Injection (lifetimes, captive dependencies) — DONE
-  - Configuration and Options — DONE
-  - Logging — DONE
-  - Background Services (`IHostedService`, `BackgroundService`) — DONE
-  - Health Checks (liveness vs readiness in ASP.NET Core) — DONE
-  - HttpClient Factory (socket exhaustion, typed clients, resilience handlers) — DONE
-  - Graceful Shutdown (host shutdown, draining requests) — DONE
+  - Generic Host — REWRITE
+  - Dependency Injection (lifetimes, captive dependencies) — REWRITE
+  - Configuration and Options — REWRITE
+  - Logging — REWRITE
+  - Background Services (`IHostedService`, `BackgroundService`) — REWRITE
+  - Health Checks (liveness vs readiness in ASP.NET Core) — REWRITE
+  - HttpClient Factory (socket exhaustion, typed clients, resilience handlers) — REWRITE
+  - Graceful Shutdown (host shutdown, draining requests) — REWRITE
 
 ### ASP.NET Core — P1
 - Overview in `AspNetWebApi/index.md` (the empty Request Pipeline hub stub is deleted; alias keeps the URL).
-  - Middleware Pipeline — DONE
-  - Routing — DONE
-  - Model Binding and Validation (incl. what the client gets after a `JsonException`: 400 in minimal APIs vs controllers — moved out of Enums) — DONE
-    - JSON Serialization (System.Text.Json: records and constructor binding, name matching, `Respect*` flags, source generation — moved out of Records) — DONE
-  - Filters — DONE
-  - Minimal APIs vs Controllers — DONE
-  - Error Handling (`ProblemDetails`) — DONE
-  - Authentication — DONE
-  - Authorization — DONE
-  - CORS — DONE
-  - Output Caching (output cache, response caching, `HybridCache` in endpoints) — DONE
-  - Pagination (offset vs keyset / cursor) — DONE
+  - Middleware Pipeline — REWRITE
+  - Routing — REWRITE
+  - Model Binding and Validation (incl. what the client gets after a `JsonException`: 400 in minimal APIs vs controllers — moved out of Enums) — REWRITE
+    - JSON Serialization (System.Text.Json: records and constructor binding, name matching, `Respect*` flags, source generation — moved out of Records) — REWRITE
+  - Filters — REWRITE
+  - Minimal APIs vs Controllers — REWRITE
+  - Error Handling (`ProblemDetails`) — REWRITE
+  - Authentication — REWRITE
+  - Authorization — REWRITE
+  - CORS — REWRITE
+  - Output Caching (output cache, response caching, `HybridCache` in endpoints) — REWRITE
+  - Pagination (offset vs keyset / cursor) — REWRITE
   - OpenAPI — STUB (P3)
 
 ### Testing — P2
@@ -144,7 +147,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - Creational Patterns (factory, builder, singleton vs DI lifetime) — STUB
   - Structural Patterns (decorator, adapter, facade) — STUB
   - Behavioral Patterns (strategy, mediator, chain of responsibility, observer, state) — STUB
-  - Result Pattern (FluentResults, OneOf, ErrorOr, railway-oriented design; errors as values vs exceptions — from Exceptions) — NEW
+  - Result Pattern (FluentResults, OneOf, ErrorOr, railway-oriented design; errors as values vs exceptions — from Exceptions) — STUB
   - Composition over Inheritance — STUB
   - Functional Programming — STUB
 - **Code Quality** — STUB (folder `CleanCode`)
@@ -162,8 +165,13 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - Data Modification (`INSERT`, `UPDATE`, `DELETE`, upsert with `MERGE`, `OUTPUT`) — STUB
   - Constraints (primary, foreign, unique keys, `CHECK`, `NOT NULL`, cascades) — STUB
   - Normalization (normal forms, when to denormalize) — STUB
-  - Indexes (how clustered and nonclustered indexes are built, key lookup and covering indexes, key order in a composite index, what indexes cost) — STUB
-  - Transactions and Isolation Levels (what a transaction guarantees, how isolation levels trade correctness for blocking, opening a transaction from .NET in outline) — STUB
+  - Indexes (how clustered and nonclustered indexes are built, key lookup and covering indexes, key order in a composite index, what indexes cost) — DONE
+    - Special Indexes (filtered indexes, indexes on computed columns, indexed views: when a partial or computed index helps, why a parameterized query does not use a filtered index) — STUB
+    - Columnstore Indexes (column storage, rowgroups and segments, deltastore, batch mode, rowstore vs columnstore) — STUB
+    - Heaps (table without a clustered index: RID, forwarded records, when a heap fits, `ALTER TABLE ... REBUILD`) — STUB
+    - Index Maintenance (fragmentation and page density, `REBUILD` vs `REORGANIZE`, fill factor, statistics updates) — STUB
+  - Transactions and Isolation Levels (what a transaction guarantees, how isolation levels trade correctness for blocking, opening a transaction from .NET in outline) — DONE
+    - Distributed Transactions (two-phase commit, MSDTC, transactions across servers and databases, support in .NET 7+) — STUB
   - Locking and MVCC (lock modes and granularity, how row versions are stored, optimistic vs pessimistic, database deadlocks) — STUB
   - Query Plans (reading a plan, sargability, selectivity and statistics, why the optimizer skips an index, parameter sniffing) — STUB
   - Schema Changes (zero-downtime migrations, expand-contract) — STUB
@@ -174,6 +182,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - EF Core Performance — STUB
   - DbContext Lifetime (thread safety, pooling) — STUB
   - Concurrency Tokens (optimistic concurrency, `RowVersion`) — STUB
+  - EF Core Connection Resiliency (execution strategies, retrying a user transaction, a new `DbContext` per attempt) — STUB
   - Bulk Operations (raw SQL, `ExecuteUpdate`, `ExecuteDelete`) — STUB (P2)
   - Interceptors and Query Filters (soft delete, multi-tenancy) — STUB (P2)
   - Dapper (when it beats EF Core) — STUB (P2)
@@ -192,7 +201,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 
 ## Networks — P2
 - **HTTP** — STUB (folder `Networks/HttpProtocol`)
-  - HTTP Semantics (methods, status codes, safety and idempotency) — DONE
+  - HTTP Semantics (methods, status codes, safety and idempotency) — REWRITE
   - HTTP Versions (1.1, 2, 3) — STUB
   - HTTP Caching — STUB
   - TLS Handshake — STUB
@@ -279,8 +288,8 @@ Behavioral interview stories (STAR) are personal and stay outside this public va
 ## Security — P2
 - **Web Application Security** — STUB (folder `Security/WebSecurity`)
   - OWASP Top 10 — STUB
-  - OAuth 2.0 and OpenID Connect — DONE
-  - JWT — DONE
+  - OAuth 2.0 and OpenID Connect — REWRITE
+  - JWT — REWRITE
   - Password Hashing and Secrets Management — STUB
   - Service-to-Service Auth (client credentials, mTLS, managed identity) — STUB
   - RBAC vs ABAC — STUB (P3)
@@ -356,57 +365,57 @@ Running example for all notes: a learning project, AI search over a small catalo
 
 ### LLM — folder `LLM`
 - **LLM Fundamentals** (tokens, context window, temperature / top_p, max output tokens, cost,
-  reasoning mode, model choice, LLM gateway) — DONE
-  - Tokenization (BPE, vocabularies, counting tokens in .NET) — DONE
-  - Sampling (top_k, penalties, seed, logprobs, stop sequences) — DONE
-- **LLM Internals** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — DONE
-- **Model Adaptation** (prompting vs RAG vs fine-tuning, local / self-hosted models) — DONE
-  - Fine-Tuning — DONE
+  reasoning mode, model choice, LLM gateway) — REWRITE
+  - Tokenization (BPE, vocabularies, counting tokens in .NET) — REWRITE
+  - Sampling (top_k, penalties, seed, logprobs, stop sequences) — REWRITE
+- **LLM Internals** (transformer, attention, KV cache, prefill / decode and what they mean for latency) — REWRITE
+- **Model Adaptation** (prompting vs RAG vs fine-tuning, local / self-hosted models) — REWRITE
+  - Fine-Tuning — REWRITE
   - (Quantization and Model Serving merged into Model Adaptation as sections)
-- **Prompt Engineering** (prompt versioning, JSON schema, validation + retry) — DONE
-  - Prompt Techniques — DONE
+- **Prompt Engineering** (prompt versioning, JSON schema, validation + retry) — REWRITE
+  - Prompt Techniques — REWRITE
   - (Constrained Decoding merged into Prompt Engineering as a section)
-- **AI Agents** (agent loop, human-in-the-loop writes, rule-based router) — DONE
-  - Model Context Protocol — DONE
-  - Context Engineering (what goes into the context window, history compaction, agent memory, the harness around the model) — DONE
-  - Agent Patterns — DONE
-  - Agent Frameworks — DONE
+- **AI Agents** (agent loop, human-in-the-loop writes, rule-based router) — REWRITE
+  - Model Context Protocol — REWRITE
+  - Context Engineering (what goes into the context window, history compaction, agent memory, the harness around the model) — REWRITE
+  - Agent Patterns — REWRITE
+  - Agent Frameworks — REWRITE
   - AI-Assisted Development (agent workflow for coding, setting tasks and edge cases, reviewing generated code) — STUB
-- **LLM Operations** (caching, observability, cost, graceful degradation) — DONE
-  - Semantic Caching — DONE
-  - LLM Observability — DONE
-  - Model Routing (cheap vs strong model, cascades, fallbacks, routing by task) — DONE
-- **LLM Security** (PII, prompt injection, synthetic data) — DONE
-  - Prompt Injection — DONE
-  - PII Redaction — DONE
+- **LLM Operations** (caching, observability, cost, graceful degradation) — REWRITE
+  - Semantic Caching — REWRITE
+  - LLM Observability — REWRITE
+  - Model Routing (cheap vs strong model, cascades, fallbacks, routing by task) — REWRITE
+- **LLM Security** (PII, prompt injection, synthetic data) — REWRITE
+  - Prompt Injection — REWRITE
+  - PII Redaction — REWRITE
 
 ### Retrieval — folder `Retrieval`
-- **Vector Search** (embeddings, pgvector / HNSW, chunking) — DONE
-  - Embedding Models — DONE
-  - Vector Indexes — DONE
-  - Chunking — DONE
-  - Ingestion Pipeline (load, parse, clean, chunk, embed, upsert; re-indexing, deletes, embedding-model versions) — DONE
-- **Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — DONE
-  - Full-Text Search — DONE
+- **Vector Search** (embeddings, pgvector / HNSW, chunking) — REWRITE
+  - Embedding Models — REWRITE
+  - Vector Indexes — REWRITE
+  - Chunking — REWRITE
+  - Ingestion Pipeline (load, parse, clean, chunk, embed, upsert; re-indexing, deletes, embedding-model versions) — REWRITE
+- **Hybrid Search** (full-text, RRF, hard filters, zero results, dedup) — REWRITE
+  - Full-Text Search — REWRITE
   - (BM25 merged into Full-Text Search as a section)
-  - Rank Fusion — DONE
-- **Query Understanding** (intent extraction into filters, HyDE) — DONE
-  - Query Rewriting — DONE
-- **Reranking** (cross-encoder, LLM listwise) — DONE
-- **RAG** (RAG, code quality gates, explanations) — DONE
-  - RAG Patterns (agentic and multi-hop RAG, Self-RAG, CRAG, GraphRAG) — DONE
+  - Rank Fusion — REWRITE
+- **Query Understanding** (intent extraction into filters, HyDE) — REWRITE
+  - Query Rewriting — REWRITE
+- **Reranking** (cross-encoder, LLM listwise) — REWRITE
+- **RAG** (RAG, code quality gates, explanations) — REWRITE
+  - RAG Patterns (agentic and multi-hop RAG, Self-RAG, CRAG, GraphRAG) — REWRITE
 
 ### Recommendations — folder `Recommendations`
-- **Recommender Systems** (content-based, cold start, intent parsing, digest) — DONE
-  - Collaborative Filtering — DONE
-  - Recommendation Pipeline — DONE
-  - Diversity — DONE
+- **Recommender Systems** (content-based, cold start, intent parsing, digest) — REWRITE
+  - Collaborative Filtering — REWRITE
+  - Recommendation Pipeline — REWRITE
+  - Diversity — REWRITE
 
 ### Evaluation — folder `Evaluation`
-- **LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — DONE
-  - Retrieval Metrics — DONE
-  - LLM-as-a-Judge — DONE
-  - LLM Benchmarks (public benchmarks, MTEB, Arena, contamination, why leaderboards differ from your product) — DONE
+- **LLM Evaluation** (golden sets, nDCG / MRR / recall, LLM-as-judge, ablations, no-answer queries) — REWRITE
+  - Retrieval Metrics — REWRITE
+  - LLM-as-a-Judge — REWRITE
+  - LLM Benchmarks (public benchmarks, MTEB, Arena, contamination, why leaderboards differ from your product) — REWRITE
 
 ## Pipeline order
 
@@ -459,12 +468,3 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 New notes suggested by `/note`, for the author to review in a batch:
 `- <title> (<scope>) — folder <folder> (from <source note>, <date>)`.
 
-- Special Indexes (filtered indexes, indexes on computed columns, indexed views: when a partial or computed index helps, why a parameterized query does not use a filtered index) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
-- Columnstore Indexes (column storage, rowgroups and segments, deltastore, batch mode, rowstore vs columnstore) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
-- Heaps (table without a clustered index: RID, forwarded records, when a heap fits, `ALTER TABLE ... REBUILD`) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
-- Index Maintenance (fragmentation and page density, `REBUILD` vs `REORGANIZE`, fill factor, statistics updates) — folder Data Persistence/RelationalDatabases (from Indexes, 2026-12-16)
-- EF Core Connection Resiliency (execution strategies, retrying a user transaction, a new `DbContext` per attempt) — folder Data Persistence/EFCore (from Transactions and Isolation Levels, 2026-12-16)
-- Distributed Transactions (two-phase commit, MSDTC, transactions across servers and databases, support in .NET 7+) — folder Data Persistence/RelationalDatabases (from Transactions and Isolation Levels, 2026-12-16)
-- Async Method Rules (allowed return types, async `Main`, `await` in catch/finally, ref locals and `Span<T>` across `await`) — folder Programming/Concurrency (from Async and Await, 2026-12-16)
-- Specialized Collections (`SortedDictionary` vs `SortedList`, `LinkedList`, `Queue`, `Stack`: what each costs and when it beats `List`/`Dictionary`) — folder Programming/CSharp (from Collections Internals, 2026-12-17)
-- High-Performance Collection APIs (`CollectionsMarshal.AsSpan`, `GetValueRefOrAddDefault`, `TryAdd`/`GetAlternateLookup`, avoiding copies and double lookups) — folder Programming/CSharp (from Collections Internals, 2026-12-17)
