@@ -1,330 +1,187 @@
 ---
+title: "Generics"
+summary: "Generics дают один код для любого типа без приведений и boxing; для runtime List<Order> и List<int> — разные типы со своими static полями, а == на T и подстановка List<Order> вместо List<object> работают не так, как ожидаешь."
+tags: [csharp, generics, variance, equality]
+format: focused
+status: in-progress
 publish: true
-title: Generics
-created: 2026-07-09
-modified: 2026-12-17T14:15:54.539Z
-published: 2026-12-17T14:15:54.539Z
-tags:
-  - csharp
-  - generics
-  - variance
-  - equality
-summary: Зачем generics вместо `object`, как компилятор выводит `T`, что дают constraints, как сравнивать значения `T`, covariance и contravariance и как на статике per closed type строят кэш.
-status: done
 order: 16
-prereqs:
-  - "[[Value vs Reference Types]]"
-  - "[[Interfaces vs Abstract Classes]]"
+created: 2026-07-09
 ---
 
 > [!summary]
-> Generics — типы и методы с параметром типа: компилятор проверяет типы, value types не боксятся, runtime знает реальный `T`.
-> Generic код компилируется для любого `T`, а ломается на конкретном: `==` сравнивает ссылки, а «общая» статика оказывается отдельной на каждый тип.
+> С generics класс или метод пишут один раз и используют с любым типом, не теряя проверку типов и не платя за boxing. Для runtime `List<Order>` и `List<int>` — разные настоящие типы: у каждого свои static поля, а value types получают свою копию кода. Внутри generic кода о `T` ничего не известно, поэтому `==` на `T` с `where T : class` сравнивает ссылки даже у строк. А `List<Order>` нельзя передать как `List<object>`, хотя `IEnumerable<Order>` как `IEnumerable<object>` можно.
 
-## Why Generics
+## The Problem: One Code for Many Types
 
-Чем `List<Order>` лучше `ArrayList`, и что runtime знает о `T` — как в Java, ничего?
+Список заказов, список платежей, список чисел — логика одна и та же: хранить, добавлять, перебирать. До generics (C# 2.0) такую логику писали один раз через `object`, потому что в `object` превращается что угодно. Так устроен старый `ArrayList`.
 
-Generic тип или метод принимает тип как параметр: в `List<T>` вместо `T` подставляется `Order`. Что это даёт по сравнению с `ArrayList` и `object`:
+За универсальность платили дважды:
 
-- компилятор проверяет типы, и не нужны приведения в runtime с риском `InvalidCastException`;
-- generic коллекции не боксят value types: `List<int>` хранит числа без boxing, см. [[Value vs Reference Types]].
+- **Ошибки всплывают в runtime.** В `ArrayList` заказов можно положить `Customer`, и компилятор промолчит. Упадёт уже приведение `(Order)list[0]` с `InvalidCastException`, и упадёт в проде.
+- **Каждое число — объект в куче.** Чтобы положить `int` в `object`, runtime создаёт в куче отдельный объект и копирует туда число. Это boxing. Миллион чисел в `ArrayList` — миллион лишних объектов для GC.
 
-В .NET нет type erasure, как в Java: runtime знает реальный `T`, его видно через `typeof(T)` и reflection.
+Generics убирают обе проблемы. Вы пишете `List<T>`, где `T` — параметр типа, а при использовании подставляете конкретный тип: `List<Order>`, `List<int>`.
 
-Параметр типа у метода свой на каждый вызов. Параметр типа у класса один на экземпляр и на всё его состояние. Правило: если `T` нужен одной операции, пишут generic метод в обычном классе; если от `T` зависят поля, нужен generic тип.
-
-## Type Inference
-
-Почему `orders.MaxBy(o => o.Total)` компилируется без угловых скобок, а `JsonSerializer.Deserialize(json)` требует `<Order>`?
-
-Type inference — компилятор сам подбирает аргументы типа по аргументам вызова, чтобы вы не писали `<Order>`. Из типа каждого аргумента он берёт кандидатов для `T` в типе соответствующего параметра. Потом фиксирует каждый `T`: выбирает один тип среди кандидатов. Нет кандидатов — вывод не удался.
-
-Поэтому `T`, который стоит только в типе результата, вывести не из чего: аргументы не дают ему ни одного кандидата.
-
-```csharp
-string json = """{"Total":120.5}""";
-var guess = Deserialize(json);        // ❌ ошибка компиляции: T есть только в типе результата
-var order = Deserialize<Order>(json); // ✅ аргумент типа указан явно
-
-static T Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json)!;
-public sealed record Order(Guid Id, decimal Total);
-```
-
-Lambda выводится в два шага. Сначала фиксируются параметры типа, которые ни от чего не зависят: `TSource = Order` из `orders`. Потом компилятор знает тип параметра lambda и выводит `TKey` из её тела. У extension метода receiver участвует как первый аргумент, см. [[Extension Methods]].
-
-```csharp
-var top = orders.MaxBy(o => o.Total); // TSource = Order из orders, затем TKey = decimal из тела lambda
-```
-
-## Constraints
-
-Зачем `where T : Entity`, что именно разрешает `new()`, и можно ли перегрузить `Save<T>` только по constraint?
-
-Constraint (ограничение) сужает, какой `T` можно подставить. Без constraint компилятор знает о `T` только члены `object`. С constraint он разрешает члены указанного типа.
-
-Репозиторий ищет по `Id`, потому что любой `T` — наследник `Entity`:
-
-```csharp
-public abstract class Entity { public Guid Id { get; init; } }
-public sealed class InMemoryRepository<T> where T : Entity
-{
-    private readonly List<T> _items = [];
-    public T? Find(Guid id) => _items.FirstOrDefault(e => e.Id == id); // e.Id доступен благодаря where T : Entity
-}
-```
-
-Порядок записи фиксирован. Первым идёт одно из `struct`, `class`, `class?`, `notnull`, `unmanaged` или базовый класс, но не оба сразу. Исключение — `Enum`: `struct, Enum` разрешено, см. ниже. Дальше интерфейсы, потом `new()`, в самом конце `allows ref struct`.
-
-| Constraint | Что можно делать с `T` внутри | Что нельзя подставить |
+| | `ArrayList` | `List<int>` |
 |---|---|---|
-| `class` / `class?` | `as`, присвоить `null` (без constraint нельзя, только `default`) | value types. `class` в nullable context ждёт non-nullable тип; `Order?` даёт warning, не ошибку. `class?` принимает и `Order?` |
-| `struct` | `T?` означает `Nullable<T>`; `new T()` доступен, `struct` уже включает `new()` | reference types и `int?`: nullable value type не проходит |
-| `notnull` | ничего нового внутри; это контракт для nullable анализа | nullable типы, но нарушение — warning и только в nullable context |
-| `unmanaged` | `sizeof(T)` и указатель на `T` в `unsafe` коде | struct, у которого на любом уровне вложенности есть reference поле. Включает `struct`, вместе с `struct` и `new()` не пишется |
-| `new()` | `new T()` | abstract тип и тип без public конструктора без параметров |
-| базовый класс / interface | члены этого типа | типы, которые от него не наследуют. `static abstract` члены — в [[Generic Math]] |
-| `Enum` / `Delegate` | API `System.Enum` / `System.Delegate` | не-enum и не-delegate типы; но сам абстрактный `System.Enum` проходит |
-| `allows ref struct` | принимает `Span<T>` и другие `ref struct`; зато `T` нельзя боксить и класть в `static` поле | ничего: это anti-constraint, он расширяет набор аргументов. С `class` не сочетается |
-| `where T : U` | `T` как `U` | `T`, который не равен `U` и не наследует от него |
+| Что хранит внутри | `object[]` | `int[]` |
+| Положить строку в список чисел | компилируется, падает потом | ошибка компиляции |
+| Добавить число | boxing: новый объект в куче | число пишется прямо в массив |
+| Достать число | приведение `(int)` и unboxing | ничего не нужно, тип известен |
 
-`new()` не позволяет передать аргументы конструктора. Если `Order` нужно создать с `customerId`, метод принимает фабрику `Func<Guid, T>` вместо `new()`. Roslyn всегда компилирует `new T()` в `Activator.CreateInstance<T>()`, и для struct тоже: у struct может быть свой конструктор без параметров, и его нужно вызвать.
+## Generic Types Are Real Types at Runtime
 
-`where T : Enum` пропускает и сам `System.Enum`: base class constraint допускает и сам базовый класс, и его потомков. `System.Enum` объявлен как класс, поэтому `struct, Enum` его отсекает и оставляет только настоящие enum.
+В Java generics существуют только для компилятора: после компиляции `T` стирается, и в runtime все списки — один и тот же класс, внутри которого лежат `Object`. Это называют type erasure. В .NET иначе: `List<Order>` и `List<int>` для runtime — два разных настоящих типа. Поэтому внутри generic метода работает `typeof(T)`, а reflection видит, что перед ним список именно заказов.
 
-```csharp
-var status = ParseStatus<OrderStatus>("paid"); // OrderStatus.Paid
-// ParseStatus<Order>("paid");                  // ❌ ошибка компиляции: Order не struct и не Enum
+Тип с подставленным аргументом, как `List<Order>`, называют closed generic type, а заготовку `List<>` без аргумента — open generic type. Объект можно создать только у closed. Open type встречается там, где нужна заготовка на все `T` сразу, например при регистрации в DI: `services.AddScoped(typeof(IRepository<>), typeof(Repository<>))`.
 
-static TEnum ParseStatus<TEnum>(string value) where TEnum : struct, Enum =>
-    Enum.Parse<TEnum>(value, ignoreCase: true);
+Машинный код для generic кода JIT обычно создаёт, когда тот впервые используется с конкретным типом. Держать отдельную копию на каждый `T` дорого, поэтому runtime экономит:
 
-public enum OrderStatus { Pending, Paid, Shipped }
+```text
+List<Order>, List<Customer>, List<string>  ──▶ одна общая копия машинного кода
+List<int>                                  ──▶ своя копия
+List<decimal>                              ──▶ своя копия
 ```
 
-Constraints не входят в сигнатуру метода. Поэтому `Save<T>(T item) where T : class` и `Save<T>(T item) where T : struct` в одном классе — ошибка компиляции. При выборе перегрузки constraints работают: с C# 7.3 кандидат, чьи аргументы типа не проходят constraints, выбывает из набора.
+Для reference types код общий: в списке лежат ссылки, а ссылка на `Order` и ссылка на `Customer` — адреса одного размера, и машинному коду всё равно, на что они указывают. Value types лежат в массиве целиком, а `int` и `decimal` разного размера, поэтому каждый value type получает свою копию кода. Зато без boxing. Общая копия при этом всё равно знает, какой `T` подставлен: runtime передаёт ей реальный тип отдельно, поэтому `typeof(T)` и в ней возвращает `Order` или `Customer`.
 
-## Equality and default in Generic Code
+## Static Fields Are Separate for Each T
 
-В generic `IdempotencyCache<TKey>` нужно сравнить два ключа. `a == b` не компилируется, `a.Equals(b)` для struct идёт через `object`. Как правильно?
+Раз `Repository<Order>` и `Repository<Payment>` — разные типы, у каждого свой набор static полей и свой static constructor. Машинный код у них может быть общим, а static данные — никогда.
 
-`default(T)` даёт `null` для reference type и значение со всеми полями по умолчанию для value type: `0` для `int`, `Guid.Empty` для `Guid`. Trade-off: проверка «значение не задано» через `default` для `int` ловит и настоящий `0`.
+Отсюда ловушка. Платёжный провайдер разрешает не больше 10 одновременных запросов, и generic клиент `ProviderClient<TRequest>` держит этот лимит в static семафоре на 10 мест:
 
-`==` для неограниченного `T` не компилируется: компилятор не знает, есть ли у аргумента такой оператор. Исключение — сравнение с `null`. Оно разрешено, а для value type аргумента всегда даёт `false`.
-
-`where T : class` открывает `==`, но это сравнение ссылок. Даже у `string`, где `operator ==` перегружен, внутри generic кода сравнится identity. Причина: компилятор знает о `T` только «это reference type» и берёт `==`, общий для всех reference types.
-
-Правильный путь — `EqualityComparer<T>.Default.Equals(a, b)`. Если `T` реализует `IEquatable<T>`, comparer вызывает типизированный `Equals(T)`, иначе override `Object.Equals`. Порядок выбора и свой `IEqualityComparer<T>` — в [[Equality and Hashing]].
-
-```csharp
-static bool SameKey<TKey>(TKey a, TKey b) => EqualityComparer<TKey>.Default.Equals(a, b);
-// TKey = OrderId (readonly record struct, IEquatable<OrderId>) → Equals(OrderId)
-// TKey = string → string.Equals: сравнение содержимого, а не ссылок
+```text
+ProviderClient<CardRequest>    ──▶ свой static семафор на 10
+ProviderClient<RefundRequest>  ──▶ свой static семафор на 10
+                                   провайдер получает до 20 запросов
 ```
 
-Публичный API лучше принимает `IEqualityComparer<T>?` и при `null` берёт `Default`. Так делает `Dictionary<TKey, TValue>`.
+Так же `lock` по static полю generic класса не мешает двум разным `T` работать одновременно. Общее состояние держат в обычном, не generic классе.
 
-## Variance
+Отсюда же полезный приём — кэш на тип. Если у static класса `SchemaCache<T>` есть static поле со списком свойств `T`, runtime заполнит его один раз для каждого `T`. Дальше это обычное чтение поля, без словаря и поиска по ключу: ключом служит сам тип.
 
-Почему `List<Order>` нельзя передать туда, где ждут `List<object>`, а `IEnumerable<object>` можно?
+## Inside Generic Code, T Is Unknown
 
-Variance отвечает, можно ли подставить generic одного типа туда, где ждут generic другого. Generic variance появилась в C# 4:
+Когда компилятор проверяет тело generic метода, он не знает, что подставят вместо `T`: заказ, число или строку. Поэтому с `T` можно делать только то, что умеет любой тип, то есть вызывать методы `object`: `Equals`, `GetHashCode`, `ToString`. Обратиться к `item.Id` нельзя: вдруг `T` — это `int`.
 
-- covariance (`out T`): последовательность `Order` можно использовать как последовательность `object`, потому что `T` только отдаётся наружу;
-- contravariance (`in T`): обработчик `object` можно использовать как обработчик `Order`, потому что `T` только принимается.
+Ограничение `where` — обещание компилятору, каким будет `T`. Вызывающий код может подставить только подходящий тип, а внутри метода взамен открываются новые возможности:
 
-`List<T>` invariant: он и читает, и пишет `T`. Если бы `List<Order>` был `List<object>`, в него можно было бы добавить `Customer`. Массивы ковариантны без этой защиты: каждую запись в массив reference types runtime проверяет при выполнении, см. [[Arrays and Iterators]].
+| Что пишем | Что обещаем про `T` | Что можно внутри |
+|---|---|---|
+| `where T : Entity` | наследник `Entity` (так же с интерфейсом) | обращаться к членам `Entity`, например `item.Id` |
+| `where T : class` | reference type | присвоить `null`, использовать `as` |
+| `where T : new()` | есть public конструктор без параметров | создавать объект: `new T()` |
 
-Какие присваивания компилируются:
+`new()` не умеет передавать аргументы. Если `Order` нужно создать с Id клиента, метод принимает фабрику — делегат `Func<Guid, T>`, который создаст объект.
 
-```csharp
-IEnumerable<object> items = new List<Order>(); // ✅ IEnumerable<out T> ковариантен
-Action<object> logAny = o => Console.WriteLine(o);
-Action<Order> logOrder = logAny;               // ✅ Action<in T> контравариантен
-List<object> list = new List<Order>();         // ❌ не компилируется: List<T> invariant
-IEnumerable<object> ids = new List<int>();     // ❌ не компилируется: variance только для reference types
-object[] orders = new Order[1];                // ✅ массивы ковариантны
-orders[0] = new Customer();                    // компилируется, в runtime ArrayTypeMismatchException
-```
+Ограничение проверяется в месте вызова, но не входит в сигнатуру метода. Поэтому перегрузить метод одним только ограничением нельзя: два метода `Save<T>`, которые отличаются только `where T : class` и `where T : struct`, для компилятора одинаковые, и это ошибка компиляции.
 
-Свой variant тип подчиняется трём правилам.
+## Comparing Two Values of T
 
-**Позиции.** `out T` стоит только в output позициях: тип результата метода или делегата. `in T` — только в input позициях: параметры. Нарушение — ошибка компиляции. Если бы `IOrderSource<out T>` принимал `T`, через переменную `IOrderSource<object>` в источник заказов попал бы `Customer`.
+Сервис платежей защищается от повторов: клиент шлёт ключ идемпотентности, и второй запрос с тем же ключом не должен списать деньги ещё раз. Проверку написали generic, «для любых ключей», и сравнивали ключи через `k == key`. Без ограничения это не компилировалось: у произвольного `T`, например у struct, оператора `==` может не быть вовсе. Поэтому добавили `where TKey : class`. Код собрался, а в проде повторный запрос списал деньги второй раз. Unit-тест при этом проходил случайно: он передавал литералы `"key-1"`, а одинаковые литералы в одной сборке — один и тот же объект.
 
-```csharp
-IOrderHandler<OrderPlaced> handler = new AuditHandler(); // ✅ in TEvent: обработчик любого события годится для OrderPlaced
-await handler.HandleAsync(new OrderPlaced(Guid.NewGuid()));
+В проде ключ каждого запроса — новая строка, прочитанная из HTTP-заголовка. Две строки с одинаковым текстом — два разных объекта в куче. Сравнили же их адреса, и вот почему:
 
-public interface IOrderHandler<in TEvent> { Task HandleAsync(TEvent orderEvent); }
-public sealed class AuditHandler : IOrderHandler<OrderEvent>
-{
-    public Task HandleAsync(OrderEvent orderEvent) => Task.CompletedTask;
-}
-public abstract record OrderEvent(Guid OrderId);
-public sealed record OrderPlaced(Guid OrderId) : OrderEvent(OrderId);
-// public interface IOrderSource<out T> { void Add(T item); } // ❌ ошибка компиляции: out T в параметре
-```
+| | Когда выбирается | Что сравнит у двух строк `"key-1"` |
+|---|---|---|
+| `k == key` | один раз, при компиляции helper-а | адреса: про `TKey` известно только «какой-то reference type» |
+| `EqualityComparer<TKey>.Default.Equals(k, key)` | при выполнении, по реальному типу | текст: вызывается `Equals` самого `string` |
 
-**Только reference types.** `IEnumerable<int>` не становится `IEnumerable<object>`. Reference conversion не создаёт объект, а только меняет статический тип ссылки. `int` → `object` — boxing, он создаёт новый объект.
+Оператор `==` — это статический метод, и компилятор выбирает его по тому, что знает о типе в момент компиляции. Для «какого-то reference type» подходит только сравнение адресов, а перегруженный `==` у `string` компилятор там не видит. `Equals` же виртуальный: какой из них вызвать, решает реальный объект во время выполнения.
 
-**Только интерфейсы и делегаты**. `class Repository<out T>` не компилируется. Поэтому API отдают `IReadOnlyList<T>` или `IEnumerable<T>`, а не `List<T>`: вызывающий код получает covariance без усилий. Подробнее у делегатов — в [[Delegates and Events]].
-
-## Generics at Runtime and Per-Type Caching
-
-Как сделать кэш метаданных для `Order`, `Payment`, `Refund` без `ConcurrentDictionary<Type, …>`, и почему у `List<OrderId>` над своим struct свой код, а `List<Order>` делит код с `List<Payment>`?
-
-`typeof(List<>)` — open generic type (generic type definition), `List<Order>` — closed. Экземпляр можно создать только у closed типа. API для перехода между ними — в [[Reflection]], регистрация open generic — в [[Dependency Injection]].
-
-Runtime создаёт отдельную специализированную версию для каждого value type аргумента. Все reference type аргументы делят одну версию, потому что все ссылки одного размера. Значит, у `List<OrderId>` над вашим struct свой код: без boxing, но это ещё одна версия типа. Как это влияет на JIT и ReadyToRun — в [[CLR and JIT]].
-
-Статика при этом не общая: у каждого закрытого типа свой набор static полей. Static constructor закрытого типа runtime выполняет не больше одного раза; в .NET (Core) это значит один раз за процесс.
-
-На этом строят кэш на тип. Static generic класс — это словарь, где ключ — `T`, а поиск сделал runtime:
+Правило: в generic коде `==` на `T` не пишут, а сравнивают через `EqualityComparer<T>.Default`. Простой `k.Equals(key)` тоже вызвал бы `Equals` реального типа, но упал бы с `NullReferenceException`, если `k` равен `null`, а comparer обрабатывает `null` сам.
 
 ```csharp
-string[] orderColumns = SchemaCache<Order>.Columns;     // не позже этой строки: инициализация SchemaCache<Order>, reflection по Order
-string[] sameColumns = SchemaCache<Order>.Columns;      // просто чтение поля, reflection больше нет
-string[] paymentColumns = SchemaCache<Payment>.Columns; // другой закрытый тип — своя инициализация
-
-public static class SchemaCache<T>
-{
-    public static readonly string[] Columns = typeof(T).GetProperties().Select(p => p.Name).ToArray();
-}
-public sealed class Order { public Guid Id { get; init; } public decimal Total { get; init; } }
-public sealed class Payment { public Guid Id { get; init; } public decimal Amount { get; init; } }
+_recent.Any(k => k == key);                                       // ❌ сравнивает адреса
+_recent.Any(k => EqualityComparer<TKey>.Default.Equals(k, key));  // ✅ Equals реального типа
 ```
 
-Поле `Columns` заполняется при инициализации закрытого типа, один раз на каждый `T`. Без static constructor runtime может инициализировать тип раньше первого обращения; подробнее — в [[Static Members and Type Initialization]]. Доступ — чтение static поля, без поиска по словарю. BCL использует тот же приём: в CoreCLR `EqualityComparer<T>.Default` — static auto-property, которое заполняет `Create()`, один comparer на `T`.
+## A List of Orders Is Not a List of Objects
 
-## Pitfalls & Trade-offs
+Метод печати принимает `List<object>`, а у вас `List<Order>`. Каждый `Order` — это `object`, но передать список компилятор не даст.
 
-1. **Статика в generic типе не общая.** `RateLimiter<TClient>` держит `static readonly SemaphoreSlim` на 10 мест, чтобы не превысить лимит провайдера. У `RateLimiter<CardClient>` и `RateLimiter<WalletClient>` свои семафоры, и провайдер получает 10 запросов на каждый закрытый тип. Так же `lock` по `static readonly object` в `Repository<T>` не мешает `Repository<Order>` и `Repository<Payment>` работать параллельно. Исправление: общее состояние — в non-generic классе, в generic типе остаётся только то, что честно зависит от `T`.
-   ```csharp
-   public sealed class RateLimiter<TClient>
-   {
-       private static readonly SemaphoreSlim Gate = new(10); // ❌ свой Gate у каждого закрытого RateLimiter<TClient>
-   }
-   public static class ProviderLimits
-   {
-       public static readonly SemaphoreSlim Gate = new(10);  // ✅ один семафор на процесс
-   }
-   ```
-2. **Кэш через static generic класс.** Получаете чтение поля вместо поиска в словаре. Платите тремя вещами:
-   - запись живёт до перезапуска процесса, из кода её не выгрузить;
-   - ключ — только тип, известный при компиляции. Для `Type` из runtime нужен `MakeGenericType` или обычный словарь, а под Native AOT `typeof(SchemaCache<>).MakeGenericType(runtimeType)` даёт warning IL3050 при публикации;
-   - если инициализатор `SchemaCache<Refund>` бросил исключение, каждое обращение к `SchemaCache<Refund>` даёт `TypeInitializationException` до перезапуска процесса. `SchemaCache<Order>` продолжает работать: каждый закрытый тип инициализируется отдельно.
-3. **Generic над value types.** Получаете `Dictionary<OrderId, Order>` без boxing ключей. Платите отдельной версией кода на каждый struct аргумент, а под Native AOT инстанциация, которую компилятор не увидел, в runtime может быть недоступна ([[CLR and JIT]]).
-4. **Комбинирование variant делегатов.** Variance позволяет переменной `Action<OrderPlaced>` хранить `Action<OrderEvent>`, но `+=` с таким экземпляром падает в runtime с `ArgumentException`: склеиваются только делегаты одного runtime-типа. Исправление — обернуть в lambda нужного типа: `notify += e => audit(e);`. Разбор — в [[Delegates and Events#Delegate Variance]].
+Причина в записи. Если бы `List<Order>` можно было передать как `List<object>`, метод мог бы сделать `list.Add(new Customer())`, и в списке заказов оказался бы клиент. Компилятор запрещает это заранее.
 
-## In Production
+Массивы появились в .NET раньше generics, и такую подстановку разрешают без проверки компилятора. `object[] items = new Order[1];` компилируется, а `items[0] = new Customer();` падает уже в runtime с `ArrayTypeMismatchException`. Ровно та ошибка, от которой компилятор бережёт `List<T>`, здесь всплывает при выполнении.
 
-`OrdersApi`, `PaymentService`, идемпотентность `POST /payments`. Клиент шлёт заголовок `Idempotency-Key`, повтор с тем же ключом не должен списать деньги второй раз. Helper написали generic, «для любых ключей»:
+Чтобы список заказов проходил, метод печати объявляют с `IEnumerable<object>`. `IEnumerable` только отдаёт элементы, добавить в него ничего нельзя. Поэтому вместо `IEnumerable<object>` можно передать `IEnumerable<Order>`: всё, что из него достанут, и так `object`. Это называют covariance, и в объявлении такой параметр помечают `out T`: `IEnumerable<out T>`, `IReadOnlyList<out T>`.
 
-```csharp
-// ❌ BAD
-public sealed class IdempotencyCache<TKey> where TKey : class
-{
-    private readonly List<TKey> _recent = [];
-    public bool IsDuplicate(TKey key) => _recent.Any(k => k == key); // для TKey : class это сравнение ссылок
-    public void Remember(TKey key) => _recent.Add(key);
-}
+Covariance бывает только у интерфейсов и делегатов, у классов её нет. Поэтому `List<T>` так не умеет, и методы принимают `IEnumerable<T>` или `IReadOnlyList<T>`, а не `List<T>`.
+
+## Contravariance Works the Other Way
+
+Есть логгер, который пишет в лог любой объект: `Action<object>`. Метод ждёт обработчик заказов `Action<Order>`. Передать логгер можно.
+
+`Action` только принимает `T` и ничего не отдаёт. Кто умеет принять любой `object`, тот справится и с `Order`. Поэтому стрелка подстановки здесь развёрнута:
+
+```text
+Order               →  object                обычное наследование
+IEnumerable<Order>  →  IEnumerable<object>   в ту же сторону: out T, covariance
+Action<object>      →  Action<Order>         в обратную сторону: in T, contravariance
 ```
 
-Как ломается:
+| Тип | Что делает с `T` | Что можно подставить |
+|---|---|---|
+| `List<T>` | и отдаёт, и принимает | только точно такой же: `List<Order>` (invariance) |
+| `IEnumerable<out T>` | только отдаёт | `IEnumerable<Order>` туда, где ждут `IEnumerable<object>` |
+| `Action<in T>` | только принимает | `Action<object>` туда, где ждут `Action<Order>` |
 
-1. `TKey = string`. Каждый запрос приносит ключ новой строкой, разобранной из HTTP-запроса. Две строки с одинаковым текстом — разные объекты.
-2. `==` внутри generic кода выбран при компиляции по constraint `class`. Это сравнение ссылок, `string.operator ==` не вызывается.
-3. Клиент не дождался ответа и повторил `POST /payments` с тем же ключом. `IsDuplicate` вернул `false`, платёж списан дважды.
+Обе подстановки вместе называют variance, и работает она только для reference types. `List<int>` не подставится как `IEnumerable<object>`: `Order` как `object` — это та же ссылка, а `int` как `object` требует boxing, нового объекта на каждый элемент.
 
-Unit-тест передавал одинаковые литералы `"key-1"` из одной сборки. По спецификации такие литералы — один экземпляр строки, поэтому тест проходил. Симптом в production: двойные списания и жалобы клиентов, код ни разу не упал.
+## Key Takeaways
 
-```csharp
-// ✅ GOOD: равенство через comparer, поиск за O(1), безопасно при параллельных запросах
-public sealed class IdempotencyCache<TKey>(IEqualityComparer<TKey>? comparer = null) where TKey : notnull
-{
-    private readonly ConcurrentDictionary<TKey, byte> _seen = new(comparer ?? EqualityComparer<TKey>.Default);
-    public bool TryRemember(TKey key) => _seen.TryAdd(key, 0); // false — ключ уже был, это повтор
-}
-```
-
-Для `string` `EqualityComparer<string>.Default` сравнивает содержимое. Constraint `class` убран: он давал только ложный `==`; `notnull` требует `ConcurrentDictionary`. Второй баг BAD-версии — гонка: два параллельных повтора проходят `IsDuplicate` до `Remember`, а `List<T>` не потокобезопасен. `TryAdd` проверяет и запоминает ключ одной атомарной операцией. Правило: в generic коде `==` на `T` не пишут, равенство идёт через comparer.
-
-В проде ключи хранят с TTL в общем хранилище (Redis, unique index в БД); пример показывает только равенство ключей.
+- Generics дают один код для любого типа с проверкой компилятора и без boxing, в отличие от `object` и `ArrayList`.
+- В .NET нет type erasure: `List<Order>` и `List<int>` — разные настоящие типы, `typeof(T)` работает.
+- Reference types делят одну копию машинного кода, каждый value type получает свою.
+- Static поля свои у каждого `T`: лимит или `lock` в generic классе не общий. Зато так делают кэш на тип.
+- Внутри generic кода о `T` известно только то, что обещано в `where`; ограничения не входят в сигнатуру.
+- `==` на `T` не пишут: с `where T : class` он сравнивает адреса даже у строк. Сравнивают через `EqualityComparer<T>.Default`.
+- `List<Order>` нельзя передать как `List<object>`, а `IEnumerable<Order>` как `IEnumerable<object>` можно: он только отдаёт `T` (covariance, `out`). Тип, который только принимает `T`, подставляется наоборот (contravariance, `in`).
+- Variance работает только у интерфейсов и делегатов и только для reference types; массивы ковариантны без проверки компилятора и падают в runtime.
 
 ## Questions
 
-> [!qard]- Зачем generics вместо `object`, и чем generics в .NET отличаются от Java?
-> Компилятор проверяет типы: нет приведений и `InvalidCastException` в runtime. Generic коллекции хранят value types без boxing.
-> Generics в .NET не стираются: runtime знает реальный `T`, `typeof(T)` и reflection его видят. Цена: у каждого value type аргумента своя версия кода.
+> [!qard]- Зачем generics, если можно хранить всё как `object`?
+> С `object` ошибки типов всплывают в runtime как `InvalidCastException`, а каждый value type проходит boxing и становится объектом в куче. Generics проверяют типы при компиляции и хранят value types как есть.
 
-> [!qard]- Почему компилятор выводит `T` в `orders.MaxBy(o => o.Total)`, но не в `Deserialize<T>(json)`?
-> Вывод идёт от аргументов: каждый аргумент даёт кандидатов для `T` в типе своего параметра, потом компилятор фиксирует `T` из кандидатов.
-> У `Deserialize` `T` есть только в результате, кандидатов нет — ошибка компиляции, пишут `<Order>`. В `MaxBy` сначала фиксируется `TSource = Order` из receiver, потом из тела lambda выводится `TKey`.
+> [!qard]- Чем generics в .NET отличаются от Java?
+> В Java `T` стирается после компиляции (type erasure). В .NET `List<Order>` и `List<int>` — разные типы в runtime, поэтому `typeof(T)` и reflection видят реальный тип.
 
-> [!qard]- Что разрешает внутри метода каждый из `new()`, `struct`, `class`, `unmanaged`, `notnull`, `Enum`? Можно ли перегрузить метод только по constraint?
-> Без constraint доступны только члены `object`. `new()` — `new T()` без аргументов (Roslyn вызывает `Activator.CreateInstance<T>()`). `struct` — `T?` как `Nullable<T>`. `class` — `as` и `null`, но `==` сравнивает ссылки. `unmanaged` — `sizeof(T)` и указатели. `notnull` даёт только warnings. `Enum` без `struct` пропускает сам `System.Enum`.
-> Перегрузить только по constraint нельзя: constraints не входят в сигнатуру. С C# 7.3 кандидат с невыполненными constraints выбывает из overload resolution.
+> [!qard]- Как runtime исполняет `List<int>` и `List<Order>`?
+> Все reference types делят одну копию машинного кода: ссылки одного размера. Каждый value type получает свою копию, зато без boxing.
 
-> [!qard]- Как сравнить два значения `T` в generic коде, и почему `==` при `where T : class` опасен?
-> Через `EqualityComparer<T>.Default.Equals(a, b)` или принятый в конструкторе `IEqualityComparer<T>?`, как у `Dictionary`. Без constraint `==` не компилируется. С `class` компилируется, но оператор выбран при компиляции для любого reference type, поэтому это сравнение ссылок даже для `string`. Две одинаковые строки из разных запросов окажутся «разными» ключами.
+> [!qard]- Общее ли static поле у `Repository<Order>` и `Repository<Payment>`?
+> Нет. Это разные типы, у каждого свои static поля и свой static constructor. Поэтому static семафор или `lock` в generic классе не общие для разных `T`.
 
-> [!qard]- Что такое covariance и contravariance, и почему `List<string>` нельзя присвоить в `List<object>`?
-> Covariance (`out T`): `IEnumerable<string>` работает как `IEnumerable<object>`, `T` только отдаётся. Contravariance (`in T`): `Action<object>` работает как `Action<string>`, `T` только принимается.
-> Только у generic интерфейсов и делегатов и только для reference type аргументов: `int` → `object` — boxing, а не reference conversion. `List<T>` и читает, и пишет `T`, иначе в `List<string>` попал бы `Order`.
-> Массивы ковариантны без этой защиты: ошибка всплывает в runtime как `ArrayTypeMismatchException`.
+> [!qard]- Что дают ограничения `where`?
+> Без `where` о `T` известны только методы `object`. Ограничение обещает, каким будет `T`, и взамен открывает внутри его члены, `null` или `new T()`.
 
-> [!qard]- Как runtime исполняет `List<int>`, `List<OrderId>` и `List<Order>`, и как на статике per closed type строят кэш? Чем за это платят?
-> Для каждого value type аргумента — своя специализированная версия, все reference types делят одну. Но статика своя у каждого закрытого типа: `Repository<Order>` и `Repository<Payment>` делят код, а не static поля.
-> Поэтому `SchemaCache<T>` со `static readonly` полем — кэш без словаря: runtime инициализирует каждый закрытый тип не больше одного раза. Так устроен `EqualityComparer<T>.Default` в CoreCLR.
-> Цена: ключ только тип времени компиляции, запись живёт до перезапуска процесса, сбой инициализатора ломает этот закрытый тип до перезапуска.
+> [!qard]- Можно ли перегрузить метод только по ограничению?
+> Нет. Ограничения не входят в сигнатуру, поэтому `Save<T>` с `where T : class` и с `where T : struct` — один и тот же метод, ошибка компиляции.
 
-## Related
+> [!qard]- Почему `==` на `T` в generic коде опасен?
+> Без `where` он не компилируется. С `where T : class` компилируется, но сравнивает ссылки даже для `string`: оператор выбран при компиляции generic кода. Сравнивают через `EqualityComparer<T>.Default.Equals`.
 
-- [[Programming/CSharp/index|C#]] — тема целиком.
-- [[Generic Math]] — `static abstract` члены, `INumber<T>`, `IParsable<T>`.
-- [[Interfaces vs Abstract Classes]] — interface как constraint.
-- [[Value vs Reference Types]] — boxing, constrained call без boxing.
-- [[Equality and Hashing]] — как `EqualityComparer<T>.Default` выбирает `Equals`, свой `IEqualityComparer<T>`.
-- [[Arrays and Iterators]] — ковариантность массивов.
-- [[Static Members and Type Initialization]] — когда выполняется инициализатор типа, `beforefieldinit`, `TypeInitializationException`.
-- [[Reflection]] — `GetGenericTypeDefinition`, `MakeGenericType`, IL3050.
-- [[Dependency Injection]] — регистрация open generic.
-- [[Extension Methods]] — receiver как первый аргумент при выводе типов.
-- [[Spans]] — `ref struct` и `allows ref struct`.
-- [[CLR and JIT]] — инстанциации над struct, ReadyToRun и Native AOT.
-- [[Delegates and Events]] — основы делегатов и variance у делегатов.
-- [[Nullable Reference Types]] — `class?`, `notnull` и `T?` в nullable context.
+> [!qard]- Почему `List<Order>` нельзя передать как `List<object>`, а `IEnumerable<Order>` как `IEnumerable<object>` можно?
+> Через `List<object>` в список заказов можно было бы добавить `Customer`. `IEnumerable<out T>` только отдаёт элементы, записать в него нельзя, поэтому covariance безопасна.
+
+> [!qard]- Почему `Action<object>` можно передать туда, где ждут `Action<Order>`?
+> `Action` только принимает `T`: кто умеет обработать любой `object`, обработает и `Order`. Это contravariance, параметр помечен `in T`.
+
+> [!qard]- Почему `IEnumerable<int>` не подставляется как `IEnumerable<object>`?
+> Variance работает только для reference types: `Order` как `object` — та же ссылка. `int` как `object` требует boxing, нового объекта на каждый элемент.
 
 ## References
 
-- Microsoft Learn — Generic types (C# fundamentals): https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics
-- Microsoft Learn — Generics in .NET: https://learn.microsoft.com/en-us/dotnet/standard/generics/
-- Microsoft Learn — Generic methods: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/generic-methods
-- Microsoft Learn — C# specification, Expressions (type inference): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/expressions
-- Microsoft Learn — Enumerable.MaxBy: https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.maxby
-- Microsoft Learn — Constraints on type parameters: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters
-- Microsoft Learn — where (generic type constraint): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/where-generic-type-constraint
-- C# standard — Basic concepts (signatures): https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/basic-concepts.md
-- csharplang proposal — Improved overload candidates (C# 7.3): https://github.com/dotnet/csharplang/blob/main/proposals/csharp-7.3/improved-overload-candidates.md
-- Roslyn source — LocalRewriter\_ObjectCreationExpression.cs: https://github.com/dotnet/roslyn/blob/main/src/Compilers/CSharp/Portable/Lowering/LocalRewriter/LocalRewriter\_ObjectCreationExpression.cs
-- csharplang proposal — Parameterless struct constructors (C# 10): https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/parameterless-struct-constructors.md
-- Microsoft Learn — Default values of C# types: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/default-values
-- Microsoft Learn — EqualityComparer<T>.Default: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.equalitycomparer-1.default
-- C# standard — Lexical structure (string literals): https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/lexical-structure.md
-- Microsoft Learn — String.Intern: https://learn.microsoft.com/en-us/dotnet/api/system.string.intern
-- Microsoft Learn — The history of C#: https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history
-- Microsoft Learn — Covariance and contravariance in generics: https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance
-- Microsoft Learn — Variance in generic interfaces: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/covariance-contravariance/variance-in-generic-interfaces
-- C# standard — Interfaces (variance safety, variance conversion): https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/interfaces.md
-- Microsoft Learn — C# specification, Arrays (array covariance): https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/arrays
-- Microsoft Learn — Delegate.Combine: https://learn.microsoft.com/en-us/dotnet/api/system.delegate.combine
-- Microsoft Learn — Generics in the runtime: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/generics-in-the-run-time
-- Microsoft Learn — Reflection and generic types: https://learn.microsoft.com/en-us/dotnet/fundamentals/reflection/reflection-and-generic-types
-- Microsoft Learn — static modifier: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/static
-- C# standard — Classes (static fields, static constructors): https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/classes.md
-- Microsoft Learn — .NET Framework technologies unavailable on .NET (app domains): https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable
-- Microsoft Learn — Static constructors: https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/static-constructors
-- Microsoft Learn — TypeInitializationException: https://learn.microsoft.com/en-us/dotnet/api/system.typeinitializationexception
-- .NET runtime source — EqualityComparer.CoreCLR.cs: https://github.com/dotnet/runtime/blob/main/src/coreclr/System.Private.CoreLib/src/System/Collections/Generic/EqualityComparer.CoreCLR.cs
-- Microsoft Learn — IL3050: https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/warnings/il3050
-- Microsoft Learn — Intrinsic APIs marked RequiresDynamicCode: https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/intrinsic-requiresdynamiccode-apis
+- [Generic classes and methods — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics)
+- [Generics in the runtime — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/generics-in-the-run-time)
+- [Constraints on type parameters — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters)
+- [Covariance and contravariance in generics — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance)
+- [EqualityComparer<T>.Default — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.equalitycomparer-1.default)
+- [Boxing and unboxing — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing)
+- [The history of C# — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history)
+- [C# standard: Classes (static fields in generic classes) — dotnet/csharpstandard](https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/classes.md)
+- [C# standard: Basic concepts (signatures) — dotnet/csharpstandard](https://github.com/dotnet/csharpstandard/blob/standard-v7/standard/basic-concepts.md)
+- [C# specification: Arrays (array covariance) — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/arrays)
