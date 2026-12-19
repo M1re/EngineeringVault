@@ -84,7 +84,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - Interfaces vs Abstract Classes (incl. default interface methods) — REWRITE
 - Records (value equality, `with`, positional records, record structs) — REWRITE
 - Equality and Hashing (`==` vs `Equals`, the `GetHashCode` contract and why a hash must not be stored, implementing `IEquatable<T>`, equality in class hierarchies, struct keys, `IEqualityComparer<T>`, entity equality by `Id`) — REWRITE
-- Exceptions (throwing and catching, `finally`, exception filters, the cost of exceptions) — REWRITE
+- Exceptions (throwing and catching, stack unwinding, which exception type to throw, `throw;` vs `throw ex;`, `finally`, exception filters, the cost of exceptions and the Try-pattern, unhandled exceptions, swallowed exceptions) — REWRITE
 - Nullable Reference Types (annotations, flow analysis, the `!` operator, enabling it in a project) — REWRITE
 - Generics (what generics give over `object`, how the runtime shares or specializes generic code, constraints, comparing values of `T`, variance, static fields per closed type) — DONE
   - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — STUB
@@ -93,7 +93,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - LINQ (deferred execution, the iterator pipeline, streaming vs non-streaming operators, multiple enumeration, `IEnumerable` vs `IQueryable`, client evaluation in EF Core, `First`/`Single`/`Any`) — REWRITE
   - Expression Trees (building trees by hand, `ExpressionVisitor`, custom `IQueryProvider`, dynamic predicates — moved out of LINQ) — STUB
 - Pattern Matching (`is`, `switch` expressions, property and list patterns) — REWRITE
-- Lambdas and Closures (captured variables, hidden allocations) — REWRITE
+- Lambdas and Closures (lambda as a compiler-made method and delegate, delegate vs expression tree, closures and display classes, capture by reference, loop variable capture, hidden allocations, `static` lambdas and state-passing overloads, local functions, closure lifetime) — REWRITE
 - Collections Internals (how `List<T>`, `Dictionary<TKey,TValue>` and `HashSet<T>` work inside: growth, hashing and buckets, what operations cost, thread safety) — DONE
   - Specialized Collections (`SortedDictionary` vs `SortedList`, `LinkedList`, `Queue`, `Stack`: what each costs and when it beats `List`/`Dictionary`) — STUB
   - High-Performance Collection APIs (`CollectionsMarshal.AsSpan`, `GetValueRefOrAddDefault`, `TryAdd`/`GetAlternateLookup`, avoiding copies and double lookups) — STUB
@@ -102,10 +102,10 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 
 ### .NET Hosting — P1
 - Overview in `DotNet/index.md` (the empty Application Hosting hub stub is deleted; alias keeps the URL).
-  - Generic Host — REWRITE
+  - Generic Host (what the host builds and starts, `IHostApplicationLifetime`, environments, host vs web application builder) — REWRITE
   - Dependency Injection (lifetimes, captive dependencies) — REWRITE
-  - Configuration and Options — REWRITE
-  - Logging — REWRITE
+  - Configuration and Options (configuration providers and their order, `IOptions` / `IOptionsSnapshot` / `IOptionsMonitor`, binding and validation, reloading) — REWRITE
+  - Logging (`ILogger`, log levels and filters, structured logging and scopes, `[LoggerMessage]`) — REWRITE
   - Background Services (`IHostedService`, `BackgroundService`) — REWRITE
   - Health Checks (liveness vs readiness in ASP.NET Core) — REWRITE
   - HttpClient Factory (socket exhaustion, typed clients, resilience handlers) — REWRITE
@@ -465,6 +465,7 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - Immutable Collections ← `ImmutableDictionary` / `ImmutableList` and structural sharing, publishing a new version by swapping a reference, when they beat concurrent collections (from Concurrent Collections, 2026-12-19)
 - Cache Strategies ← an in-process cache: `IMemoryCache` vs a `ConcurrentDictionary`, expiration and size limits (from Concurrent Collections, 2026-12-19)
 - HttpClient Factory ← whether to dispose `HttpClient`: reuse, DNS changes, handler lifetime (from IDisposable and Finalizers, 2026-12-19)
+- Error Handling ← global exception handling in ASP.NET Core: `UseExceptionHandler`, `IExceptionHandler`, the developer exception page (from Exceptions, 2026-12-19)
 
 ## Proposals
 
