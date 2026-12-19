@@ -34,17 +34,17 @@ Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and t
   - Async Streams (`IAsyncEnumerable`, `await foreach`, cancellation of a stream) — REWRITE
   - Thread Pool Starvation (sync over async, how blocked threads starve a server) — REWRITE
   - Async Method Rules (allowed return types, async `Main`, `await` in catch/finally, ref locals and `Span<T>` across `await`) — STUB
-- **Multithreading** — REWRITE (absorbed `Concurrency vs Parallelism`)
-  - Thread Pool — REWRITE (file `Threads and the Thread Pool`)
-  - Locks and Synchronization (`lock`/`Monitor`, `SemaphoreSlim`, `Interlocked`, `ReaderWriterLockSlim`) — REWRITE
-  - Race Conditions — REWRITE
-  - Deadlocks — REWRITE
-  - Concurrent Collections — REWRITE
+- **Multithreading** (what a thread is and what it costs, concurrency vs parallelism and Amdahl's law, why shared state breaks under threads, three ways to thread safety, choosing a thread, a `Task` or async, one `DbContext` used concurrently) — DONE (absorbed `Concurrency vs Parallelism`)
+  - Thread Pool (work items, global and local queues, work stealing, how the pool adds threads and hill climbing, minimum threads, when a dedicated thread or `LongRunning` fits better) — DONE (file `Threads and the Thread Pool`)
+  - Locks and Synchronization (choosing a primitive, `lock` and `System.Threading.Lock`, lock contention, `SemaphoreSlim` and locking across `await`, `Interlocked` and compare-and-swap, `ReaderWriterLockSlim`) — DONE
+  - Race Conditions (what a race is, read-modify-write and `count++`, check-then-act and lazy initialization, torn reads, races in async code, how races show up and how to fix them) — DONE
+  - Deadlocks (how two locks block each other, the four Coffman conditions, lock ordering and timeouts, the sync-over-async deadlock, deadlocks on reentry, finding a deadlock in a dump) — DONE
+  - Concurrent Collections (`ConcurrentDictionary`, `ConcurrentQueue`, `BlockingCollection`: how they stay thread safe, `GetOrAdd` pitfalls) — REWRITE
   - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — REWRITE
   - Channels (producer / consumer, bounded channels, backpressure) — REWRITE
-  - Memory Model and `volatile` — REWRITE
+  - Memory Model and `volatile` (reordering by the compiler and CPU, visibility between threads, `volatile`, `Volatile.Read`/`Write`, memory barriers) — REWRITE
   - Timers (`PeriodicTimer`, `System.Threading.Timer`, timers in background services) — REWRITE
-  - TPL Dataflow — STUB (P3)
+  - TPL Dataflow (blocks, linking, bounded capacity, when Dataflow beats Channels) — STUB (P3)
 
 ### Runtime — P1
 Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Performance Diagnostics were merged into their notes and deleted (aliases on the index keep the old URLs).
@@ -454,17 +454,23 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - SynchronizationContext and ConfigureAwait ← ConfigureAwait rules for libraries vs apps, `ConfigureAwaitOptions` (ForceYielding, SuppressThrowing), `Task.Yield` with a context, ExecutionContext vs SynchronizationContext, AsyncLocal (from Async and Await, 2026-12-16)
 - Task and TaskScheduler ← `Task.Run` vs async I/O, `WhenAll`/`WhenAny`, `TaskCompletionSource`, `UnobservedTaskException`, `ExceptionDispatchInfo` (from Async and Await, 2026-12-16)
 - Async Streams ← async iterators are always classes (from Async and Await, 2026-12-16)
-- Deadlocks ← details of the sync-over-async deadlock (from Async and Await, 2026-12-16)
 - Thread Pool Starvation ← starvation from sync over async in ASP.NET Core (from Async and Await, 2026-12-16)
-- Locks and Synchronization ← `SemaphoreSlim.WaitAsync` instead of `lock` around `await` (from Async and Await, 2026-12-16)
 - ValueTask ← when `ValueTask<T>` avoids allocating a task for a synchronously completed call (from Async and Await, 2026-12-16)
-- Thread Pool ← long work on a dedicated thread instead of `Task.Run` (from Async and Await, 2026-12-16)
 - Generic Math ← static abstract members and math over `T` (from Generics, 2026-12-17)
 - Delegates and Events ← variance of `Func<out TResult>` and `Action<in T>` (from Generics, 2026-12-17)
 - Reflection ← open and closed generic types, `MakeGenericType`, its limits under Native AOT (from Generics, 2026-12-17)
+- Task and TaskScheduler ← a custom `TaskScheduler` to limit parallelism (from Threads and the Thread Pool, 2026-12-17)
+- Thread Pool Starvation ← reading the pool in production: the `dotnet.thread_pool.*` metrics in `dotnet-counters` (from Threads and the Thread Pool, 2026-12-17)
+- Deadlocks ← how a race condition differs from a deadlock (from Race Conditions, 2026-12-17)
+- Concurrency Tokens ← lost updates between service instances: a conditional `UPDATE`, a unique index as a guard (from Race Conditions, 2026-12-17)
+- Locking and MVCC ← SQL Server deadlocks: the victim and error 1205, the deadlock graph, fixing by access order and indexes (from Deadlocks, 2026-12-17)
+- Distributed Locks ← named `Mutex` and `Semaphore` across processes on one machine, abandoned mutex, SQL Server `sp_getapplock` (from Locks and Synchronization, 2026-12-17)
+- Concurrent Collections ← `lock` around a `Dictionary` vs `ConcurrentDictionary` for a cache (from Locks and Synchronization, 2026-12-17)
 
 ## Proposals
 
 New notes suggested by `/note`, for the author to review in a batch:
 `- <title> (<scope>) — folder <folder> (from <source note>, <date>)`.
+
+- Signaling Primitives (`Monitor.Wait`/`Pulse`, `ManualResetEventSlim`, `CountdownEvent`, `Barrier`, `SpinLock`: how threads wait for a signal rather than a lock) — folder Programming/Concurrency (from Locks and Synchronization, 2026-12-17)
 
