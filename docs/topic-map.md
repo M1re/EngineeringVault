@@ -27,19 +27,19 @@ proposals in batches; no file is created for a proposal without the author's yes
 Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and their deep parts moved into the notes below.
 - **Asynchronous Execution** (why async frees threads, what `await` does step by step and where the code after it runs, the state machine in outline (`MoveNext`, the `IsCompleted` fast path, struct vs class), exceptions and `async void`) — DONE (file `Async and Await`)
   - Async State Machine (the generated code in full: states, builder, boxing and allocations) — REWRITE
-  - Task and TaskScheduler (what a `Task` is, `Task.Run`, `WhenAll`/`WhenAny`, `TaskCompletionSource`, unobserved exceptions) — REWRITE
-  - ValueTask (when `ValueTask` avoids an allocation and the rules for consuming it) — REWRITE
-  - CancellationToken (cooperative cancellation, linked tokens, timeouts) — REWRITE
-  - SynchronizationContext and ConfigureAwait (which thread runs a continuation, the UI deadlock on `.Result`, `ConfigureAwait(false)`, ExecutionContext and `AsyncLocal`) — REWRITE
+  - Task and TaskScheduler (what a `Task` is and how it ends, when `Task.Run` helps, `TaskScheduler` and limiting parallelism, `StartNew` traps, `WhenAll`/`WhenAny`, `TaskCompletionSource`, exceptions and unobserved exceptions) — REWRITE
+  - ValueTask (why a synchronously completed `Task<T>` allocates, what `ValueTask<T>` holds, reusable operation objects and the pooling builder, the await-once rule, when to choose it, why it must not be cached) — REWRITE
+  - CancellationToken (cooperative cancellation, `OperationCanceledException` and the `Canceled` state, callbacks, linked tokens, timeouts, request cancellation in ASP.NET Core, graceful shutdown of a background worker) — REWRITE
+  - SynchronizationContext and ConfigureAwait (where the code after `await` runs in each app model, `ConfigureAwait(false)`, the UI deadlock on `.Result`, libraries vs apps, `ConfigureAwaitOptions` and `Task.Yield`, ExecutionContext and `AsyncLocal`) — REWRITE
   - Async Streams (`IAsyncEnumerable`, `await foreach`, cancellation of a stream) — REWRITE
-  - Thread Pool Starvation (sync over async, how blocked threads starve a server) — REWRITE
+  - Thread Pool Starvation (how blocked threads starve a server, sync over async, slow thread injection, blocking calls in ASP.NET Core, spotting it with `dotnet.thread_pool.*` metrics and stacks, real fixes vs `SetMinThreads`) — REWRITE
   - Async Method Rules (allowed return types, async `Main`, `await` in catch/finally, ref locals and `Span<T>` across `await`) — STUB
 - **Multithreading** (what a thread is and what it costs, concurrency vs parallelism and Amdahl's law, why shared state breaks under threads, three ways to thread safety, choosing a thread, a `Task` or async, one `DbContext` used concurrently) — DONE (absorbed `Concurrency vs Parallelism`)
   - Thread Pool (work items, global and local queues, work stealing, how the pool adds threads and hill climbing, minimum threads, when a dedicated thread or `LongRunning` fits better) — DONE (file `Threads and the Thread Pool`)
   - Locks and Synchronization (choosing a primitive, `lock` and `System.Threading.Lock`, lock contention, `SemaphoreSlim` and locking across `await`, `Interlocked` and compare-and-swap, `ReaderWriterLockSlim`) — DONE
   - Race Conditions (what a race is, read-modify-write and `count++`, check-then-act and lazy initialization, torn reads, races in async code, how races show up and how to fix them) — DONE
   - Deadlocks (how two locks block each other, the four Coffman conditions, lock ordering and timeouts, the sync-over-async deadlock, deadlocks on reentry, finding a deadlock in a dump) — DONE
-  - Concurrent Collections (`ConcurrentDictionary`, `ConcurrentQueue`, `BlockingCollection`: how they stay thread safe, `GetOrAdd` pitfalls) — REWRITE
+  - Concurrent Collections (`ConcurrentDictionary` lock striping and whole-table operations, why only a single call is atomic, `GetOrAdd` factories and `Lazy<T>`, `lock` + `Dictionary` vs `ConcurrentDictionary`, `ConcurrentQueue` segments, `ConcurrentBag`, `BlockingCollection`) — REWRITE
   - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — REWRITE
   - Channels (producer / consumer, bounded channels, backpressure) — REWRITE
   - Memory Model and `volatile` (reordering by the compiler and CPU, visibility between threads, `volatile`, `Volatile.Read`/`Write`, memory barriers) — REWRITE
@@ -48,14 +48,14 @@ Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and t
 
 ### Runtime — P1
 Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Performance Diagnostics were merged into their notes and deleted (aliases on the index keep the old URLs).
-- Value vs Reference Types (incl. boxing) — REWRITE
+- Value vs Reference Types (copy semantics, passing arguments, boxing and hidden boxing, struct equality and `record struct`, mutable struct traps, choosing struct or class) — REWRITE
 - Stack vs Heap (where values live, stack frames, allocation cost, stack overflow, escape analysis) — DONE
 - Garbage Collection (how the GC finds and frees objects: generations, mark and compact, LOH, pauses, workstation vs server GC) — DONE
-- IDisposable and Finalizers (deterministic cleanup, `using`, the finalization queue, the dispose pattern) — REWRITE
-- Span and Memory (`Span<T>`, `Memory<T>`, slicing without copies, ref struct limits) — REWRITE (file `Runtime/Spans.md`, title "Span and Memory")
+- IDisposable and Finalizers (unmanaged resources and the connection pool, `using`, finalizers and the finalization queue, the dispose pattern and `SuppressFinalize`, `SafeHandle`, ownership in DI, `IAsyncDisposable`, premature disposal) — REWRITE
+- Span and Memory (`Span<T>` and `ReadOnlySpan<T>`, slicing without copies, span internals, ref struct restrictions, `Memory<T>`, buffer ownership) — REWRITE (file `Runtime/Spans.md`, title "Span and Memory")
   - System.IO.Pipelines (`PipeReader`/`PipeWriter`, `ReadOnlySequence<T>`, `IBufferWriter<T>`, back-pressure — moved out of Span and Memory) — STUB
 - Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`/`SkipLocalsInit`, reducing allocations; incl. the LOH buffer story moved out of Span and Memory and Garbage Collection) — REWRITE
-- Memory Leaks (how managed memory leaks through events, static caches and timers, and how to find it) — REWRITE
+- Memory Leaks (GC roots, leaks through events, static caches and `IMemoryCache` limits, timers, leak vs high memory usage, finding the root with `dumpheap -stat` and `gcroot`, `IOptionsMonitor.OnChange` in a scoped service) — REWRITE
 - CLR and JIT (tiered compilation, ReadyToRun, Native AOT) — REWRITE
   - Runtime Host (host and startup before `Main`, roll-forward, framework-dependent vs self-contained, the `aspnet` image version pitfall — moved out of CLR and JIT) — STUB
 - Assemblies and Loading (what an assembly is, `AssemblyLoadContext`, loading and unloading) — REWRITE (file `Runtime/Assemblies.md`, title "Assemblies and Loading")
@@ -83,14 +83,14 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - Inheritance and Polymorphism (`virtual`, `override`, `new`, `sealed`) — REWRITE
 - Interfaces vs Abstract Classes (incl. default interface methods) — REWRITE
 - Records (value equality, `with`, positional records, record structs) — REWRITE
-- Equality and Hashing (`==` vs `Equals`, `GetHashCode`, `IEquatable<T>`) — REWRITE
+- Equality and Hashing (`==` vs `Equals`, the `GetHashCode` contract and why a hash must not be stored, implementing `IEquatable<T>`, equality in class hierarchies, struct keys, `IEqualityComparer<T>`, entity equality by `Id`) — REWRITE
 - Exceptions (throwing and catching, `finally`, exception filters, the cost of exceptions) — REWRITE
 - Nullable Reference Types (annotations, flow analysis, the `!` operator, enabling it in a project) — REWRITE
 - Generics (what generics give over `object`, how the runtime shares or specializes generic code, constraints, comparing values of `T`, variance, static fields per closed type) — DONE
   - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — STUB
-- Delegates and Events (incl. delegate variance — moved out of Generics) — REWRITE
+- Delegates and Events (what a delegate holds, `Func`/`Action`, multicast delegates, delegate vs event, raising an event safely, event leaks and unsubscribing, delegate variance, async event handlers) — REWRITE
 - Extension Methods (how they bind, when an instance method wins) — REWRITE
-- LINQ (deferred execution, `IEnumerable` vs `IQueryable`) — REWRITE
+- LINQ (deferred execution, the iterator pipeline, streaming vs non-streaming operators, multiple enumeration, `IEnumerable` vs `IQueryable`, client evaluation in EF Core, `First`/`Single`/`Any`) — REWRITE
   - Expression Trees (building trees by hand, `ExpressionVisitor`, custom `IQueryProvider`, dynamic predicates — moved out of LINQ) — STUB
 - Pattern Matching (`is`, `switch` expressions, property and list patterns) — REWRITE
 - Lambdas and Closures (captured variables, hidden allocations) — REWRITE
@@ -451,21 +451,20 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - Locking and MVCC ← optimistic vs pessimistic: EF Core rowversion and DbUpdateConcurrencyException (from Transactions and Isolation Levels, 2026-12-16)
 - Locking and MVCC ← locks taken on index keys and lock escalation (from Indexes and Transactions and Isolation Levels, 2026-12-16)
 - Async State Machine ← custom builders, `SetStateMachine`, ExecutionContext in `Start`, the late-completion race, `MethodImplOptions.Async` and CS9330 (from Async and Await, 2026-12-16)
-- SynchronizationContext and ConfigureAwait ← ConfigureAwait rules for libraries vs apps, `ConfigureAwaitOptions` (ForceYielding, SuppressThrowing), `Task.Yield` with a context, ExecutionContext vs SynchronizationContext, AsyncLocal (from Async and Await, 2026-12-16)
-- Task and TaskScheduler ← `Task.Run` vs async I/O, `WhenAll`/`WhenAny`, `TaskCompletionSource`, `UnobservedTaskException`, `ExceptionDispatchInfo` (from Async and Await, 2026-12-16)
 - Async Streams ← async iterators are always classes (from Async and Await, 2026-12-16)
-- Thread Pool Starvation ← starvation from sync over async in ASP.NET Core (from Async and Await, 2026-12-16)
-- ValueTask ← when `ValueTask<T>` avoids allocating a task for a synchronously completed call (from Async and Await, 2026-12-16)
 - Generic Math ← static abstract members and math over `T` (from Generics, 2026-12-17)
-- Delegates and Events ← variance of `Func<out TResult>` and `Action<in T>` (from Generics, 2026-12-17)
 - Reflection ← open and closed generic types, `MakeGenericType`, its limits under Native AOT (from Generics, 2026-12-17)
-- Task and TaskScheduler ← a custom `TaskScheduler` to limit parallelism (from Threads and the Thread Pool, 2026-12-17)
-- Thread Pool Starvation ← reading the pool in production: the `dotnet.thread_pool.*` metrics in `dotnet-counters` (from Threads and the Thread Pool, 2026-12-17)
 - Deadlocks ← how a race condition differs from a deadlock (from Race Conditions, 2026-12-17)
 - Concurrency Tokens ← lost updates between service instances: a conditional `UPDATE`, a unique index as a guard (from Race Conditions, 2026-12-17)
 - Locking and MVCC ← SQL Server deadlocks: the victim and error 1205, the deadlock graph, fixing by access order and indexes (from Deadlocks, 2026-12-17)
 - Distributed Locks ← named `Mutex` and `Semaphore` across processes on one machine, abandoned mutex, SQL Server `sp_getapplock` (from Locks and Synchronization, 2026-12-17)
-- Concurrent Collections ← `lock` around a `Dictionary` vs `ConcurrentDictionary` for a cache (from Locks and Synchronization, 2026-12-17)
+- Parallel Programming ← limiting concurrent async operations over a large collection: `Parallel.ForEachAsync`, `MaxDegreeOfParallelism`, `SemaphoreSlim` (from Task and TaskScheduler, 2026-12-19)
+- SynchronizationContext and ConfigureAwait ← `ConfigureAwait` on a `ValueTask` (from ValueTask, 2026-12-19)
+- Task and TaskScheduler ← how `await` returns to a non-default `TaskScheduler.Current` (from SynchronizationContext and ConfigureAwait, 2026-12-19)
+- Dependency Injection ← captive dependency; a disposable transient resolved from the root provider is kept until shutdown (from Memory Leaks and IDisposable and Finalizers, 2026-12-19)
+- Immutable Collections ← `ImmutableDictionary` / `ImmutableList` and structural sharing, publishing a new version by swapping a reference, when they beat concurrent collections (from Concurrent Collections, 2026-12-19)
+- Cache Strategies ← an in-process cache: `IMemoryCache` vs a `ConcurrentDictionary`, expiration and size limits (from Concurrent Collections, 2026-12-19)
+- HttpClient Factory ← whether to dispose `HttpClient`: reuse, DNS changes, handler lifetime (from IDisposable and Finalizers, 2026-12-19)
 
 ## Proposals
 
@@ -473,4 +472,8 @@ New notes suggested by `/note`, for the author to review in a batch:
 `- <title> (<scope>) — folder <folder> (from <source note>, <date>)`.
 
 - Signaling Primitives (`Monitor.Wait`/`Pulse`, `ManualResetEventSlim`, `CountdownEvent`, `Barrier`, `SpinLock`: how threads wait for a signal rather than a lock) — folder Programming/Concurrency (from Locks and Synchronization, 2026-12-17)
+- Custom IValueTaskSource (implementing a reusable operation object with `ManualResetValueTaskSourceCore<T>`) — folder Programming/Concurrency (from ValueTask, 2026-12-19)
+- Unsafe Code and Interop (pointers, `fixed`, pinning, `Memory<T>.Pin`, `MemoryMarshal`, P/Invoke buffers) — folder Programming/Runtime (from Span and Memory, 2026-12-19)
+- Memory Leak Tests (`WeakReference` + `GC.Collect` in unit tests, Debug lifetime extension of locals) — folder Programming/Testing (from Memory Leaks, 2026-12-19)
+- Comparison and Ordering (`IComparable<T>`, `IComparer<T>`, `Comparer<T>.Default`, keeping `CompareTo` consistent with `Equals`, sort stability) — folder Programming/CSharp (from Equality and Hashing, 2026-12-19)
 

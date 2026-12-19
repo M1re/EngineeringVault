@@ -1,7 +1,7 @@
 ---
 title: "Span and Memory"
-summary: ""
-tags: [span, memory-management, performance]
+summary: "Span<T> — окно в массив или буфер на стеке без копий, которое живёт только на стеке; Memory<T> — такое же окно для полей и async-кода."
+tags: [span, memory-management, performance, csharp]
 format: focused
 status: in-progress
 publish: true
@@ -10,19 +10,208 @@ created: 2026-07-09
 ---
 
 > [!summary]
-> <!-- The main idea in 2–3 plain sentences, about 45 words. -->
+> `Span<T>` — окно в непрерывный кусок памяти, например в массив или буфер на стеке. Он режет данные без копий, но живёт только на стеке, поэтому его нельзя положить в поле или пронести через `await`. Для этого есть `Memory<T>`, из которого span берут на время синхронной работы.
 
-<!-- Topic sections: see .claude/note-standard.md. No links to other notes. -->
+## Span<T>
+
+Часто методу нужен не весь массив, а его кусок: заголовок сетевого пакета или одно поле строки. Копировать этот кусок в новый массив дорого, а таскать рядом с массивом offset и count неудобно.
+
+```csharp
+byte[] packet = [0x01, 0x00, 0x2A, 0x00, 0x12, 0x04, 0x00, 0x00];
+Span<byte> length = packet.AsSpan(4, 2); // элементы 4 и 5, без копии
+length[0] = 0xFF;                        // packet[4] теперь тоже 0xFF
+```
+
+```text
+packet:  [01][00][2A][00][12][04][00][00]
+index:     0   1   2   3   4   5   6   7
+                         └──────┘
+                         AsSpan(4, 2): start 4, length 2
+```
+
+`Span<T>` и есть такое окно: начало и длина поверх чужой памяти. Своих данных у него нет, поэтому запись через span меняет исходный массив. Окно можно сузить ещё раз через `Slice` и получить slice — новое окно в той же памяти, снова без копии. Выйти за окно нельзя: индекс за его пределами бросает `IndexOutOfRangeException`, как у массива.
+
+Один и тот же `Span<byte>` умеет смотреть в три вида памяти:
+
+- **Массив** — `packet.AsSpan()` или просто присваивание `Span<byte> s = packet`.
+- **Буфер на стеке** — `Span<byte> buf = stackalloc byte[64];`.
+- **Native-память** — span из указателя и длины.
+
+Поэтому метод с параметром `Span<byte>` пишется один раз для всех трёх случаев, а вызывающий код ничего не копирует.
+
+## ReadOnlySpan and String Parsing
+
+`Substring` и `Split` каждый раз создают новые строки, даже если из куска нужно только прочитать число. Строку менять нельзя, поэтому окно в неё — `ReadOnlySpan<char>`: span, через который можно читать, но не писать. Строка превращается в него неявно или через `AsSpan()`.
+
+```csharp
+string line = "A-1042;3;19.90";
+
+string[] parts = line.Split(';');            // ❌ массив и три строки в куче
+int qty = int.Parse(parts[1]);
+
+ReadOnlySpan<char> rest = line.AsSpan(line.IndexOf(';') + 1);
+int sep = rest.IndexOf(';');                 // ✅ только окна в исходную строку
+int quantity = int.Parse(rest[..sep]);
+decimal price = decimal.Parse(rest[(sep + 1)..], CultureInfo.InvariantCulture);
+```
+
+`int.Parse`, `decimal.Parse`, `Guid.Parse` и другие парсеры принимают `ReadOnlySpan<char>`, поэтому разбор идёт прямо по исходной строке. На импорте файла в миллион строк это миллионы строк-однодневок, которые не попадут в gen 0 и не приведут к лишним сборкам мусора.
+
+Платить приходится только за то, что нужно сохранить. `ToString()` у span создаёт новую строку, и это правильный момент для аллокации: span хранить нельзя, а строку можно.
+
+## Span Internals
+
+Внутри у span всего два поля. Возьмём массив на 100 байт и окно с 20-го элемента до конца:
+
+```csharp
+var arr = new byte[100];
+Span<byte> tail = arr.AsSpan(20); // _reference → arr[20], _length = 80
+```
+
+```mermaid
+flowchart LR
+    subgraph stack["стек потока"]
+        S["tail: _reference, _length = 80"]
+    end
+    subgraph heap["куча: byte[100]"]
+        A0["arr[0..19]"] --- A20["arr[20]"] --- A99["arr[21..99]"]
+    end
+    S -->|"ref на arr[20]"| A20
+```
+
+`_reference` — ссылка на первый элемент окна, а `_length` — число элементов. Ссылка указывает не на начало массива, а в его середину. Такую ссылку называют interior pointer.
+
+Индексатор `tail[i]` просто прибавляет `i` к `_reference`, поэтому span читается так же быстро, как массив. В цикле `for (int i = 0; i < span.Length; i++)` JIT убирает проверку границ так же, как для массива.
+
+Interior pointer держит массив живым: пока на него смотрит span, GC массив не соберёт.
+
+## Ref Struct Restrictions
+
+Span никогда не может оказаться в куче, и за этим следит компилятор. Оба места в этом классе не компилируются:
+
+```csharp
+public sealed class PacketReader
+{
+    private Span<byte> _header;                // ❌ поле класса
+
+    public async Task<byte> ReadAsync(Stream stream, byte[] data)
+    {
+        Span<byte> header = data.AsSpan(0, 4);
+        await stream.ReadAsync(data);          // ❌ header переживает await
+        return header[0];
+    }
+}
+```
+
+`Span<T>` объявлен как `ref struct` — struct, экземпляр которого может жить только на стеке. Запрет нужен по двум причинам. Span держит interior pointer — ссылку в середину объекта, а отслеживать такие ссылки в куче для GC дорого. Кроме того, два поля span нельзя записать атомарно. Если бы span лежал в общем поле, другой поток мог бы прочитать новую ссылку со старой длиной. Тогда индекс прошёл бы проверку и вышел за границы памяти.
+
+Поэтому компилятор запрещает всё, что может молча унести span в кучу:
+
+| Что запрещено | Куда утёк бы span |
+|---|---|
+| Поле класса или обычной struct | в объект в куче |
+| Элемент массива | в массив в куче |
+| Приведение к `object` или интерфейсу | boxing в кучу |
+| Захват в lambda или локальную функцию | в closure |
+| Жизнь через `await` или `yield return` | в поле state machine |
+| Generic-аргумент обычного generic-типа, например `List<Span<int>>` | generic-код может положить `T` в кучу |
+
+C# 13 ослабил правила, но суть оставил: span можно объявить в async-методе, если он не переживает `await`.
+
+Компилятор по тем же правилам не даёт вернуть span на `stackalloc`-буфер: после `return` этот кусок стека займёт следующий вызов. На практике span — инструмент синхронного кода. Как только буфер должен пережить `await` или лечь в поле, нужен `Memory<T>`.
+
+## Memory<T>
+
+Буферу, который должен пережить `await` или лежать в поле, нужно окно, которое умеет жить в куче.
+
+```csharp
+async Task<int> ChecksumAsync(Stream stream, Memory<byte> buffer)
+{
+    int read = await stream.ReadAsync(buffer); // Memory переживает await
+    return Checksum(buffer.Span[..read]);      // Span — на синхронный участок
+}
+
+static int Checksum(ReadOnlySpan<byte> data) { /* ... */ }
+```
+
+`Memory<T>` — обычная struct из трёх полей: ссылка на объект с данными, индекс и длина. Объектом обычно служит массив, и ссылка указывает на его начало, а не в середину. Поэтому `Memory<T>` может быть полем класса, переживать `await` и лежать в коллекции.
+
+Индексатора у `Memory<T>` нет: к элементам идут через свойство `.Span`, которое собирает span на время синхронной работы. Каждый вызов `.Span` заново проверяет, какой объект лежит внутри, поэтому его берут один раз на синхронный участок, а не в каждой итерации цикла. Есть и вариант только для чтения — `ReadOnlyMemory<T>`.
+
+| | `Span<T>` | `Memory<T>` |
+|---|---|---|
+| Где живёт | только на стеке | где угодно |
+| Буфер на стеке (`stackalloc`) | можно | нельзя |
+| Окно в строку | только `ReadOnlySpan<char>` | только `ReadOnlyMemory<char>` |
+
+Отсюда правило из гайдлайнов Microsoft: синхронный метод принимает `Span<T>`, а `Memory<T>` — только там, где буфер хранят или несут через `await`. Из `Memory<T>` span получить можно, обратно нельзя, поэтому параметр-span подходит любому вызывающему коду.
+
+## Buffer Ownership
+
+`Memory<T>` — только окно, он ничего не говорит о том, кто и как долго может пользоваться буфером. Microsoft описывает это через owner — того, кто создал буфер и отвечает за его освобождение. Остальные методы получают буфер на время. Метод, который возвращает `void`, может трогать буфер только до своего `return`, а метод с `Task` — пока задача не завершилась.
+
+Вот как это правило ломается. Сервис пишет логи через `Log(ReadOnlyMemory<char> message)`. Вызывающий код форматирует сообщение в общий буфер, вызывает `Log` и тут же пишет в тот же буфер следующее. А `Log`, чтобы не тормозить, отдаёт запись файла в `Task.Run` и сразу возвращается. В логе появляются испорченные сообщения.
+
+```mermaid
+sequenceDiagram
+    participant C as вызывающий код
+    participant B as общий буфер
+    participant L as Log в Task.Run
+    C->>B: пишет "order 1042 paid"
+    C->>L: Log(memory)
+    L-->>C: return сразу
+    C->>B: пишет "order 1043 failed"
+    L->>B: читает буфер
+    Note over L: в лог ушло 1043
+```
+
+`Log` нарушил правило, и чинят его двумя способами:
+
+- **Вернуть `Task`.** `Log` возвращает задачу, вызывающий код ждёт её и только потом пишет в буфер.
+- **Сделать копию.** `Log` вызывает `message.ToString()` до `Task.Run` и отдаёт в фон строку.
+
+Когда буфер взят из пула, владение видно в типе. `MemoryPool<T>.Shared.Rent()` возвращает `IMemoryOwner<T>` — объект-владелец, у которого `Dispose` отдаёт буфер обратно в пул. Метод, который принимает `IMemoryOwner<T>`, забирает владение и сам вызывает `Dispose`, а тот, кто его отдал, больше буфер не трогает.
+
+С пулом цена ошибки выше: после возврата буфер получит другой запрос, и фоновая задача прочитает или испортит чужие данные. Компилятор здесь не поможет. Правила `ref struct` не дают span утечь в кучу, но не мешают вернуть массив в пул, пока на него ещё смотрит span.
 
 ## Key Takeaways
 
-- 
+- `Span<T>` — окно из ссылки и длины поверх массива, `stackalloc`-буфера или native-памяти; `Slice` режет его без копий.
+- `ReadOnlySpan<char>` и span-перегрузки `Parse` разбирают строки без `Substring` и `Split`, то есть без лишних аллокаций.
+- Span держит interior pointer, поэтому он `ref struct` и живёт только на стеке.
+- Span нельзя положить в поле класса или массив, захватить в lambda, привести к `object` или пронести через `await`; C# 13 лишь смягчил эти правила.
+- `Memory<T>` — окно, которое может жить в куче; к данным идут через `.Span` на синхронном участке.
+- Синхронный API принимает `Span<T>`, `Memory<T>` — только когда буфер хранят или несут через `await`.
+- У буфера один owner; метод пользуется чужим буфером только до `return` или до завершения своей задачи.
 
 ## Questions
 
-> [!qard]- <interview question>
-> <short answer>
+> [!qard]- Что такое `Span<T>` и зачем он нужен?
+> Окно из ссылки и длины поверх непрерывной памяти: массива, буфера на стеке или native-памяти. В строку смотрят через `ReadOnlySpan<char>`. Он даёт работать с куском данных без копий, а `Slice` режет его дальше тоже без копий.
+
+> [!qard]- Почему `Span<T>` нельзя сделать полем класса или держать через `await`?
+> Span — `ref struct` и живёт только на стеке. Он держит interior pointer, который GC дорого отслеживать в куче, а его два поля не пишутся атомарно. Поле класса и переменная через `await` попали бы в кучу.
+
+> [!qard]- Чем `Memory<T>` отличается от `Span<T>` и когда что брать?
+> `Memory<T>` — обычная struct, может лежать в поле и переживать `await`, но к данным идёт через `.Span`. Синхронный код принимает `Span<T>`, `Memory<T>` — только там, где буфер хранят или несут через асинхронный вызов.
+
+> [!qard]- Как разобрать строку без аллокаций?
+> Взять `ReadOnlySpan<char>` через `AsSpan()`, резать его `Slice` или range и передавать в span-перегрузки `int.Parse`, `decimal.Parse`. Новая строка создаётся только через `ToString()`, когда результат нужно сохранить.
+
+> [!qard]- Почему span работает так же быстро, как массив?
+> Внутри у него ссылка на первый элемент и длина, поэтому индексатор просто прибавляет индекс к ссылке. JIT убирает проверку границ в цикле до `Length` так же, как для массива.
+
+> [!qard]- Можно ли вернуть из метода span на `stackalloc`-буфер?
+> Нет, компилятор не даст: после `return` этот кусок стека займёт следующий вызов, и span смотрел бы в чужие данные.
+
+> [!qard]- Что будет, если метод запомнит `Memory<T>` и прочитает его после `return`?
+> Владелец уже может переписать буфер или вернуть его в пул, и метод прочитает чужие данные. Такой метод должен вернуть `Task` и пользоваться буфером до её завершения или сделать копию.
 
 ## References
 
-- 
+- [Memory<T> and Span<T> usage guidelines — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines)
+- [ref struct types — C# reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/ref-struct)
+- [All About Span: Exploring a New .NET Mainstay — MSDN Magazine](https://learn.microsoft.com/en-us/archive/msdn-magazine/2018/january/csharp-all-about-span-exploring-a-new-net-mainstay)
+- [Span<T> Struct — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.span-1)
+- [Memory<T> Struct — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.memory-1)
+- [IMemoryOwner<T> Interface — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.buffers.imemoryowner-1)
