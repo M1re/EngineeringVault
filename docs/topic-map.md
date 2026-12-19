@@ -39,7 +39,7 @@ Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and t
   - Locks and Synchronization (choosing a primitive, `lock` and `System.Threading.Lock`, lock contention, `SemaphoreSlim` and locking across `await`, `Interlocked` and compare-and-swap, `ReaderWriterLockSlim`) — DONE
   - Race Conditions (what a race is, read-modify-write and `count++`, check-then-act and lazy initialization, torn reads, races in async code, how races show up and how to fix them) — DONE
   - Deadlocks (how two locks block each other, the four Coffman conditions, lock ordering and timeouts, the sync-over-async deadlock, deadlocks on reentry, finding a deadlock in a dump) — DONE
-  - Concurrent Collections (`ConcurrentDictionary` lock striping and whole-table operations, why only a single call is atomic, `GetOrAdd` factories and `Lazy<T>`, `lock` + `Dictionary` vs `ConcurrentDictionary`, `ConcurrentQueue` segments, `ConcurrentBag`, `BlockingCollection`) — REWRITE
+  - Concurrent Collections (how several threads share one collection without breaking it: what goes wrong with a plain `Dictionary`, how `ConcurrentDictionary` stays thread safe and why only a single call is atomic, `GetOrAdd` with a factory, handing work between threads with `ConcurrentQueue` and `BlockingCollection`) — REWRITE
   - Parallel Programming (`Parallel`, PLINQ, `Parallel.ForEachAsync`) — REWRITE
   - Channels (producer / consumer, bounded channels, backpressure) — REWRITE
   - Memory Model and `volatile` (reordering by the compiler and CPU, visibility between threads, `volatile`, `Volatile.Read`/`Write`, memory barriers) — REWRITE
@@ -52,7 +52,7 @@ Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Pe
 - Stack vs Heap (where values live, stack frames, allocation cost, stack overflow, escape analysis) — DONE
 - Garbage Collection (how the GC finds and frees objects: generations, mark and compact, LOH, pauses, workstation vs server GC) — DONE
 - IDisposable and Finalizers (unmanaged resources and the connection pool, `using`, finalizers and the finalization queue, the dispose pattern and `SuppressFinalize`, `SafeHandle`, ownership in DI, `IAsyncDisposable`, premature disposal) — REWRITE
-- Span and Memory (`Span<T>` and `ReadOnlySpan<T>`, slicing without copies, span internals, ref struct restrictions, `Memory<T>`, buffer ownership) — REWRITE (file `Runtime/Spans.md`, title "Span and Memory")
+- Span and Memory (how to work with a piece of an array, a string or a buffer without copying it: what a `Span<T>` is and why it lives only on the stack, slicing strings without allocations, ref struct restrictions, `Memory<T>` for async code and fields, who owns a buffer) — REWRITE (file `Runtime/Spans.md`, title "Span and Memory")
   - System.IO.Pipelines (`PipeReader`/`PipeWriter`, `ReadOnlySequence<T>`, `IBufferWriter<T>`, back-pressure — moved out of Span and Memory) — STUB
 - Object Pooling (`ArrayPool`, `ObjectPool`, `stackalloc`/`SkipLocalsInit`, reducing allocations; incl. the LOH buffer story moved out of Span and Memory and Garbage Collection) — REWRITE
 - Memory Leaks (GC roots, leaks through events, static caches and `IMemoryCache` limits, timers, leak vs high memory usage, finding the root with `dumpheap -stat` and `gcroot`, `IOptionsMonitor.OnChange` in a scoped service) — REWRITE
@@ -88,7 +88,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 - Nullable Reference Types (annotations, flow analysis, the `!` operator, enabling it in a project) — REWRITE
 - Generics (what generics give over `object`, how the runtime shares or specializes generic code, constraints, comparing values of `T`, variance, static fields per closed type) — DONE
   - Generic Math (static abstract / static virtual members, `System.Numerics` interfaces, `IParsable` and `TryParse` binding, CS8920/CS8926/CS8928 — moved out of Interfaces vs Abstract Classes and Generics) — STUB
-- Delegates and Events (what a delegate holds, `Func`/`Action`, multicast delegates, delegate vs event, raising an event safely, event leaks and unsubscribing, delegate variance, async event handlers) — REWRITE
+- Delegates and Events (how to hand a method to other code as a value so it can be called later, and how an object announces that something happened without knowing who listens: a delegate as a variable that holds a method, `Func` and `Action`, one delegate that calls several methods, what `event` adds on top of a delegate, subscribing and unsubscribing, why a forgotten unsubscribe keeps objects in memory, `async` event handlers) — REWRITE
 - Extension Methods (how they bind, when an instance method wins) — REWRITE
 - LINQ (deferred execution, the iterator pipeline, streaming vs non-streaming operators, multiple enumeration, `IEnumerable` vs `IQueryable`, client evaluation in EF Core, `First`/`Single`/`Any`) — REWRITE
   - Expression Trees (building trees by hand, `ExpressionVisitor`, custom `IQueryProvider`, dynamic predicates — moved out of LINQ) — STUB
@@ -103,8 +103,8 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 ### .NET Hosting — P1
 - Overview in `DotNet/index.md` (the empty Application Hosting hub stub is deleted; alias keeps the URL).
   - Generic Host (what the host builds and starts, `IHostApplicationLifetime`, environments, host vs web application builder) — REWRITE
-  - Dependency Injection (lifetimes, captive dependencies) — REWRITE
-  - Configuration and Options (configuration providers and their order, `IOptions` / `IOptionsSnapshot` / `IOptionsMonitor`, binding and validation, reloading) — REWRITE
+  - Dependency Injection (how the container builds dependencies and which lifetime to pick so a service never holds a shorter-lived one) — REWRITE
+  - Configuration and Options (where a setting's value comes from, how it reaches a typed class and is validated, and which options interface sees a change without a restart) — REWRITE
   - Logging (`ILogger`, log levels and filters, structured logging and scopes, `[LoggerMessage]`) — REWRITE
   - Background Services (`IHostedService`, `BackgroundService`) — REWRITE
   - Health Checks (liveness vs readiness in ASP.NET Core) — REWRITE
@@ -113,19 +113,19 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 
 ### ASP.NET Core — P1
 - Overview in `AspNetWebApi/index.md` (the empty Request Pipeline hub stub is deleted; alias keeps the URL).
-  - Middleware Pipeline — REWRITE
-  - Routing — REWRITE
+  - Middleware Pipeline (how a request passes through the chain of middleware and back, why their order matters, short-circuiting, writing your own middleware) — REWRITE
+  - Routing (how a URL is matched to an endpoint: route templates, constraints, endpoint routing) — REWRITE
   - Model Binding and Validation (incl. what the client gets after a `JsonException`: 400 in minimal APIs vs controllers — moved out of Enums) — REWRITE
     - JSON Serialization (System.Text.Json: records and constructor binding, name matching, `Respect*` flags, source generation — moved out of Records) — REWRITE
-  - Filters — REWRITE
-  - Minimal APIs vs Controllers — REWRITE
+  - Filters (MVC filter types and their order, filters vs middleware) — REWRITE
+  - Minimal APIs vs Controllers (when to pick which, route groups, endpoint filters) — REWRITE
   - Error Handling (`ProblemDetails`) — REWRITE
-  - Authentication — REWRITE
-  - Authorization — REWRITE
-  - CORS — REWRITE
+  - Authentication (how ASP.NET Core learns who the caller is: schemes and handlers, cookies vs bearer tokens, `HttpContext.User` and claims) — REWRITE
+  - Authorization (what the caller may do: `[Authorize]`, roles, policies and requirements, resource-based checks) — REWRITE
+  - CORS (what the browser's same-origin policy blocks, preflight requests, configuring a CORS policy) — REWRITE
   - Output Caching (output cache, response caching, `HybridCache` in endpoints) — REWRITE
   - Pagination (offset vs keyset / cursor) — REWRITE
-  - OpenAPI — STUB (P3)
+  - OpenAPI (describing an API as an OpenAPI document and generating it in ASP.NET Core) — STUB (P3)
 
 ### Testing — P2
 - **Testing Strategy** — STUB
@@ -461,11 +461,11 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - Parallel Programming ← limiting concurrent async operations over a large collection: `Parallel.ForEachAsync`, `MaxDegreeOfParallelism`, `SemaphoreSlim` (from Task and TaskScheduler, 2026-12-19)
 - SynchronizationContext and ConfigureAwait ← `ConfigureAwait` on a `ValueTask` (from ValueTask, 2026-12-19)
 - Task and TaskScheduler ← how `await` returns to a non-default `TaskScheduler.Current` (from SynchronizationContext and ConfigureAwait, 2026-12-19)
-- Dependency Injection ← captive dependency; a disposable transient resolved from the root provider is kept until shutdown (from Memory Leaks and IDisposable and Finalizers, 2026-12-19)
 - Immutable Collections ← `ImmutableDictionary` / `ImmutableList` and structural sharing, publishing a new version by swapping a reference, when they beat concurrent collections (from Concurrent Collections, 2026-12-19)
 - Cache Strategies ← an in-process cache: `IMemoryCache` vs a `ConcurrentDictionary`, expiration and size limits (from Concurrent Collections, 2026-12-19)
 - HttpClient Factory ← whether to dispose `HttpClient`: reuse, DNS changes, handler lifetime (from IDisposable and Finalizers, 2026-12-19)
 - Error Handling ← global exception handling in ASP.NET Core: `UseExceptionHandler`, `IExceptionHandler`, the developer exception page (from Exceptions, 2026-12-19)
+- Generic Host ← how the environment name (`ASPNETCORE_ENVIRONMENT` / `DOTNET_ENVIRONMENT`) picks `appsettings.{Environment}.json` (from Configuration and Options, 2026-12-19)
 
 ## Proposals
 
@@ -477,4 +477,5 @@ New notes suggested by `/note`, for the author to review in a batch:
 - Unsafe Code and Interop (pointers, `fixed`, pinning, `Memory<T>.Pin`, `MemoryMarshal`, P/Invoke buffers) — folder Programming/Runtime (from Span and Memory, 2026-12-19)
 - Memory Leak Tests (`WeakReference` + `GC.Collect` in unit tests, Debug lifetime extension of locals) — folder Programming/Testing (from Memory Leaks, 2026-12-19)
 - Comparison and Ordering (`IComparable<T>`, `IComparer<T>`, `Comparer<T>.Default`, keeping `CompareTo` consistent with `Equals`, sort stability) — folder Programming/CSharp (from Equality and Hashing, 2026-12-19)
+- Service Registration (how the container picks an implementation: several registrations and `IEnumerable<T>`, `TryAdd`, keyed services, open generics, factories, decorators, third-party containers, circular dependencies) — folder Programming/DotNet (from Dependency Injection, 2026-12-19)
 

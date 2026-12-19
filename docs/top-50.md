@@ -20,7 +20,7 @@ Markers: **DONE** — approved and `status: done` · **TODO** — not written in
 9. Locks and Synchronization — DONE
 10. Race Conditions — DONE
 11. Deadlocks — DONE
-12. Concurrent Collections — REVIEW
+12. Concurrent Collections — DONE
 
 ## Runtime
 
@@ -28,7 +28,7 @@ Markers: **DONE** — approved and `status: done` · **TODO** — not written in
 14. Stack vs Heap — DONE
 15. Garbage Collection — DONE
 16. IDisposable and Finalizers — DONE
-17. Span and Memory — REVIEW
+17. Span and Memory — DONE
 18. Memory Leaks — DONE
 
 ## C#
@@ -37,7 +37,7 @@ Markers: **DONE** — approved and `status: done` · **TODO** — not written in
 20. Collections Internals — DONE
 21. Equality and Hashing — REWRITE
 22. LINQ — REWRITE
-23. Delegates and Events — REVIEW
+23. Delegates and Events — DONE
 24. Lambdas and Closures — REWRITE
 25. Exceptions — REWRITE
 

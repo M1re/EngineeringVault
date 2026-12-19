@@ -1,273 +1,216 @@
 ---
 title: "Concurrent Collections"
-summary: "Как ConcurrentDictionary, ConcurrentQueue и BlockingCollection остаются потокобезопасными и почему безопасен только отдельный вызов, а фабрика в GetOrAdd может выполниться дважды."
+summary: "Как несколько потоков делят одну коллекцию: ConcurrentDictionary, ConcurrentQueue и BlockingCollection. Атомарен каждый отдельный вызов, но не связка вызовов."
 tags: [concurrency, collections, thread-safety]
 format: focused
-status: in-progress
+status: done
 publish: true
 order: 14
 created: 2026-12-10
 ---
 
 > [!summary]
-> Concurrent-коллекции дают нескольким потокам менять одну коллекцию без внешнего `lock`: `ConcurrentDictionary` блокирует только часть таблицы, а `ConcurrentQueue` обходится атомарными операциями. Безопасен каждый отдельный вызов, а не их последовательность. Фабрику в `GetOrAdd` словарь вызывает вне lock, поэтому она может выполниться несколько раз.
+> Concurrent-коллекции из `System.Collections.Concurrent` позволяют многим потокам читать и менять одну коллекцию без внешнего `lock`. Атомарен каждый отдельный вызов, а связка из двух вызовов — нет, поэтому составную операцию укладывают в один метод вроде `AddOrUpdate` или `GetOrAdd`.
 
-## ConcurrentDictionary: Lock Striping
+## Plain Dictionary Across Threads
 
-`ConcurrentDictionary` пускает много потоков писать одновременно, потому что каждый из них блокирует только свой кусок таблицы, а не весь словарь.
+Обычный `Dictionary` спокойно выдерживает чтение из многих потоков, но не выдерживает запись хотя бы из одного. Типичный случай — общий словарь в singleton-сервисе, который меняют параллельные запросы:
 
-Внутри та же hash table, что у `Dictionary`: hash code ключа выбирает bucket, а в bucket лежит цепочка записей. Рядом с buckets лежит небольшой массив lock-объектов.
+```csharp
+private static readonly Dictionary<Guid, Session> _sessions = new();
 
-Возьмём для примера словарь с 8 buckets и 4 lock-ами. Ключ попал в bucket 5, и поток A берёт lock 1, потому что 5 % 4 = 1. Поток B в это же время пишет в bucket 2 под lock 2, и они друг другу не мешают. А вот поток C пишет в bucket 1, ему тоже нужен lock 1, и он ждёт, пока A закончит. Поток D тем временем читает bucket 5 и не берёт никакого lock.
+public void OnLogin(Session s) => _sessions[s.Id] = s;   // поток одного запроса
+public void OnLogout(Guid id) => _sessions.Remove(id);   // поток другого запроса
+```
 
-Правило выходит простое: номер lock-а — это номер bucket по модулю числа lock-ов. Группа buckets под одним lock называется stripe, а вся схема — lock striping.
+Разные ключи не спасают. Каждая вставка и удаление меняют общие части словаря: счётчик записей, список свободных слотов, а при росте ещё и заменяют внутренние массивы целиком. Две записи одновременно могут оставить словарь в сломанном состоянии.
+
+Симптомы зависят от того, что именно сломалось:
+
+- **Исключение.** Современный .NET замечает, что записи внутри словаря ссылаются друг на друга по кругу, и бросает `InvalidOperationException` с текстом «Operations that change non-concurrent collections must have exclusive access».
+- **Тихая потеря.** Часть порчи runtime не ловит: сессия просто пропадает, и пользователя выкидывает на логин.
+- **Ошибка перебора.** Если один поток делает `foreach`, а другой добавляет запись, перебор обычно падает с «Collection was modified».
+
+Лечат двумя способами: оборачивают каждое обращение в `lock` или берут коллекцию, которая сама рассчитана на много потоков, — `ConcurrentDictionary`.
+
+## Striped Locking
+
+`ConcurrentDictionary` не закрывает весь словарь одним `lock`, иначе запросы стояли бы в очереди друг за другом. Вместо этого он делит записи на группы, и у каждой группы свой lock.
+
+Внутри словаря лежит массив, пусть на 8 ячеек. Ключ `"EU"` по своему hash code попадает в ячейку 5, а ключ `"US"` — в ячейку 2. Такая ячейка называется bucket. Рядом лежит второй массив, пусть на 4 lock-а, и номер lock-а — это номер bucket по модулю 4. Поэтому lock 1 охраняет buckets 1 и 5, а lock 2 — buckets 2 и 6.
 
 ```mermaid
 flowchart LR
-    A["поток A: bucket 5"] --> L1["lock 1"]
-    C["поток C: bucket 1"] -. ждёт .-> L1
-    B["поток B: bucket 2"] --> L2["lock 2"]
-    L0["lock 0"] --> B0["buckets 0 и 4"]
-    L1 --> B1["buckets 1 и 5"]
-    L2 --> B2["buckets 2 и 6"]
-    L3["lock 3"] --> B3["buckets 3 и 7"]
-    D["поток D: TryGetValue"] -- без lock --> B1
+    B0["bucket 0"] --> L0["lock 0"]
+    B4["bucket 4"] --> L0
+    B1["bucket 1"] --> L1["lock 1"]
+    B5["bucket 5"] --> L1
+    B2["bucket 2"] --> L2["lock 2"]
+    B6["bucket 6"] --> L2
+    B3["bucket 3"] --> L3["lock 3"]
+    B7["bucket 7"] --> L3
+    T1["поток 1: ключ EU"] --> B5
+    T2["поток 2: ключ US"] --> B2
 ```
 
-Чтение вообще не берёт lock. `TryGetValue` и индексатор на чтение проходят по цепочке без ожидания, потому что пишущий поток вставляет в неё уже готовый узел одним присваиванием ссылки. Поток, который читает, видит либо старую цепочку, либо новую, но не полусобранную.
+Поток, который пишет ключ `"EU"`, берёт только lock 1. Поток с ключом `"US"` в это же время пишет под lock 2 и не ждёт первого.
 
-Платить за это приходится памятью. Каждая запись — отдельный объект `Node` в куче, тогда как `Dictionary` хранит записи в одном массиве структур. Миллион записей — это миллион мелких объектов, которые обходит GC. А когда потоки не конкурируют, обычный `Dictionary` быстрее.
+Такую схему называют striped locking — словарь поделён на полосы, и у каждой полосы свой lock. Чтение не берёт lock совсем: `TryGetValue` и `ContainsKey` просто идут по записям своего bucket, поэтому кэш, который в основном читают, почти не платит за потокобезопасность.
 
-### Global Operations
+Выигрыш пропадает, когда операции нужен весь словарь сразу. `Count`, `ToArray` и рост внутреннего массива, когда записям становится тесно, берут все lock-и по очереди, и на это время останавливается любая запись.
 
-Некоторым операциям нужен весь словарь сразу, и тогда `ConcurrentDictionary` берёт все lock-и по очереди. Так работают `Count`, `ToArray`, resize таблицы и все свойства, которые отдают копию. Пока такая операция идёт, все записи в словарь стоят.
+### Count and Enumeration
 
-Отсюда типичная ошибка: проверка `if (cache.Count == 0)` на каждый запрос. Каждый вызов останавливает все записи, и словарь начинает работать как один большой lock. Для такой проверки есть `IsEmpty`: когда в словаре есть записи, он отвечает, не беря ни одного lock.
+`Count` выглядит как дешёвое свойство, но каждый вызов захватывает все lock-и словаря. Если писать его в метрику на каждый запрос, запросы начнут ждать друг друга на этом `Count`. Для проверки на пустоту есть `IsEmpty`: он сначала без lock-ов смотрит внутренние счётчики записей и, если хоть один не ноль, сразу отвечает `false`.
 
-`foreach` по словарю, наоборот, lock-и не берёт. Он безопасен рядом с записью, но может увидеть часть изменений, сделанных во время обхода, а часть пропустить. Нужна согласованная копия на один момент — вызывайте `ToArray()` и платите всеми lock-ами.
+С перебором наоборот. `foreach` по `ConcurrentDictionary` не берёт lock-и и не бросает исключение, если другой поток в это время пишет. Он идёт по buckets по порядку. Пусть отчёт перебирает словарь заказов и уже прошёл bucket 3. В это время другой поток добавил заказ 17 в bucket 6 и заказ 18 в bucket 1. Заказ 17 перебор ещё встретит, а заказ 18 уже нет, хотя оба добавлены в одно время.
+
+Поэтому перебор — не snapshot: что попадёт в отчёт, зависит от того, где был `foreach` в момент записи. Нужно состояние на один момент — вызывают `ToArray()`, и он платит за это всеми lock-ами.
 
 ## Atomic Operations
 
-Один вызов `ConcurrentDictionary` безопасен, а два вызова подряд — уже нет.
+Каждый метод `ConcurrentDictionary` сам по себе безопасен, но связка из двух вызовов — уже нет. Между вызовами другой поток успевает изменить словарь.
 
-```csharp
-var hits = new ConcurrentDictionary<string, int>();
+Пусть счётчик запросов к `/orders` равен 10, и два потока одновременно выполняют `hits["/orders"]++`. Эта строка — два вызова: чтение через индексатор и запись через индексатор. Оба потока прочитали 10, оба записали 11, и один запрос пропал из статистики без всякой ошибки. Для ключа, которого ещё нет, такая строка вообще бросит `KeyNotFoundException` на чтении.
 
-hits[clientId]++;                               // ❌ чтение и запись — два вызова
-hits.AddOrUpdate(clientId, 1, (_, n) => n + 1); // ✅ один вызов
-```
+Поэтому составную операцию укладывают в один метод:
 
-`hits[clientId]++` раскрывается в чтение через индексатор и отдельную запись через индексатор. Для ключа, который уже есть, два потока читают 41, оба пишут 42, и один запрос молча теряется. Для нового ключа чтение сразу бросает `KeyNotFoundException`.
+| Задача | ❌ Два вызова | ✅ Один вызов |
+|---|---|---|
+| Добавить, если ключа нет | `if (!d.ContainsKey(k)) d[k] = v;` | `d.TryAdd(k, v)` |
+| Увеличить счётчик | `d[k]++` | `d.AddOrUpdate(k, 1, (_, n) => n + 1)` |
+| Заменить, если не изменилось | `if (d[k] == old) d[k] = next;` | `d.TryUpdate(k, next, old)` |
+| Забрать и удалить | `var v = d[k]; d.TryRemove(k, out _);` | `d.TryRemove(k, out var v)` |
 
-Пара `ContainsKey` и индексатора ломается так же. Между проверкой и чтением другой поток успевает удалить ключ, и индексатор бросает `KeyNotFoundException`.
+Методы без делегата выполняются целиком под одним lock-ом. Это `TryAdd`, `TryUpdate` и `TryRemove`.
 
-Поэтому каждую задачу решают одним вызовом:
+`AddOrUpdate` устроен иначе, потому что делегат обновления он вызывает вне lock-а. Он читает счётчик `/orders`, видит 10 и вызывает делегат, который считает 11. Пока делегат работал, другой поток уже записал 11. Тогда `AddOrUpdate` своё 11 не пишет, а читает новое значение и вызывает делегат ещё раз, теперь с 11. Так делегат может выполниться несколько раз, поэтому побочных эффектов в нём быть не должно: никаких логов, отправки сообщений или записи в базу.
 
-| Задача | Метод |
-|---|---|
-| прочитать без исключения | `TryGetValue` |
-| счётчик по ключу | `AddOrUpdate(key, 1, (_, n) => n + 1)` |
-| кэш: взять или загрузить | `GetOrAdd(key, factory)` |
-| пропустить дубликат | `TryAdd`: вернёт `false`, если ключ уже есть |
-| удалить, только если значение не изменилось | `TryRemove(KeyValuePair)` |
+Если операция трогает два ключа сразу, например переносит резерв товара со склада A на склад B, ни один метод словаря её не покроет. Здесь нужен обычный `Dictionary` под одним `lock`: обе записи меняются вместе, и никто не увидит промежуточное состояние.
 
-Методы без делегата, вроде `TryAdd` и `TryRemove`, атомарны целиком. `GetOrAdd` и `AddOrUpdate` вызывают ваш делегат вне lock, поэтому гарантируют меньше: в словаре окажется одно значение для ключа.
+## GetOrAdd with a Factory
 
-`AddOrUpdate` внутри устроен как цикл. Он читает текущее значение, вызывает делегат и записывает результат, только если значение за это время не изменилось. A прочитал 41 и посчитал 42. B тем временем записал 42. A видит, что значение изменилось, пересчитывает от 42 и пишет 43.
+`GetOrAdd` гарантирует одно значение на ключ, но не одно выполнение фабрики. Фабрика запускается вне lock, поэтому её могут вызвать несколько потоков сразу.
 
-Поэтому делегат должен быть чистой функцией от старого значения. Если внутри него отправляется письмо или пишется строка в базу, под конкуренцией это случится несколько раз.
-
-## GetOrAdd and Value Factories
-
-`GetOrAdd` гарантирует, что в словаре окажется одно значение для ключа, но не обещает, что фабрика выполнится один раз.
-
-Кэш тарифов: сервис только что запустился, и за тарифом `PRO` одновременно пришли 50 запросов. Все 50 не находят ключ, все 50 вызывают `LoadTariff("PRO")` и идут в базу. Первый поток, который закончил, вставляет свой тариф. Остальные 49 видят, что ключ уже есть, возвращают его значение, а свои тарифы выбрасывают.
+Два запроса одновременно просят тариф `"EU"`, которого ещё нет в кэше. Оба не находят ключ, оба вызывают `LoadTariff("EU")` и идут в базу. Первый кладёт свой результат в словарь, второй видит, что ключ уже занят, выбрасывает свой объект и возвращает значение первого.
 
 ```mermaid
 sequenceDiagram
-    participant A as Поток A
+    participant A as Запрос A
     participant D as ConcurrentDictionary
-    participant B as Поток B
-    A->>D: GetOrAdd("PRO")
-    D-->>A: ключа нет
-    B->>D: GetOrAdd("PRO")
-    D-->>B: ключа нет
-    A->>A: LoadTariff("PRO")
-    B->>B: LoadTariff("PRO")
-    A->>D: вставка под lock
-    D-->>A: значение A
-    B->>D: вставка под lock
-    D-->>B: ключ есть, значение A
+    participant B as Запрос B
+    A->>D: ключа EU нет
+    B->>D: ключа EU нет
+    Note over A,B: оба вызывают LoadTariff
+    A->>D: положил tariffA
+    B->>D: ключ уже занят
+    D-->>B: вернул tariffA
 ```
 
-Так сделано намеренно: фабрика — чужой код, и словарь не вызывает её под своим lock. Иначе медленная фабрика держала бы lock целого stripe, и все записи в эти buckets ждали бы её.
+Для дешёвой фабрики это не важно. Но если фабрика ходит в базу или во внешний API, под нагрузкой на холодном кэше один и тот же запрос уходит туда несколько раз сразу.
 
-Для дешёвой фабрики это неважно: лишние объекты уйдут в мусор. Плохо, когда фабрика дорогая или с побочным эффектом, как те 50 запросов в базу. Хуже всего, если значение держит ресурс. Пусть фабрика создаёт клиента с открытым соединением: словарь выбрасывает значения проигравших потоков без `Dispose`, и 49 соединений остаются открытыми.
-
-### Lazy<T> Values
-
-Чтобы тяжёлая работа выполнилась один раз, в словарь кладут не само значение, а `Lazy<T>` — обёртку, которая вычисляет значение при первом обращении к `.Value`.
+Когда нужно ровно одно выполнение, в словарь кладут не значение, а `Lazy<T>`. Лишний объект `Lazy` создать дёшево, а загрузку выполнит только тот `Lazy`, который победил и лёг в словарь:
 
 ```csharp
-private readonly ConcurrentDictionary<string, Lazy<Tariff>> _cache = new();
+private readonly ConcurrentDictionary<string, Lazy<Tariff>> _tariffs = new();
 
 public Tariff Get(string code) =>
-    _cache.GetOrAdd(code, c => new Lazy<Tariff>(() => LoadTariff(c))).Value;
+    _tariffs.GetOrAdd(code, c => new Lazy<Tariff>(() => LoadTariff(c))).Value;
 ```
 
-Лишние экземпляры `Lazy` по-прежнему могут появиться, но создать их дёшево. В словарь попадает только один, и все потоки получают именно его. Его `.Value` по умолчанию запускает `LoadTariff` в одном потоке, а остальные ждут результата.
-
-У этого приёма есть ловушка: `Lazy` по умолчанию запоминает исключение. Если база один раз не ответила, каждое следующее обращение к этому ключу бросает то же исключение, пока процесс жив. С `Lazy<Task<Tariff>>` для async-загрузки то же самое: в кэше навсегда остаётся упавший `Task`. Поэтому при ошибке запись удаляют:
-
-```csharp
-var lazy = _cache.GetOrAdd(code, c => new Lazy<Tariff>(() => LoadTariff(c)));
-try { return lazy.Value; }
-catch
-{
-    _cache.TryRemove(KeyValuePair.Create(code, lazy)); // только если там всё ещё этот Lazy
-    throw;
-}
-```
-
-Удалять нужно именно этот `Lazy`, а не ключ целиком. Другой поток мог уже убрать упавший `Lazy` и положить свежий, и простой `TryRemove(code)` выбросил бы рабочую загрузку.
-
-## Lock vs ConcurrentDictionary
-
-Для общего кэша годится и `Dictionary` под `lock`, и `ConcurrentDictionary`, а разница в том, кто кого ждёт.
-
-С одним `lock` в очередь встают все, включая чтения. Если сервис читает кэш тысячу раз в секунду из разных потоков, каждое чтение ждёт своей очереди к одному lock. `ConcurrentDictionary` читает без lock, а запись ждёт только тех, кто пишет в тот же stripe.
-
-| | `Dictionary` + `lock` | `ConcurrentDictionary` |
-|---|---|---|
-| Чтение | ждёт lock | без lock |
-| Запись | ждёт все чтения и записи | ждёт только записи в свой stripe |
-| Несколько действий как одно | любые внутри одного `lock` | только готовые методы вроде `GetOrAdd` |
-| Память на запись | ячейка общего массива | отдельный объект `Node` |
-
-Отсюда правило выбора. Если кэш в основном читают и ключи независимы, выигрывает `ConcurrentDictionary`. Если несколько записей должны меняться вместе, нужен один `lock` на все связанные структуры. Например, перевод остатка: с ключа A списать 10, на ключ B начислить 10. `ConcurrentDictionary` атомарен только на один ключ, поэтому между двумя вызовами другой поток увидит деньги, которые уже ушли с A и ещё не пришли на B.
-
-У `lock` своя ловушка: загрузку нельзя делать внутри него. Если `LoadTariff` идёт в базу 200 мс под `lock`, все обращения к кэшу ждут эти 200 мс, даже за давно загруженными ключами.
-
-И ни один из вариантов сам не удаляет записи. Если ключ берётся из запроса, например ID сессии или поисковая строка, словарь растёт, пока процессу хватает памяти. Для кэша с истечением срока есть `IMemoryCache`.
+`Lazy<T>` по умолчанию пускает в загрузку один поток, остальные ждут его результат. У этого есть цена: исключение он тоже запоминает. Если `LoadTariff` один раз упал, ключ будет отдавать эту ошибку, пока запись не удалят из словаря.
 
 ## ConcurrentQueue
 
-`ConcurrentQueue<T>` — FIFO-очередь, в которую потоки пишут и из которой читают без lock-ов в обычном случае.
+`ConcurrentQueue<T>` — FIFO-очередь, в которую одни потоки кладут работу, а другие её забирают. Тот, кто кладёт, называется producer, а тот, кто забирает, — consumer.
 
-Внутри лежит массив слотов, для примера на 4 элемента, и два счётчика: head указывает, откуда брать следующий элемент, а tail — куда класть следующий. Пусть head = 1 и tail = 3: в слотах 1 и 2 лежат заказы 17 и 18, слот 3 свободен.
+Внутри она устроена как цепочка массивов. Пока поток работает внутри одного массива, он занимает ячейку атомарным сдвигом индекса, без lock, поэтому `Enqueue` и `TryDequeue` остаются дешёвыми даже при многих потоках.
 
-Теперь два потока одновременно делают `Enqueue`. Оба прочитали tail = 3 и оба пытаются сдвинуть его через `Interlocked.CompareExchange`: «запиши 4, если там всё ещё 3». Получится только у одного, и он займёт слот 3. Второй увидит, что tail уже 4, и повторит попытку со следующим слотом. `TryDequeue` так же сдвигает head.
-
-```mermaid
-flowchart LR
-    subgraph S["массив на 4 слота"]
-        s0["0: пусто"] --- s1["1: заказ 17"] --- s2["2: заказ 18"] --- s3["3: пусто"]
-    end
-    H["head = 1"] --> s1
-    T["tail = 3"] --> s3
-    A["поток A: 3 → 4 ✓"] --> s3
-    B["поток B: 3 → 4 ✗"] -. повтор .-> T
-```
-
-Такой массив называется segment. Когда он заполнен, очередь привязывает за ним новый. Сам подход называют lock-free: потоки не ждут друг друга на lock, а повторяют проигранную атомарную операцию.
-
-Пока `Enqueue` и `TryDequeue` работают внутри одного segment, lock не берётся совсем. Короткий lock нужен, только когда head или tail переходит в другой segment, и для операций над всей очередью, вроде `ToArray` и перебора.
-
-На пустой очереди `TryDequeue` сразу возвращает `false` и ничего не ждёт. Поэтому consumer, который крутит `while (!queue.TryDequeue(out var order))`, жжёт ядро впустую, а со `Thread.Sleep` в цикле получает задержку. Ждать элемента умеет `BlockingCollection` поверх той же очереди.
-
-### ConcurrentBag
-
-`ConcurrentBag<T>` — коллекция без порядка, которая быстра, когда поток сам кладёт элементы и сам их забирает.
-
-Bag держит у каждого потока свой список. `TryTake` сначала берёт из своего списка, а если он пуст, делает work stealing: забирает элемент из списка другого потока.
-
-Поэтому bag хорош, когда поток сам кладёт и сам забирает, как в пуле объектов. Если же одни потоки только пишут, а другие только читают, каждое чтение идёт в чужой список, и bag медленнее остальных concurrent-коллекций. Для такой очереди задач берут `ConcurrentQueue`.
+Главная особенность для практики: `TryDequeue` не ждёт. Если очередь пуста, он сразу возвращает `false`. Consumer на голой `ConcurrentQueue` вынужден крутиться в цикле и либо жечь CPU на пустой очереди, либо спать через `Thread.Sleep` и опаздывать с обработкой. Ждать за consumer умеет следующая коллекция.
 
 ## BlockingCollection
 
-`BlockingCollection<T>` добавляет к concurrent-коллекции ожидание: `Take` ждёт, пока появится элемент, а `Add` ждёт, пока освободится место.
+`BlockingCollection<T>` добавляет к очереди ожидание: consumer спит, пока работы нет, и просыпается, как только она появилась. Внутри по умолчанию лежит `ConcurrentQueue`.
 
-```csharp
-using var orders = new BlockingCollection<Order>(boundedCapacity: 100);
-var consumer = Task.Factory.StartNew(() =>
-{
-    foreach (var order in orders.GetConsumingEnumerable()) // ждёт следующий заказ
-        SaveToDb(order);
-}, TaskCreationOptions.LongRunning);
-foreach (var order in ReadOrders()) orders.Add(order);     // при 100 в очереди ждёт
-orders.CompleteAdding();
-consumer.Wait();
-```
-
-Внутри по умолчанию лежит `ConcurrentQueue`, а `BlockingCollection` считает элементы и усыпляет потоки, когда ждать нужно. Главное здесь — `boundedCapacity`. Producer читает файл быстрее, чем consumer пишет в базу, и без лимита очередь съела бы память. С лимитом producer просто ждёт на `Add`.
+Пусть producer читает файл с заказами, а два consumer-а отправляют их во внешнюю систему. Файл читается быстрее, чем уходят заказы, поэтому без ограничения весь файл осел бы в памяти. Коллекцию создают с bounded capacity — максимумом элементов, после которого `Add` ждёт, пока consumer-ы не освободят место:
 
 ```mermaid
-sequenceDiagram
-    participant P as producer
-    participant Q as orders, лимит 100
-    participant C as consumer
-    P->>Q: Add(заказ 100)
-    Note over Q: 100 из 100
-    P->>Q: Add(заказ 101)
-    Note over P: ждёт
-    C->>Q: Take()
-    Q-->>C: заказ 1
-    Note over Q: 99 из 100
-    Q-->>P: заказ 101 принят
+flowchart LR
+    P["producer: читает файл"] -->|"Add ждёт при 100"| Q["очередь, capacity 100"]
+    Q -->|"ждёт, пока пусто"| C1["consumer 1"]
+    Q -->|"ждёт, пока пусто"| C2["consumer 2"]
 ```
 
-`CompleteAdding` говорит, что новых элементов не будет. После него `GetConsumingEnumerable` отдаёт остаток и завершает `foreach`. Без этого вызова consumer ждёт вечно, и `consumer.Wait()` не вернётся.
+```csharp
+var orders = new BlockingCollection<Order>(boundedCapacity: 100);
 
-`BlockingCollection` блокирует поток: он спит внутри `Take` и ничего больше не делает. Для отдельного потока, как в примере с `LongRunning`, это нормально. А в ASP.NET Core или в async-коде такой `Take` держит поток Thread Pool. Несколько таких consumer-ов займут потоки пула, и новым запросам их не хватит. Там вместо `BlockingCollection` берут `Channel<T>`: он ждёт через `await` и не держит поток.
+// consumer, на своём потоке:
+foreach (var order in orders.GetConsumingEnumerable()) // ждёт, пока очередь пуста
+    Send(order);
+
+// producer:
+foreach (var order in ReadOrders(path)) orders.Add(order); // ждёт, если в очереди уже 100
+orders.CompleteAdding(); // consumer-ы доберут остаток и выйдут из foreach
+```
+
+`CompleteAdding` говорит, что работы больше не будет. После него `Add` бросает исключение, а `GetConsumingEnumerable` заканчивается, как только очередь опустеет. Если его забыть, consumer-ы навсегда зависнут в ожидании.
+
+Цена ожидания — заблокированный поток: каждый consumer держит свой поток, даже когда спит. Поэтому `BlockingCollection` подходит для выделенных потоков, а в async-коде ту же схему строят на Channels, где ожидание идёт через `await`.
+
+## ConcurrentBag
+
+`ConcurrentBag<T>` — набор без порядка, который быстр, только когда поток забирает то, что сам положил.
+
+У каждого потока в bag свой локальный список. Поток 1 положил A и B, они легли в его список, и он забирает их обратно почти без синхронизации. Список потока 2 пуст, поэтому его `TryTake` идёт в список потока 1 и забирает элемент оттуда, а это уже дороже.
+
+Отсюда частая ошибка: брать `ConcurrentBag` как общую очередь, где одни потоки только кладут, а другие только забирают. Тогда каждый `TryTake` лезет в чужой список, и такая схема медленнее обычной `ConcurrentQueue`. Bag подходит для пула переиспользуемых объектов, где поток возвращает объект туда же, откуда взял.
 
 ## Key Takeaways
 
-- `ConcurrentDictionary` делит buckets на stripes со своим lock-ом: записи в разные stripes не мешают друг другу, чтение идёт без lock.
-- `Count`, `ToArray`, resize и свойства, которые отдают копию, берут все lock-и сразу; в горячем пути это превращает словарь в один большой lock.
-- Безопасен один вызов, а не последовательность: `dict[key]++` теряет обновления, нужен `AddOrUpdate` с чистым делегатом.
-- Фабрика `GetOrAdd` вызывается вне lock и может выполниться несколько раз; одна загрузка — через `Lazy<T>`, а упавший `Lazy` удаляют из словаря.
-- `Dictionary` под `lock` нужен, когда несколько записей или структур меняются вместе; загрузку под `lock` не делают.
-- Ни один словарь сам не удаляет записи: для кэша с истечением есть `IMemoryCache`.
-- `ConcurrentQueue` в обычном случае работает без lock-ов на `CompareExchange`, но на пустой очереди ничего не ждёт.
-- `BlockingCollection` ждёт элемент и место, ограничивает память через `boundedCapacity`, но блокирует поток; в async-коде берут `Channel<T>`.
+- Обычный `Dictionary` выдерживает параллельное чтение, но запись из нескольких потоков ломает его состояние; лечат `lock` или `ConcurrentDictionary`.
+- `ConcurrentDictionary` читает без lock, а запись берёт только lock своей полосы buckets.
+- `Count`, `ToArray` и рост словаря берут все lock-и; для проверки на пустоту есть `IsEmpty`.
+- Перебор `ConcurrentDictionary` не бросает исключение, но это не snapshot.
+- Атомарен один вызов, а не связка: `dict[key]++` и проверка `ContainsKey` перед записью теряют данные.
+- `GetOrAdd` и `AddOrUpdate` могут выполнить делегат несколько раз; ровно одно выполнение даёт `Lazy<T>` в значении.
+- `ConcurrentQueue` не ждёт работы; ожидание и bounded capacity даёт `BlockingCollection`, но ценой заблокированного потока.
+- `ConcurrentBag` быстр, только когда поток забирает то, что сам положил.
 
 ## Questions
 
-> [!qard]- Как `ConcurrentDictionary` обеспечивает потокобезопасность?
-> Buckets поделены на stripes, у каждого свой lock, и запись берёт только lock своего stripe. Чтение идёт вообще без lock, потому что узлы вставляются в цепочку уже готовыми.
+> [!qard]- Можно ли писать в общий `Dictionary` из нескольких потоков, если ключи разные?
+> Нет. Вставки меняют общие счётчики и массивы, а при росте словаря массивы заменяются целиком. Итог — `InvalidOperationException` или тихо потерянные записи.
 
-> [!qard]- Может ли фабрика в `GetOrAdd` выполниться больше одного раза?
-> Да. Она вызывается вне lock, и несколько потоков могут одновременно не найти ключ и запустить её. В словарь попадёт одно значение, остальные выбрасываются без `Dispose`.
-
-> [!qard]- Как добиться, чтобы дорогая загрузка выполнилась один раз на ключ?
-> Хранить в словаре `Lazy<T>`: в словарь попадает один экземпляр, а его `.Value` запускает загрузку в одном потоке. При ошибке запись удаляют, потому что `Lazy` запоминает исключение.
+> [!qard]- Как `ConcurrentDictionary` обеспечивает потокобезопасность без одного общего `lock`?
+> Buckets поделены между несколькими lock-ами, и запись берёт только lock своего bucket. Чтение идёт вообще без lock.
 
 > [!qard]- Безопасен ли `dict[key]++` на `ConcurrentDictionary`?
-> Нет. Это чтение и запись двумя вызовами: для существующего ключа параллельные инкременты теряются, а для нового чтение бросает `KeyNotFoundException`. Правильно — `AddOrUpdate(key, 1, (_, n) => n + 1)`.
+> Нет. Это чтение и запись двумя вызовами, и параллельные инкременты теряются. Правильно — `AddOrUpdate(key, 1, (_, n) => n + 1)`.
 
-> [!qard]- Когда `Dictionary` под `lock` лучше, чем `ConcurrentDictionary`?
-> Когда нужно менять вместе несколько записей или словарь вместе с другой структурой: `ConcurrentDictionary` атомарен только на один ключ. Для кэша, который в основном читают, лучше `ConcurrentDictionary`.
+> [!qard]- Вызывает ли `GetOrAdd` фабрику один раз на ключ?
+> Нет. Фабрика работает вне lock, и несколько потоков могут вызвать её одновременно, хотя в словарь попадёт одно значение. Одно выполнение даёт `Lazy<T>` в значении.
 
 > [!qard]- Почему `Count` у `ConcurrentDictionary` дорогой?
-> Он берёт все lock-и словаря и на это время останавливает все записи. Для проверки на пустоту есть `IsEmpty`.
+> Он захватывает все lock-и словаря, и на это время любая запись ждёт. Для проверки на пустоту лучше `IsEmpty`.
 
-> [!qard]- Как `ConcurrentQueue` обходится без lock?
-> `Enqueue` сдвигает tail, а `TryDequeue` сдвигает head через `Interlocked.CompareExchange`; кто проиграл, повторяет попытку. Lock нужен только при переходе в другой segment и для операций над всей очередью, вроде `ToArray`.
+> [!qard]- Когда `Dictionary` под `lock` лучше `ConcurrentDictionary`?
+> Когда операция меняет несколько ключей сразу и никто не должен увидеть промежуточное состояние. Ни один метод `ConcurrentDictionary` такую операцию не покрывает.
 
-> [!qard]- Чем `BlockingCollection` плох в ASP.NET Core?
-> `Take` и `Add` блокируют поток, и consumer-ы занимают потоки Thread Pool, которых потом не хватает новым запросам. В async-коде вместо него берут `Channel<T>`, который ждёт через `await`.
+> [!qard]- Чем `BlockingCollection` отличается от `ConcurrentQueue`?
+> `TryDequeue` у очереди сразу возвращает `false` на пустой очереди. `BlockingCollection` умеет ждать работу и ограничивать размер, но держит заблокированный поток.
+
+> [!qard]- Когда подходит `ConcurrentBag`?
+> Когда один и тот же поток и кладёт, и забирает элементы, например в пуле объектов. Как общая очередь между потоками он медленнее `ConcurrentQueue`.
 
 ## References
 
-- [Thread-Safe collections — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/)
-- [When to Use a Thread-Safe Collection — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/when-to-use-a-thread-safe-collection)
+- [Thread-safe collections — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/)
+- [How to add and remove items from a ConcurrentDictionary — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/how-to-add-and-remove-items)
 - [ConcurrentDictionary<TKey,TValue> Class — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2)
 - [ConcurrentDictionary.GetOrAdd — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.getoradd)
-- [ConcurrentDictionary.AddOrUpdate — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.addorupdate)
-- [Lazy Initialization — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/framework/performance/lazy-initialization)
-- [BlockingCollection Overview — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/blockingcollection-overview)
-- [Channels — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels)
+- [BlockingCollection overview — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/blockingcollection-overview)
+- [When to use a thread-safe collection — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/standard/collections/thread-safe/when-to-use-a-thread-safe-collection)
+- [System.Threading.Channels — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels)
+- [Lazy initialization — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/framework/performance/lazy-initialization)
 - [dotnet/runtime: ConcurrentDictionary.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Concurrent/ConcurrentDictionary.cs)
 - [dotnet/runtime: ConcurrentQueue.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Concurrent/ConcurrentQueue.cs)
-- [dotnet/runtime: ConcurrentQueueSegment.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Private.CoreLib/src/System/Collections/Concurrent/ConcurrentQueueSegment.cs)
-- [dotnet/runtime: ConcurrentBag.cs](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Collections.Concurrent/src/System/Collections/Concurrent/ConcurrentBag.cs)
