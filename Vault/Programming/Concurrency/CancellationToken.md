@@ -3,7 +3,7 @@ title: "CancellationToken"
 summary: "Отмена в .NET кооперативная: CancellationTokenSource выставляет флаг, а код сам проверяет токен и выходит. Код, до которого токен не дошёл, отменить нельзя."
 tags: [async, cancellation, concurrency, aspnet-core]
 format: focused
-status: in-progress
+status: done
 publish: true
 order: 10
 created: 2026-12-10

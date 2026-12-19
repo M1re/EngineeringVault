@@ -2,8 +2,8 @@
 publish: true
 title: Memory Leaks
 created: 2026-07-09
-modified: 2026-12-19T12:19:33.881Z
-published: 2026-12-19T12:19:33.881Z
+modified: 2026-12-19T21:44:48.761Z
+published: 2026-12-19T21:44:48.761Z
 tags:
   - memory-leaks
   - memory-management
@@ -11,7 +11,7 @@ tags:
   - diagnostics
 summary: "Утечка памяти в .NET — ненужный объект, до которого GC всё ещё доходит по ссылкам: его держат событие, static кэш или запущенный timer. Ищут её по цепочке ссылок от корня, а не по самому большому типу."
 format: focused
-status: in-progress
+status: done
 order: 7
 ---
 

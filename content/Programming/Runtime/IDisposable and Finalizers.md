@@ -2,15 +2,15 @@
 publish: true
 title: IDisposable and Finalizers
 created: 2026-12-06
-modified: 2026-12-19T12:20:50.022Z
-published: 2026-12-19T12:20:50.022Z
+modified: 2026-12-19T21:44:48.699Z
+published: 2026-12-19T21:44:48.699Z
 tags:
   - idisposable
   - memory-management
   - garbage-collection
 summary: Dispose закрывает файл или соединение в ту же секунду, когда его вызвали, а финализатор — запасной путь, который GC запустит когда-нибудь или не запустит вовсе. Поэтому ресурсы закрывают через using, а финализаторы сами почти не пишут.
 format: focused
-status: in-progress
+status: done
 order: 4
 ---
 

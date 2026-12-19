@@ -3,7 +3,7 @@ title: "Memory Leaks"
 summary: "Утечка памяти в .NET — ненужный объект, до которого GC всё ещё доходит по ссылкам: его держат событие, static кэш или запущенный timer. Ищут её по цепочке ссылок от корня, а не по самому большому типу."
 tags: [memory-leaks, memory-management, garbage-collection, diagnostics]
 format: focused
-status: in-progress
+status: done
 publish: true
 order: 7
 created: 2026-07-09

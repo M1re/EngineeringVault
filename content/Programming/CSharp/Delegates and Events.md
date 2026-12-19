@@ -2,8 +2,8 @@
 publish: true
 title: Delegates and Events
 created: 2026-07-09
-modified: 2026-12-19T12:48:52.115Z
-published: 2026-12-19T12:48:52.115Z
+modified: 2026-12-19T21:48:20.059Z
+published: 2026-12-19T21:48:20.059Z
 tags:
   - csharp
   - delegates

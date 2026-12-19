@@ -3,7 +3,7 @@ title: "SynchronizationContext and ConfigureAwait"
 summary: "SynchronizationContext решает, на какой поток вернётся код после await, а ConfigureAwait(false) от этого возврата отказывается. Отсюда deadlock на .Result в UI и правило для библиотек."
 tags: [async, synchronization-context, configureawait, concurrency]
 format: focused
-status: in-progress
+status: done
 publish: true
 order: 11
 created: 2026-12-10

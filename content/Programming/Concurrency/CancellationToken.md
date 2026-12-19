@@ -2,8 +2,8 @@
 publish: true
 title: CancellationToken
 created: 2026-12-10
-modified: 2026-12-19T11:26:25.210Z
-published: 2026-12-19T11:26:25.210Z
+modified: 2026-12-19T21:44:48.515Z
+published: 2026-12-19T21:44:48.515Z
 tags:
   - async
   - cancellation
@@ -11,7 +11,7 @@ tags:
   - aspnet-core
 summary: "Отмена в .NET кооперативная: CancellationTokenSource выставляет флаг, а код сам проверяет токен и выходит. Код, до которого токен не дошёл, отменить нельзя."
 format: focused
-status: in-progress
+status: done
 order: 10
 ---
 

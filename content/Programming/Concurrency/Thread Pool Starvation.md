@@ -2,8 +2,8 @@
 publish: true
 title: Thread Pool Starvation
 created: 2026-12-10
-modified: 2026-12-19T11:25:46.290Z
-published: 2026-12-19T11:25:46.290Z
+modified: 2026-12-19T21:44:48.636Z
+published: 2026-12-19T21:44:48.636Z
 tags:
   - thread-pool
   - async-await
@@ -11,7 +11,7 @@ tags:
   - performance
 summary: "Thread pool starvation — все потоки пула заняты ожиданием, а новые запросы стоят в очереди, хотя CPU почти свободен. Главная причина — sync over async: `.Result` и `.Wait()` на пути запроса."
 format: focused
-status: in-progress
+status: done
 order: 13
 ---
 

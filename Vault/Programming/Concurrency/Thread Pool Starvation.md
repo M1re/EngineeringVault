@@ -3,7 +3,7 @@ title: "Thread Pool Starvation"
 summary: "Thread pool starvation — все потоки пула заняты ожиданием, а новые запросы стоят в очереди, хотя CPU почти свободен. Главная причина — sync over async: `.Result` и `.Wait()` на пути запроса."
 tags: [thread-pool, async-await, concurrency, performance]
 format: focused
-status: in-progress
+status: done
 publish: true
 order: 13
 created: 2026-12-10

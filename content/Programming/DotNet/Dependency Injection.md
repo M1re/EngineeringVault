@@ -2,8 +2,8 @@
 publish: true
 title: Dependency Injection
 created: 2026-07-09
-modified: 2026-12-19T14:25:44.489Z
-published: 2026-12-19T14:25:44.489Z
+modified: 2026-12-19T21:40:02.349Z
+published: 2026-12-19T21:40:02.349Z
 tags:
   - dependency-injection
   - aspnet-core

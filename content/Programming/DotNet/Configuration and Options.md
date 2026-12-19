@@ -2,8 +2,8 @@
 publish: true
 title: Configuration and Options
 created: 2026-07-09
-modified: 2026-12-19T14:25:44.492Z
-published: 2026-12-19T14:25:44.492Z
+modified: 2026-12-19T21:40:02.348Z
+published: 2026-12-19T21:40:02.348Z
 tags:
   - configuration
   - options-pattern

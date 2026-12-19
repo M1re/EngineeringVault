@@ -1,12 +1,18 @@
 ---
-title: "Span and Memory"
-summary: "Span<T> — окно в массив или буфер на стеке без копий, которое живёт только на стеке; Memory<T> — такое же окно для полей и async-кода."
-tags: [span, memory-management, performance, csharp]
+publish: true
+title: Span and Memory
+created: 2026-07-09
+modified: 2026-12-19T21:48:20.059Z
+published: 2026-12-19T21:48:20.059Z
+tags:
+  - span
+  - memory-management
+  - performance
+  - csharp
+summary: Span<T> — окно в массив или буфер на стеке без копий, которое живёт только на стеке; Memory<T> — такое же окно для полей и async-кода.
 format: focused
 status: in-progress
-publish: true
 order: 5
-created: 2026-07-09
 ---
 
 > [!summary]
