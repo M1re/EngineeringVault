@@ -6,7 +6,8 @@ connect, not their wording. A section of the note should sit inside an exemplar 
 voice, rhythm and how facts connect they matter more than this page: if a rule and an exemplar
 disagree there, the exemplar wins and the rule is fixed. Rules 2, 3, 4, 5, 6, 9 and 10 are
 newer and win over the exemplars on these points: (sections that lean on earlier ones, `Why…`
-subsection headings, numbers, text drawings of flows, text-diagram characters). Keep this page this short.
+subsection headings, numbers, text drawings of flows, text-diagram characters, a term named before
+its example, more than two new terms in a section). Keep this page this short.
 
 **Goal.** After one read, the reader can retell the topic and answer senior / tech lead interview
 questions on it. The reader is an experienced .NET developer, new to this topic; SQL internals (pages, indexes,
@@ -25,9 +26,10 @@ locks) are new to them too.
    on its own: a reader who skipped the one before still follows it, so it never leans on an
    earlier diagram or example (repeat one short sentence of context instead). A `###` is part of
    its `##`, may lean on it, and is also named as a concept, never `Why…`. As many `##` topic
-   sections as the topic needs, at most six, like the exemplars; never fill up to the limit.
+   sections as the topic needs, at most six; fewer is fine, never fill up to the limit.
    A note answers only its own scope in `docs/topic-map.md`. What a neighbouring note's scope
-   names stays out, apart from one plain sentence where the reader needs it; what does not fit
+   names stays out, apart from one plain sentence where the reader needs it (a sub-topic this
+   note's own scope names stays in even if a neighbour names it too); what does not fit
    goes to another note through the map, never squeezed in.
 3. **The point comes first.** A section opens with one short plain sentence that says, without the
    new term, what problem the thing solves or what is true about it.
@@ -52,8 +54,8 @@ locks) are new to them too.
    changes a decision; otherwise name the quality («широкий»,
    «случайный»).
 6. **Tables and diagrams over code.** A table for comparisons. A diagram for each main mechanism, structure or
-   sequence of steps of the note (the author remembers diagrams best), about four or five in a
-   note, not one per section; the rest stay in prose or a table. A diagram of a structure (a tree, levels)
+   sequence of steps of the note (the author remembers diagrams best), at most about five in a
+   note, one per main mechanism, fewer is fine, never one per section; the rest stay in prose or a table. A diagram of a structure (a tree, levels)
    shows its shape, several levels and branches, and marks the path the example takes. Trees, flows, sequences and states are ```mermaid;
    ```text only for a small table of values, lined up, with plain box and arrow characters (`│ ─ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼`, `-->`, `<--`), never `═ ║ ⇄` or other symbols whose width depends on the font. A diagram shows what
    lies inside (rows, values, keys, threads, states), labels up to four words. Code only where

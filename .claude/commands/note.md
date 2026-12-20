@@ -19,15 +19,16 @@ the files its prompt names, the way a model in a clean browser chat would.
    with `title`, `created`, `publish`, `order`, `tags`, `status: in-progress` (a new note: today,
    `publish: false`, the next `order` in its folder, in the topic folder that fits). The exemplars are frozen copies in `.claude/`
    (`note-exemplar.md`, `note-exemplar-collections.md`); never edit them with this command.
-   **Scope:** from `docs/topic-map.md`, copy this note's topic block (its `###` heading, or its bold
-   top-level bullet, with every bullet under it) and every `## Queue` line whose target is this note into `.notes-work/<slug>/scope.md`.
-   Mark this note's own line in `scope.md` with `THIS NOTE:`. The other notes in that block are
-   its neighbours; each needs a scope: the parentheses right after the title, before the
-   `— DONE`/`— STUB` marker (parentheses after the marker are not a scope). If one has none (skip `MERGE` lines), write
-   one short line for it in the map first (from its title and the block; never read that note).
-   If this note's own scope is over 30 words, first shorten it in the map: one plain how/why
-   question and a few short sub-topics, 12–30 words, like Garbage Collection's; drop sub-topics
-   rather than keep them all.
+   **Scope:** first fix the map. If this note's own scope is over 30 words, shorten it: one plain
+   how/why question and a few short sub-topics, 12–30 words, like Garbage Collection's; drop
+   sub-topics rather than keep them all, first any sub-topic a neighbour's scope already names. Every neighbour needs a scope: the parentheses right after
+   the title, before its status marker (parentheses after the marker are not a scope). If one has
+   none (skip `MERGE` lines), write one short line for it (from its title and the block; never read
+   that note). Then, from `docs/topic-map.md`, copy into `.notes-work/<slug>/scope.md` the whole
+   `###` block this note is in (the heading and every bullet under it), every line from another
+   block or from `## Proposals` whose scope names one of this note's sub-topics, and every
+   `## Queue` line whose target is this note. Mark this note's own line with `THIS NOTE:`; every
+   other note and proposal in `scope.md` is a neighbour.
 2. **Write** (fresh general-purpose subagent, prompt below). Keep its id: every fix goes back to it.
    The writer gets no list of facts: it writes from understanding, as a model in a clean browser
    chat would, and the fact check catches what is wrong. It writes only `plan.md` first and stops.
@@ -51,7 +52,7 @@ the files its prompt names, the way a model in a clean browser chat would.
    a few short sub-topics, 12–30 words), add a `## Queue` line for each question sent to an
    existing note whose scope does not already name it, and a `## Proposals` line for each new note (a proposal whose title is already
    in the map becomes a Queue line), and delete the Queue lines this
-   note took. Change nothing else in the map beyond step 1's neighbour scopes, and no other note.
+   note took or dropped. Change nothing else in the map beyond step 1's neighbour scopes, and no other note.
 8. **Report** in Russian, short: the path, what the checks found, what changed, anything left
    unfixed, and every line added to the topic map. Send the note with SendUserFile (attach), or
    give its absolute path if that tool is missing. Keep `status: in-progress` until the author
@@ -71,18 +72,20 @@ this file, run the rules-conflict check once.
 > skeleton). Read no other vault note and nothing else in `.claude/`; load no skill.
 > The scope in parentheses on the `THIS NOTE:` line of `scope.md` bounds the note; it is not a list of sections to fill.
 > The other notes in `scope.md` are neighbours: what their scopes name stays out of this note,
-> apart from one plain sentence where the reader needs it. Read both exemplars
+> apart from one plain sentence where the reader needs it; a sub-topic this note's own scope
+> names stays in even if a neighbour names it too. Read both exemplars
 > carefully: each section must sit inside them unnoticed. Write from what you understand of the
 > topic, the way a strong model writes in a clean chat; you may look up primary sources with
 > WebSearch/WebFetch when unsure.
 > Topic: `<topic>`. First write `.notes-work/<slug>/plan.md`: the questions senior / tech lead
 > interviews really ask on this topic, at most six, most asked first (a question interviewers
 > rarely ask is left out), with every `## Queue` line in `scope.md`
-> ranked among them (a Queue line may be answered, re-queued or proposed as a new note);
+> ranked among them (a Queue line may be answered, re-queued, proposed as a new note, or dropped if interviews
+> rarely ask it);
 > then the `##` headings in order, planned from the top questions only (as many as the topic
-> needs, at most six like the exemplars), under each its opening sentence, its practical consequence, its new terms
+> needs, at most six; fewer is fine, never fill up to the limit), under each its opening sentence, its practical consequence, its new terms
 > (none is fine), the example with real values that comes before each structure or mechanism term, and its diagram,
-> table or example (about four or five diagrams in the whole note); then a **Scope** list: every question → the
+> table or example (at most about five diagrams in the whole note, one per main mechanism; fewer is fine); then a **Scope** list: every question → the
 > section that answers it, → an existing note from `scope.md` (Queue), or → a new note with a
 > title and one-line scope (Proposal). Reply with the plan and stop. When you get the plan check's
 > findings, fix the plan, then write the note into `<path>`, keeping its frontmatter,
@@ -136,9 +139,10 @@ this file, run the rules-conflict check once.
 > flow drawn as text instead of mermaid, a diagram of a structure too narrow to show its levels and
 > branches or the path the example takes, a summary over about 45 words or with conditions, and
 > content that a neighbouring note's scope in `scope.md` names (this note's line is marked
-> `THIS NOTE:`). Ask for a new diagram only where one of the four or five main mechanisms has
-> none. Where the exemplars differ from these checks (sections that lean on earlier ones, `Why…`
-> subsection headings, numbers, text drawings of flows, text-diagram characters), these checks win.
+> `THIS NOTE:`). Ask for a new diagram only where a main mechanism has none (at most about
+> five in the note). Where the exemplars differ from these checks (sections that lean on earlier ones, `Why…`
+> subsection headings, numbers, text drawings of flows, text-diagram characters, a term named
+> before its example, more than two new terms in a section), these checks win.
 > Count the new terms each section brings in: where there are more than two, or a term the
 > section's point does not need, name the term to cut (cutting beats explaining). The members of
 > one set the section compares (levels, anomalies, options), each in its own row or bullet, count
