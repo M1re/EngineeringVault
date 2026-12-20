@@ -2,8 +2,8 @@
 publish: true
 title: Nullable Reference Types
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.766Z
-published: 2026-12-17T20:44:45.766Z
+modified: 2026-12-20T18:57:16.067Z
+published: 2026-12-20T18:57:16.067Z
 tags:
   - csharp
   - nullable-reference-types
@@ -11,7 +11,7 @@ tags:
   - system-text-json
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 15
 ---
 

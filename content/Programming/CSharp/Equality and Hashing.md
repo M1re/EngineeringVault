@@ -2,8 +2,8 @@
 publish: true
 title: Equality and Hashing
 created: 2026-12-06
-modified: 2026-12-20T17:53:02.421Z
-published: 2026-12-20T17:53:02.421Z
+modified: 2026-12-20T18:57:16.065Z
+published: 2026-12-20T18:57:16.065Z
 tags:
   - equality
   - hashing
@@ -11,7 +11,7 @@ tags:
   - csharp
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 13
 ---
 

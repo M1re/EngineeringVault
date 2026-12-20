@@ -2,8 +2,8 @@
 publish: true
 title: Properties and Access Modifiers
 created: 2026-12-06
-modified: 2026-12-17T20:44:45.767Z
-published: 2026-12-17T20:44:45.767Z
+modified: 2026-12-20T18:57:16.068Z
+published: 2026-12-20T18:57:16.068Z
 tags:
   - csharp
   - properties
@@ -11,7 +11,7 @@ tags:
   - api-design
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 8
 ---
 

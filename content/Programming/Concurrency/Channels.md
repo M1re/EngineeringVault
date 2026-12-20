@@ -2,8 +2,8 @@
 publish: true
 title: Channels
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.757Z
-published: 2026-12-17T20:44:45.757Z
+modified: 2026-12-20T18:57:16.062Z
+published: 2026-12-20T18:57:16.062Z
 tags:
   - concurrency
   - async
@@ -11,7 +11,7 @@ tags:
   - backpressure
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 16
 ---
 

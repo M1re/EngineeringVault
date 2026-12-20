@@ -2,8 +2,8 @@
 publish: true
 title: JSON Serialization
 created: 2026-12-15
-modified: 2026-12-17T20:44:45.754Z
-published: 2026-12-17T20:44:45.754Z
+modified: 2026-12-20T18:57:16.060Z
+published: 2026-12-20T18:57:16.060Z
 tags:
   - system-text-json
   - serialization
@@ -11,7 +11,7 @@ tags:
   - api-design
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 5
 ---
 

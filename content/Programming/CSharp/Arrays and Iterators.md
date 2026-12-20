@@ -2,8 +2,8 @@
 publish: true
 title: Arrays and Iterators
 created: 2026-12-06
-modified: 2026-12-17T20:44:45.762Z
-published: 2026-12-17T20:44:45.762Z
+modified: 2026-12-20T18:57:16.064Z
+published: 2026-12-20T18:57:16.064Z
 tags:
   - csharp
   - iterators
@@ -11,7 +11,7 @@ tags:
   - deferred-execution
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 4
 ---
 

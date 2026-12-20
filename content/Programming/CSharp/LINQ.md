@@ -2,8 +2,8 @@
 publish: true
 title: LINQ
 created: 2026-07-09
-modified: 2026-12-20T17:53:02.422Z
-published: 2026-12-20T17:53:02.422Z
+modified: 2026-12-20T18:57:16.066Z
+published: 2026-12-20T18:57:16.066Z
 tags:
   - csharp
   - linq
@@ -11,7 +11,7 @@ tags:
   - iqueryable
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 19
 ---
 

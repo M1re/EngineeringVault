@@ -2,15 +2,15 @@
 publish: true
 title: Pattern Matching
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.767Z
-published: 2026-12-17T20:44:45.767Z
+modified: 2026-12-20T18:57:16.068Z
+published: 2026-12-20T18:57:16.068Z
 tags:
   - csharp
   - pattern-matching
   - control-flow
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 20
 ---
 

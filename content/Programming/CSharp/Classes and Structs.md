@@ -2,8 +2,8 @@
 publish: true
 title: Classes and Structs
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.763Z
-published: 2026-12-17T20:44:45.763Z
+modified: 2026-12-20T18:57:16.064Z
+published: 2026-12-20T18:57:16.064Z
 tags:
   - csharp
   - oop
@@ -11,7 +11,7 @@ tags:
   - api-design
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 7
 ---
 

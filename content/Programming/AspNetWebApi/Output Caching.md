@@ -2,15 +2,15 @@
 publish: true
 title: Output Caching
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.756Z
-published: 2026-12-17T20:44:45.756Z
+modified: 2026-12-20T18:57:16.061Z
+published: 2026-12-20T18:57:16.061Z
 tags:
   - caching
   - aspnet-core
   - performance
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 11
 ---
 

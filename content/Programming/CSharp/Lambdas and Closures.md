@@ -2,8 +2,8 @@
 publish: true
 title: Lambdas and Closures
 created: 2026-12-10
-modified: 2026-12-20T17:53:02.422Z
-published: 2026-12-20T17:53:02.422Z
+modified: 2026-12-20T18:57:16.066Z
+published: 2026-12-20T18:57:16.066Z
 tags:
   - csharp
   - closures
@@ -11,7 +11,7 @@ tags:
   - memory-management
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 21
 ---
 

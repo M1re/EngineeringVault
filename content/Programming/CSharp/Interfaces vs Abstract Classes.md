@@ -2,8 +2,8 @@
 publish: true
 title: Interfaces vs Abstract Classes
 created: 2026-12-06
-modified: 2026-12-17T20:44:45.765Z
-published: 2026-12-17T20:44:45.765Z
+modified: 2026-12-20T18:57:16.066Z
+published: 2026-12-20T18:57:16.066Z
 tags:
   - csharp
   - oop
@@ -11,7 +11,7 @@ tags:
   - interfaces
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 11
 ---
 

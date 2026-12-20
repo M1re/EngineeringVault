@@ -2,8 +2,8 @@
 publish: true
 title: Source Generators
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.768Z
-published: 2026-12-17T20:44:45.768Z
+modified: 2026-12-20T18:57:16.068Z
+published: 2026-12-20T18:57:16.068Z
 tags:
   - source-generators
   - roslyn
@@ -11,7 +11,7 @@ tags:
   - performance
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 24
 ---
 

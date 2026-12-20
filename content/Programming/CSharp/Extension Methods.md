@@ -2,8 +2,8 @@
 publish: true
 title: Extension Methods
 created: 2026-12-06
-modified: 2026-12-17T20:44:45.764Z
-published: 2026-12-17T20:44:45.764Z
+modified: 2026-12-20T18:57:16.065Z
+published: 2026-12-20T18:57:16.065Z
 tags:
   - csharp
   - extension-methods
@@ -11,7 +11,7 @@ tags:
   - api-design
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 18
 ---
 

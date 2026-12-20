@@ -2,8 +2,8 @@
 publish: true
 title: Model Binding and Validation
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.755Z
-published: 2026-12-17T20:44:45.755Z
+modified: 2026-12-20T18:57:16.060Z
+published: 2026-12-20T18:57:16.060Z
 tags:
   - aspnet-core
   - model-binding
@@ -11,7 +11,7 @@ tags:
   - api-design
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 4
 ---
 

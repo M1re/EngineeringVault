@@ -2,15 +2,15 @@
 publish: true
 title: const vs readonly
 created: 2026-07-19
-modified: 2026-12-17T20:44:45.763Z
-published: 2026-12-17T20:44:45.763Z
+modified: 2026-12-20T18:57:16.064Z
+published: 2026-12-20T18:57:16.064Z
 tags:
   - constants
   - immutability
   - versioning
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 9
 ---
 

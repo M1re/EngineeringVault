@@ -2,8 +2,8 @@
 publish: true
 title: Task and TaskScheduler
 created: 2026-12-10
-modified: 2026-12-20T17:53:02.420Z
-published: 2026-12-20T17:53:02.420Z
+modified: 2026-12-20T18:57:16.063Z
+published: 2026-12-20T18:57:16.063Z
 tags:
   - task
   - async
@@ -11,7 +11,7 @@ tags:
   - thread-pool
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 8
 ---
 

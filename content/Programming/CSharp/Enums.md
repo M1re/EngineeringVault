@@ -2,8 +2,8 @@
 publish: true
 title: Enums
 created: 2026-12-06
-modified: 2026-12-17T20:44:45.763Z
-published: 2026-12-17T20:44:45.763Z
+modified: 2026-12-20T18:57:16.064Z
+published: 2026-12-20T18:57:16.064Z
 tags:
   - csharp
   - enums
@@ -11,7 +11,7 @@ tags:
   - ef-core
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 6
 ---
 

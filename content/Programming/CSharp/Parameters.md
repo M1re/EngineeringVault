@@ -2,8 +2,8 @@
 publish: true
 title: Parameters
 created: 2026-12-06
-modified: 2026-12-17T20:44:45.767Z
-published: 2026-12-17T20:44:45.767Z
+modified: 2026-12-20T18:57:16.067Z
+published: 2026-12-20T18:57:16.067Z
 tags:
   - csharp
   - parameters
@@ -11,7 +11,7 @@ tags:
   - performance
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 5
 ---
 

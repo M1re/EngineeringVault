@@ -2,8 +2,8 @@
 publish: true
 title: Immutable Collections
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.765Z
-published: 2026-12-17T20:44:45.765Z
+modified: 2026-12-20T18:57:16.066Z
+published: 2026-12-20T18:57:16.066Z
 tags:
   - csharp
   - immutability
@@ -11,7 +11,7 @@ tags:
   - thread-safety
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 23
 ---
 

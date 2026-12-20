@@ -2,15 +2,15 @@
 publish: true
 title: Exceptions
 created: 2026-07-09
-modified: 2026-12-20T17:53:02.422Z
-published: 2026-12-20T17:53:02.422Z
+modified: 2026-12-20T18:57:16.065Z
+published: 2026-12-20T18:57:16.065Z
 tags:
   - csharp
   - exceptions
   - error-handling
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 14
 ---
 

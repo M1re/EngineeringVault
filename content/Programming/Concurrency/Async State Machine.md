@@ -2,8 +2,8 @@
 publish: true
 title: Async State Machine
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.756Z
-published: 2026-12-17T20:44:45.756Z
+modified: 2026-12-20T18:57:16.062Z
+published: 2026-12-20T18:57:16.062Z
 tags:
   - async
   - state-machine
@@ -11,7 +11,7 @@ tags:
   - task
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 7
 ---
 

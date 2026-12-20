@@ -2,8 +2,8 @@
 publish: true
 title: Parallel Programming
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.760Z
-published: 2026-12-17T20:44:45.760Z
+modified: 2026-12-20T18:57:16.063Z
+published: 2026-12-20T18:57:16.063Z
 tags:
   - concurrency
   - parallelism
@@ -11,7 +11,7 @@ tags:
   - plinq
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 15
 ---
 
