@@ -2,8 +2,8 @@
 publish: true
 title: Vector Indexes
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.751Z
-published: 2026-12-17T20:44:45.751Z
+modified: 2026-12-20T18:57:16.057Z
+published: 2026-12-20T18:57:16.057Z
 tags:
   - pgvector
   - vector-search
@@ -11,7 +11,7 @@ tags:
   - ann-index
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 6
 ---
 

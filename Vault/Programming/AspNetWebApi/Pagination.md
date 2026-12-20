@@ -3,7 +3,7 @@ title: "Pagination"
 summary: ""
 tags: [api-design, performance, ef-core, postgresql]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 12
 created: 2026-12-10

@@ -6,7 +6,7 @@ tags:
   - api-design
   - distributed-systems
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 1
 created: 2026-07-08

@@ -2,15 +2,15 @@
 publish: true
 title: Background Services
 created: 2026-12-10
-modified: 2026-12-20T17:07:52.707Z
-published: 2026-12-20T17:07:52.707Z
+modified: 2026-12-20T18:57:16.069Z
+published: 2026-12-20T18:57:16.069Z
 tags:
   - background-jobs
   - hosting
   - async
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 5
 ---
 

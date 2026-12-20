@@ -2,8 +2,8 @@
 publish: true
 title: Context Engineering
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.741Z
-published: 2026-12-17T20:44:45.741Z
+modified: 2026-12-20T18:57:16.046Z
+published: 2026-12-20T18:57:16.046Z
 tags:
   - llm
   - ai-engineering
@@ -11,7 +11,7 @@ tags:
   - context-engineering
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 11
 ---
 

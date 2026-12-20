@@ -3,7 +3,7 @@ title: "Extension Methods"
 summary: ""
 tags: [csharp, extension-methods, linq, api-design]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 18
 created: 2026-12-06

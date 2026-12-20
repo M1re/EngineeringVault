@@ -2,8 +2,8 @@
 publish: true
 title: Prompt Engineering
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.745Z
-published: 2026-12-17T20:44:45.745Z
+modified: 2026-12-20T18:57:16.050Z
+published: 2026-12-20T18:57:16.050Z
 tags:
   - llm
   - ai-engineering
@@ -11,7 +11,7 @@ tags:
   - structured-output
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 5
 ---
 

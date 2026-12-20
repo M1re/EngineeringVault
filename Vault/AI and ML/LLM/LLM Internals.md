@@ -3,7 +3,7 @@ title: "LLM Internals"
 summary: ""
 tags: [llm, llm-inference, llm-latency]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 3
 created: 2026-12-07

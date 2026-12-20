@@ -3,7 +3,7 @@ title: "LLM Fundamentals"
 summary: ""
 tags: [llm, ai-engineering, llm-cost]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 1
 created: 2026-12-02

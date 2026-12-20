@@ -3,7 +3,7 @@ title: "Prompt Engineering"
 summary: ""
 tags: [llm, ai-engineering, prompt-engineering, structured-output]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 5
 created: 2026-12-07

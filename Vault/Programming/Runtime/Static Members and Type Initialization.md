@@ -3,7 +3,7 @@ title: "Static Members and Type Initialization"
 summary: ""
 tags: [clr, type-initialization, singleton, thread-safety]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 10
 created: 2026-12-06

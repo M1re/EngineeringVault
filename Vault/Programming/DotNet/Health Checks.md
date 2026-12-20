@@ -3,7 +3,7 @@ title: "Health Checks"
 summary: ""
 tags: [health-checks, kubernetes, aspnet-core, observability]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 7
 created: 2026-12-10

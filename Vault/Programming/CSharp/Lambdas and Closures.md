@@ -3,7 +3,7 @@ title: "Lambdas and Closures"
 summary: ""
 tags: [csharp, closures, performance, memory-management]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 21
 created: 2026-12-10

@@ -3,7 +3,7 @@ title: "Vector Search"
 summary: ""
 tags: [embeddings, vector-search, pgvector, ai-engineering]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 2
 created: 2026-12-07

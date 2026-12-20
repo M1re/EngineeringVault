@@ -2,8 +2,8 @@
 publish: true
 title: RAG
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.750Z
-published: 2026-12-17T20:44:45.750Z
+modified: 2026-12-20T18:57:16.056Z
+published: 2026-12-20T18:57:16.056Z
 tags:
   - rag
   - grounding
@@ -11,7 +11,7 @@ tags:
   - ai-engineering
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 1
 ---
 

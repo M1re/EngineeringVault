@@ -2,15 +2,15 @@
 publish: true
 title: Configuration and Options
 created: 2026-07-09
-modified: 2026-12-20T17:53:26.953Z
-published: 2026-12-20T17:53:26.953Z
+modified: 2026-12-20T18:57:16.069Z
+published: 2026-12-20T18:57:16.069Z
 tags:
   - configuration
   - options-pattern
   - aspnet-core
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 3
 ---
 

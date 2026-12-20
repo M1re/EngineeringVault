@@ -2,15 +2,15 @@
 publish: true
 title: HttpClient Factory
 created: 2026-12-10
-modified: 2026-12-20T17:07:52.706Z
-published: 2026-12-20T17:07:52.706Z
+modified: 2026-12-20T18:57:16.071Z
+published: 2026-12-20T18:57:16.071Z
 tags:
   - http-client
   - resilience
   - dependency-injection
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 6
 ---
 

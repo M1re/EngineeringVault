@@ -3,7 +3,7 @@ title: "LINQ"
 summary: ""
 tags: [csharp, linq, deferred-execution, iqueryable]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 19
 created: 2026-07-09

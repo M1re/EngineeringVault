@@ -3,7 +3,7 @@ title: "Interfaces vs Abstract Classes"
 summary: ""
 tags: [csharp, oop, api-design, interfaces]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 11
 created: 2026-12-06

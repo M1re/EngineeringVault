@@ -2,15 +2,15 @@
 publish: true
 title: LLM Fundamentals
 created: 2026-12-02
-modified: 2026-12-17T20:44:45.742Z
-published: 2026-12-17T20:44:45.742Z
+modified: 2026-12-20T18:57:16.047Z
+published: 2026-12-20T18:57:16.047Z
 tags:
   - llm
   - ai-engineering
   - llm-cost
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 1
 ---
 

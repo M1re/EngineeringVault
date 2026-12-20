@@ -2,8 +2,8 @@
 publish: true
 title: JWT
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.776Z
-published: 2026-12-17T20:44:45.776Z
+modified: 2026-12-20T18:57:16.074Z
+published: 2026-12-20T18:57:16.074Z
 tags:
   - jwt
   - authentication
@@ -11,7 +11,7 @@ tags:
   - web-security
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 4
 ---
 

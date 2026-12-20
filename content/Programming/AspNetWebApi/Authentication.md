@@ -2,15 +2,15 @@
 publish: true
 title: Authentication
 created: 2026-07-09
-modified: 2026-12-20T17:07:52.712Z
-published: 2026-12-20T17:07:52.712Z
+modified: 2026-12-20T18:57:16.058Z
+published: 2026-12-20T18:57:16.058Z
 tags:
   - authentication
   - aspnet-core
   - web-security
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 8
 ---
 

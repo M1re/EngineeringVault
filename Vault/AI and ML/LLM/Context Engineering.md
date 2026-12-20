@@ -3,7 +3,7 @@ title: "Context Engineering"
 summary: ""
 tags: [llm, ai-engineering, ai-agents, context-engineering]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 11
 created: 2026-12-07

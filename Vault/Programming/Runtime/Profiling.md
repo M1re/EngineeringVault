@@ -3,7 +3,7 @@ title: "Profiling"
 summary: ""
 tags: [profiling, performance, diagnostics]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 13
 created: 2026-12-10

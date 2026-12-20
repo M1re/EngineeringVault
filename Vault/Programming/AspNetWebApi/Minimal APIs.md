@@ -3,7 +3,7 @@ title: "Minimal APIs vs Controllers"
 summary: ""
 tags: [aspnet-core, minimal-api, api-design]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 3
 created: 2026-07-09

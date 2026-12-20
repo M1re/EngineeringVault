@@ -3,7 +3,7 @@ title: "Assemblies and Loading"
 summary: ""
 tags: [clr, assembly-loading, plugins]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 9
 created: 2026-07-09

@@ -3,7 +3,7 @@ title: "Chunking"
 summary: ""
 tags: [chunking, rag, embeddings, ai-engineering]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 4
 created: 2026-12-07

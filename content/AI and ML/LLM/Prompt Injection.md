@@ -2,15 +2,15 @@
 publish: true
 title: Prompt Injection
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.745Z
-published: 2026-12-17T20:44:45.745Z
+modified: 2026-12-20T18:57:16.051Z
+published: 2026-12-20T18:57:16.051Z
 tags:
   - llm
   - ai-security
   - prompt-injection
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 13
 ---
 

@@ -3,7 +3,7 @@ title: "Memory Model and volatile"
 summary: ""
 tags: [concurrency, memory-model, lock-free]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 17
 created: 2026-12-10

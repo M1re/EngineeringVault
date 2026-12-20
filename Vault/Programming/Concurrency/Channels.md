@@ -3,7 +3,7 @@ title: "Channels"
 summary: ""
 tags: [concurrency, async, producer-consumer, backpressure]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 16
 created: 2026-12-10

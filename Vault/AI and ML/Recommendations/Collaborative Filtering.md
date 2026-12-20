@@ -3,7 +3,7 @@ title: "Collaborative Filtering"
 summary: ""
 tags: [recommender-systems, collaborative-filtering, matrix-factorization]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 2
 created: 2026-12-07

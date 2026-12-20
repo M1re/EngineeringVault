@@ -3,7 +3,7 @@ title: "Diversity"
 summary: ""
 tags: [recommender-systems, diversity, re-ranking]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 4
 created: 2026-12-07

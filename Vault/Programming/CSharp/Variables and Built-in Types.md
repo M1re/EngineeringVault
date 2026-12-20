@@ -3,7 +3,7 @@ title: "Variables and Built-in Types"
 summary: ""
 tags: [csharp, numeric-types, nullable, overflow]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 1
 created: 2026-12-06

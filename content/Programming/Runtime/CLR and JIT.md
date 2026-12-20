@@ -2,8 +2,8 @@
 publish: true
 title: CLR and JIT
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.772Z
-published: 2026-12-17T20:44:45.772Z
+modified: 2026-12-20T18:57:16.072Z
+published: 2026-12-20T18:57:16.072Z
 tags:
   - clr
   - jit
@@ -11,7 +11,7 @@ tags:
   - trimming
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 8
 ---
 

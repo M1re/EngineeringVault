@@ -3,7 +3,7 @@ title: "Async State Machine"
 summary: ""
 tags: [async, state-machine, compiler, task]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 7
 created: 2026-12-10

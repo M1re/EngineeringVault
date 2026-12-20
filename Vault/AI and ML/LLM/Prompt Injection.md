@@ -3,7 +3,7 @@ title: "Prompt Injection"
 summary: ""
 tags: [llm, ai-security, prompt-injection]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 13
 created: 2026-12-07

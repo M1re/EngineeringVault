@@ -2,15 +2,15 @@
 publish: true
 title: GC Tuning
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.773Z
-published: 2026-12-17T20:44:45.773Z
+modified: 2026-12-20T18:57:16.072Z
+published: 2026-12-20T18:57:16.072Z
 tags:
   - garbage-collection
   - performance
   - containers
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 15
 ---
 

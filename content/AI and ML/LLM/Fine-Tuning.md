@@ -2,8 +2,8 @@
 publish: true
 title: Fine-Tuning
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.742Z
-published: 2026-12-17T20:44:45.742Z
+modified: 2026-12-20T18:57:16.047Z
+published: 2026-12-20T18:57:16.047Z
 tags:
   - llm
   - fine-tuning
@@ -11,7 +11,7 @@ tags:
   - evaluation
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 20
 ---
 

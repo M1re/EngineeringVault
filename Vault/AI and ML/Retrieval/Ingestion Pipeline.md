@@ -3,7 +3,7 @@ title: "Ingestion Pipeline"
 summary: ""
 tags: [rag, embeddings, vector-search, data-pipeline]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 5
 created: 2026-12-07

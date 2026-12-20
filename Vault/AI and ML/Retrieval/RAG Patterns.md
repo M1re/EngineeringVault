@@ -3,7 +3,7 @@ title: "RAG Patterns"
 summary: ""
 tags: [rag, ai-engineering, ai-agents, information-retrieval]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 13
 created: 2026-12-07

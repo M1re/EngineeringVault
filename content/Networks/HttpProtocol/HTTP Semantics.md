@@ -2,15 +2,15 @@
 publish: true
 title: HTTP Semantics
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.752Z
-published: 2026-12-17T20:44:45.752Z
+modified: 2026-12-20T18:57:16.058Z
+published: 2026-12-20T18:57:16.058Z
 tags:
   - http
   - api-design
   - rest
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 2
 ---
 

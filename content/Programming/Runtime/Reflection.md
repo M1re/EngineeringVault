@@ -2,15 +2,15 @@
 publish: true
 title: Reflection
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.775Z
-published: 2026-12-17T20:44:45.775Z
+modified: 2026-12-20T18:57:16.073Z
+published: 2026-12-20T18:57:16.073Z
 tags:
   - reflection
   - clr
   - native-aot
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 11
 ---
 

@@ -3,7 +3,7 @@ title: "Rank Fusion"
 summary: ""
 tags: [hybrid-search, information-retrieval, rank-fusion]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 9
 created: 2026-12-07

@@ -3,7 +3,7 @@ title: "Authorization"
 summary: ""
 tags: [aspnet-core, authorization, security, web-api]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 9
 created: 2026-07-09

@@ -3,7 +3,7 @@ title: "GC Tuning"
 summary: ""
 tags: [garbage-collection, performance, containers]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 15
 created: 2026-12-10

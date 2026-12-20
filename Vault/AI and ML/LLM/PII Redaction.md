@@ -3,7 +3,7 @@ title: "PII Redaction"
 summary: ""
 tags: [llm, pii, data-privacy, ai-security]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 14
 created: 2026-12-07

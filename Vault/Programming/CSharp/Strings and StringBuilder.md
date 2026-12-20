@@ -3,7 +3,7 @@ title: "Strings and StringBuilder"
 summary: ""
 tags: [csharp, strings, globalization, performance]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 3
 created: 2026-12-06

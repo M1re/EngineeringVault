@@ -2,15 +2,15 @@
 publish: true
 title: Idempotency
 created: 2026-07-08
-modified: 2026-12-17T20:44:45.752Z
-published: 2026-12-17T20:44:45.752Z
+modified: 2026-12-20T18:57:16.058Z
+published: 2026-12-20T18:57:16.058Z
 tags:
   - reliability
   - api-design
   - distributed-systems
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 1
 ---
 

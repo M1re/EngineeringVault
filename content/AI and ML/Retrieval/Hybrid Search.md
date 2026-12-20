@@ -2,8 +2,8 @@
 publish: true
 title: Hybrid Search
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.749Z
-published: 2026-12-17T20:44:45.749Z
+modified: 2026-12-20T18:57:16.055Z
+published: 2026-12-20T18:57:16.055Z
 tags:
   - hybrid-search
   - full-text-search
@@ -11,7 +11,7 @@ tags:
   - postgresql
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 7
 ---
 

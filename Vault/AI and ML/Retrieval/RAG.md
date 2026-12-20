@@ -3,7 +3,7 @@ title: "RAG"
 summary: ""
 tags: [rag, grounding, llm, ai-engineering]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 1
 created: 2026-12-07

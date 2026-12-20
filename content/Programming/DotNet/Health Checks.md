@@ -2,8 +2,8 @@
 publish: true
 title: Health Checks
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.771Z
-published: 2026-12-17T20:44:45.771Z
+modified: 2026-12-20T18:57:16.071Z
+published: 2026-12-20T18:57:16.071Z
 tags:
   - health-checks
   - kubernetes
@@ -11,7 +11,7 @@ tags:
   - observability
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 7
 ---
 

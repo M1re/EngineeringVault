@@ -3,7 +3,7 @@ title: "Full-Text Search"
 summary: ""
 tags: [full-text-search, postgresql, information-retrieval]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 8
 created: 2026-12-07

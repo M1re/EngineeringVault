@@ -2,15 +2,15 @@
 publish: true
 title: Profiling
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.774Z
-published: 2026-12-17T20:44:45.774Z
+modified: 2026-12-20T18:57:16.073Z
+published: 2026-12-20T18:57:16.073Z
 tags:
   - profiling
   - performance
   - diagnostics
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 13
 ---
 

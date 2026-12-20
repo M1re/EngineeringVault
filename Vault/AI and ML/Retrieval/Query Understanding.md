@@ -3,7 +3,7 @@ title: "Query Understanding"
 summary: ""
 tags: [query-understanding, ai-engineering, structured-output]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 11
 created: 2026-12-07

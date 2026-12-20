@@ -2,8 +2,8 @@
 publish: true
 title: Error Handling
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.754Z
-published: 2026-12-17T20:44:45.754Z
+modified: 2026-12-20T18:57:16.059Z
+published: 2026-12-20T18:57:16.059Z
 tags:
   - aspnet-core
   - error-handling
@@ -11,7 +11,7 @@ tags:
   - exceptions
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 7
 ---
 

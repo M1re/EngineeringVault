@@ -3,7 +3,7 @@ title: "JSON Serialization"
 summary: ""
 tags: [system-text-json, serialization, aspnet-core, api-design]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 5
 created: 2026-12-15

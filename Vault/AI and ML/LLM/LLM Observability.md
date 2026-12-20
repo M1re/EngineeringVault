@@ -3,7 +3,7 @@ title: "LLM Observability"
 summary: ""
 tags: [llm, observability, opentelemetry, tracing]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 17
 created: 2026-12-07

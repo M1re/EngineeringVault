@@ -3,7 +3,7 @@ title: "Object Pooling"
 summary: ""
 tags: [object-pooling, memory-management, performance]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 6
 created: 2026-12-10

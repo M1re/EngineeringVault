@@ -3,7 +3,7 @@ title: "Model Context Protocol"
 summary: ""
 tags: [llm, ai-agents, mcp]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 10
 created: 2026-12-07

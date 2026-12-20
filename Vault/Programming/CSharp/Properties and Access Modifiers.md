@@ -3,7 +3,7 @@ title: "Properties and Access Modifiers"
 summary: ""
 tags: [csharp, properties, encapsulation, api-design]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 8
 created: 2026-12-06

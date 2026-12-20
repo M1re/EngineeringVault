@@ -3,7 +3,7 @@ title: "Inheritance and Polymorphism"
 summary: ""
 tags: [csharp, oop, polymorphism, api-design]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 10
 created: 2026-12-06

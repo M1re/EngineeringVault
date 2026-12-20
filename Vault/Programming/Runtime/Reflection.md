@@ -3,7 +3,7 @@ title: "Reflection"
 summary: ""
 tags: [reflection, clr, native-aot]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 11
 created: 2026-07-09

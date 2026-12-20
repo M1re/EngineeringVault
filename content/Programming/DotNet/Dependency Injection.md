@@ -2,15 +2,15 @@
 publish: true
 title: Dependency Injection
 created: 2026-07-09
-modified: 2026-12-20T17:53:26.954Z
-published: 2026-12-20T17:53:26.954Z
+modified: 2026-12-20T18:57:16.070Z
+published: 2026-12-20T18:57:16.070Z
 tags:
   - dependency-injection
   - aspnet-core
   - service-lifetime
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 2
 ---
 

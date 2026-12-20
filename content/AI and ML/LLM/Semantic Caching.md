@@ -2,8 +2,8 @@
 publish: true
 title: Semantic Caching
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.746Z
-published: 2026-12-17T20:44:45.746Z
+modified: 2026-12-20T18:57:16.052Z
+published: 2026-12-20T18:57:16.052Z
 tags:
   - llm
   - caching
@@ -11,7 +11,7 @@ tags:
   - vector-search
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 16
 ---
 

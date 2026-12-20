@@ -3,7 +3,7 @@ title: "Immutable Collections"
 summary: ""
 tags: [csharp, immutability, collections, thread-safety]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 23
 created: 2026-12-10

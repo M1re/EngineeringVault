@@ -2,8 +2,8 @@
 publish: true
 title: Recommendation Pipeline
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.747Z
-published: 2026-12-17T20:44:45.747Z
+modified: 2026-12-20T18:57:16.053Z
+published: 2026-12-20T18:57:16.053Z
 tags:
   - recommender-systems
   - ml-serving
@@ -11,7 +11,7 @@ tags:
   - two-tower
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 3
 ---
 

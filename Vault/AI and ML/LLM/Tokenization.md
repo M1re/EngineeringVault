@@ -3,7 +3,7 @@ title: "Tokenization"
 summary: ""
 tags: [llm, tokenization, llm-cost]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 2
 created: 2026-12-07

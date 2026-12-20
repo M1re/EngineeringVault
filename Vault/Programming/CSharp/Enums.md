@@ -3,7 +3,7 @@ title: "Enums"
 summary: ""
 tags: [csharp, enums, serialization, ef-core]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 6
 created: 2026-12-06

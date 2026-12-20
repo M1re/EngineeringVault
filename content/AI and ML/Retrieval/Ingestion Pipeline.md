@@ -2,8 +2,8 @@
 publish: true
 title: Ingestion Pipeline
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.749Z
-published: 2026-12-17T20:44:45.749Z
+modified: 2026-12-20T18:57:16.055Z
+published: 2026-12-20T18:57:16.055Z
 tags:
   - rag
   - embeddings
@@ -11,7 +11,7 @@ tags:
   - data-pipeline
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 5
 ---
 

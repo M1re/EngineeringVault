@@ -2,8 +2,8 @@
 publish: true
 title: CORS
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.753Z
-published: 2026-12-17T20:44:45.753Z
+modified: 2026-12-20T18:57:16.059Z
+published: 2026-12-20T18:57:16.059Z
 tags:
   - cors
   - aspnet-core
@@ -11,7 +11,7 @@ tags:
   - http
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 10
 ---
 

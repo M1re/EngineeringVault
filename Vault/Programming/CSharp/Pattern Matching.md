@@ -3,7 +3,7 @@ title: "Pattern Matching"
 summary: ""
 tags: [csharp, pattern-matching, control-flow]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 20
 created: 2026-07-09

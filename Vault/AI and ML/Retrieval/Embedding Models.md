@@ -3,7 +3,7 @@ title: "Embedding Models"
 summary: ""
 tags: [embeddings, vector-search, ai-engineering]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 3
 created: 2026-12-07

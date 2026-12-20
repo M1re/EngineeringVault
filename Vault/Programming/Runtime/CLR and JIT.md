@@ -3,7 +3,7 @@ title: "CLR and JIT"
 summary: ""
 tags: [clr, jit, native-aot, trimming]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 8
 created: 2026-07-09

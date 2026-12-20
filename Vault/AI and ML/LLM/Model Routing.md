@@ -3,7 +3,7 @@ title: "Model Routing"
 summary: ""
 tags: [llm, llm-cost, model-routing]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 18
 created: 2026-12-07

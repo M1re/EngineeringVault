@@ -3,7 +3,7 @@ title: "Error Handling"
 summary: ""
 tags: [aspnet-core, error-handling, api-design, exceptions]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 7
 created: 2026-12-10

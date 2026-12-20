@@ -3,7 +3,7 @@ title: "Middleware Pipeline"
 summary: ""
 tags: [aspnet-core, middleware, http-pipeline]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 1
 created: 2026-07-09

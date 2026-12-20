@@ -3,7 +3,7 @@ title: "Records"
 summary: ""
 tags: [csharp, immutability, equality, serialization]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 12
 created: 2026-07-09

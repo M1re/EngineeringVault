@@ -2,15 +2,15 @@
 publish: true
 title: Full-Text Search
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.749Z
-published: 2026-12-17T20:44:45.749Z
+modified: 2026-12-20T18:57:16.054Z
+published: 2026-12-20T18:57:16.054Z
 tags:
   - full-text-search
   - postgresql
   - information-retrieval
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 8
 ---
 

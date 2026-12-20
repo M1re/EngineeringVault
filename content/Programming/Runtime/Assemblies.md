@@ -2,15 +2,15 @@
 publish: true
 title: Assemblies and Loading
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.772Z
-published: 2026-12-17T20:44:45.772Z
+modified: 2026-12-20T18:57:16.071Z
+published: 2026-12-20T18:57:16.071Z
 tags:
   - clr
   - assembly-loading
   - plugins
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 9
 ---
 

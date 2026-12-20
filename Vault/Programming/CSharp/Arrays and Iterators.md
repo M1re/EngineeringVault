@@ -3,7 +3,7 @@ title: "Arrays and Iterators"
 summary: ""
 tags: [csharp, iterators, collections, deferred-execution]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 4
 created: 2026-12-06

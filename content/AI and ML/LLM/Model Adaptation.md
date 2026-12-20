@@ -2,8 +2,8 @@
 publish: true
 title: Model Adaptation
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.744Z
-published: 2026-12-17T20:44:45.744Z
+modified: 2026-12-20T18:57:16.049Z
+published: 2026-12-20T18:57:16.049Z
 tags:
   - llm
   - ai-engineering
@@ -11,7 +11,7 @@ tags:
   - self-hosting
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 19
 ---
 

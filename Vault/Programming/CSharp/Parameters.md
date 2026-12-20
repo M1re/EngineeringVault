@@ -3,7 +3,7 @@ title: "Parameters"
 summary: ""
 tags: [csharp, parameters, api-design, performance]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 5
 created: 2026-12-06

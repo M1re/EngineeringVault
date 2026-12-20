@@ -3,7 +3,7 @@ title: "Semantic Caching"
 summary: ""
 tags: [llm, caching, llm-cost, vector-search]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 16
 created: 2026-12-07

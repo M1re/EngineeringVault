@@ -2,8 +2,8 @@
 publish: true
 title: Vector Search
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.751Z
-published: 2026-12-17T20:44:45.751Z
+modified: 2026-12-20T18:57:16.057Z
+published: 2026-12-20T18:57:16.057Z
 tags:
   - embeddings
   - vector-search
@@ -11,7 +11,7 @@ tags:
   - ai-engineering
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 2
 ---
 

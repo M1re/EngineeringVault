@@ -3,7 +3,7 @@ title: "LLM Evaluation"
 summary: ""
 tags: [llm, evaluation, search-quality]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 1
 created: 2026-12-07

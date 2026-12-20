@@ -2,8 +2,8 @@
 publish: true
 title: Authorization
 created: 2026-07-09
-modified: 2026-12-20T17:07:52.711Z
-published: 2026-12-20T17:07:52.711Z
+modified: 2026-12-20T18:57:16.059Z
+published: 2026-12-20T18:57:16.059Z
 tags:
   - aspnet-core
   - authorization
@@ -11,7 +11,7 @@ tags:
   - web-api
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 9
 ---
 

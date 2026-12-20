@@ -3,7 +3,7 @@ title: "Model Adaptation"
 summary: ""
 tags: [llm, ai-engineering, fine-tuning, self-hosting]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 19
 created: 2026-12-07

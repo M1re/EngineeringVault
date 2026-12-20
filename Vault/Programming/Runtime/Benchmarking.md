@@ -3,7 +3,7 @@ title: "Benchmarking"
 summary: ""
 tags: [performance, benchmarking, diagnostics]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 12
 created: 2026-12-10

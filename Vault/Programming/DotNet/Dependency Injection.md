@@ -3,7 +3,7 @@ title: "Dependency Injection"
 summary: ""
 tags: [dependency-injection, aspnet-core, service-lifetime]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 2
 created: 2026-07-09

@@ -3,7 +3,7 @@ title: "const vs readonly"
 summary: ""
 tags: [constants, immutability, versioning]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 9
 created: 2026-07-19

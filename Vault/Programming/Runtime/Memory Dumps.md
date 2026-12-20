@@ -3,7 +3,7 @@ title: "Memory Dumps"
 summary: ""
 tags: [diagnostics, memory-leaks, garbage-collection, sos]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 14
 created: 2026-12-10

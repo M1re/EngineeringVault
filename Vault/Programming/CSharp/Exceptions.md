@@ -3,7 +3,7 @@ title: "Exceptions"
 summary: ""
 tags: [csharp, exceptions, error-handling]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 14
 created: 2026-07-09

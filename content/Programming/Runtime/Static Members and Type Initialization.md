@@ -2,8 +2,8 @@
 publish: true
 title: Static Members and Type Initialization
 created: 2026-12-06
-modified: 2026-12-17T20:44:45.775Z
-published: 2026-12-17T20:44:45.775Z
+modified: 2026-12-20T18:57:16.073Z
+published: 2026-12-20T18:57:16.073Z
 tags:
   - clr
   - type-initialization
@@ -11,7 +11,7 @@ tags:
   - thread-safety
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 10
 ---
 

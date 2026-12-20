@@ -3,7 +3,7 @@ title: "Type Conversions"
 summary: ""
 tags: [csharp, type-conversions, parsing, boxing]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 2
 created: 2026-12-06

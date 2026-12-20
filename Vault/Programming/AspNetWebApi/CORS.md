@@ -3,7 +3,7 @@ title: "CORS"
 summary: ""
 tags: [cors, aspnet-core, web-security, http]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 10
 created: 2026-07-09

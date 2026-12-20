@@ -3,7 +3,7 @@ title: "Value vs Reference Types"
 summary: ""
 tags: [value-types, reference-types, boxing, equality]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 1
 created: 2026-07-09

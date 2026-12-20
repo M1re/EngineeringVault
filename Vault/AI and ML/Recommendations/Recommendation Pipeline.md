@@ -3,7 +3,7 @@ title: "Recommendation Pipeline"
 summary: ""
 tags: [recommender-systems, ml-serving, feature-store, two-tower]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 3
 created: 2026-12-07

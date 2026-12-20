@@ -3,7 +3,7 @@ title: "LLM-as-a-Judge"
 summary: ""
 tags: [llm, evaluation, llm-as-a-judge]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 3
 created: 2026-12-07

@@ -3,7 +3,7 @@ title: "LLM Security"
 summary: ""
 tags: [llm, ai-security, prompt-injection, pii]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 12
 created: 2026-12-07

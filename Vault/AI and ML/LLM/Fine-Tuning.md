@@ -3,7 +3,7 @@ title: "Fine-Tuning"
 summary: ""
 tags: [llm, fine-tuning, ai-engineering, evaluation]
 format: focused
-status: in-progress
+status: new
 publish: true
 order: 20
 created: 2026-12-07

@@ -2,8 +2,8 @@
 publish: true
 title: Prompt Techniques
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.745Z
-published: 2026-12-17T20:44:45.745Z
+modified: 2026-12-20T18:57:16.051Z
+published: 2026-12-20T18:57:16.051Z
 tags:
   - llm
   - ai-engineering
@@ -11,7 +11,7 @@ tags:
   - chain-of-thought
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 6
 ---
 

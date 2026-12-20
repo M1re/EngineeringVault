@@ -2,8 +2,8 @@
 publish: true
 title: LLM Observability
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.743Z
-published: 2026-12-17T20:44:45.743Z
+modified: 2026-12-20T18:57:16.048Z
+published: 2026-12-20T18:57:16.048Z
 tags:
   - llm
   - observability
@@ -11,7 +11,7 @@ tags:
   - tracing
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 17
 ---
 

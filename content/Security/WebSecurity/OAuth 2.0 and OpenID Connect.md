@@ -2,8 +2,8 @@
 publish: true
 title: OAuth 2.0 and OpenID Connect
 created: 2026-12-10
-modified: 2026-12-17T20:44:45.776Z
-published: 2026-12-17T20:44:45.776Z
+modified: 2026-12-20T18:57:16.074Z
+published: 2026-12-20T18:57:16.074Z
 tags:
   - oauth
   - openid-connect
@@ -11,7 +11,7 @@ tags:
   - authorization
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 3
 ---
 

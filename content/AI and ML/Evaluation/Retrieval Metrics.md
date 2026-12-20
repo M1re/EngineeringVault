@@ -2,15 +2,15 @@
 publish: true
 title: Retrieval Metrics
 created: 2026-12-07
-modified: 2026-12-17T20:44:45.740Z
-published: 2026-12-17T20:44:45.740Z
+modified: 2026-12-20T18:57:16.045Z
+published: 2026-12-20T18:57:16.045Z
 tags:
   - evaluation
   - search-quality
   - information-retrieval
 summary: ""
 format: focused
-status: in-progress
+status: new
 order: 2
 ---
 
