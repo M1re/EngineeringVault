@@ -25,7 +25,7 @@ locks) are new to them too.
    on its own: a reader who skipped the one before still follows it, so it never leans on an
    earlier diagram or example (repeat one short sentence of context instead). A `###` is part of
    its `##`, may lean on it, and is also named as a concept, never `Why…`. As many `##` topic
-   sections as the topic needs, at most 9 (the validator refuses more); never fill up to the limit.
+   sections as the topic needs, at most six, like the exemplars; never fill up to the limit.
    A note answers only its own scope in `docs/topic-map.md`. What a neighbouring note's scope
    names stays out, apart from one plain sentence where the reader needs it; what does not fit
    goes to another note through the map, never squeezed in.
