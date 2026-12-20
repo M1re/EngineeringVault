@@ -2,8 +2,8 @@
 publish: true
 title: Middleware Pipeline
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.755Z
-published: 2026-12-17T20:44:45.755Z
+modified: 2026-12-20T17:07:52.711Z
+published: 2026-12-20T17:07:52.711Z
 tags:
   - aspnet-core
   - middleware

@@ -27,8 +27,8 @@ proposals in batches; no file is created for a proposal without the author's yes
 Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and their deep parts moved into the notes below.
 - **Asynchronous Execution** (why async frees threads, what `await` does step by step and where the code after it runs, the state machine in outline (`MoveNext`, the `IsCompleted` fast path, struct vs class), exceptions and `async void`) — DONE (file `Async and Await`)
   - Async State Machine (what the compiler generates for an `async` method and what it costs: the generated code in full, its states and how it resumes, the awaiter pattern that makes any type awaitable, the method builder, why the state machine gets boxed when the method first suspends, allocations per call) — REWRITE
-  - Task and TaskScheduler (what a `Task` is, a promise of a result that ends in one of three states, and who decides where its code runs: when `Task.Run` helps and when it only wastes a thread, `TaskScheduler` and limiting parallelism, `StartNew` traps, waiting for many tasks with `WhenAll` / `WhenAny`, making your own task with `TaskCompletionSource`, what happens to an exception nobody awaits) — REWRITE
-  - ValueTask (why an async method that usually finishes at once still allocates a `Task`, and how `ValueTask<T>` avoids it: what it holds, reusable operation objects and the pooling builder, why it may be awaited only once and never cached, when it is worth choosing) — REWRITE
+  - Task and TaskScheduler (what a `Task` is and who decides where its code runs: `Task.Run` and when it wastes a thread, `TaskScheduler`, waiting for many tasks, exceptions nobody awaits) — REWRITE
+  - ValueTask (why an async method that usually finishes synchronously still allocates a `Task`, and how `ValueTask<T>` avoids it: what it holds, the await-once rule, when to choose it) — REWRITE
   - CancellationToken (cooperative cancellation, `OperationCanceledException` and the `Canceled` state, callbacks, linked tokens, timeouts, request cancellation in ASP.NET Core, graceful shutdown of a background worker) — DONE
   - SynchronizationContext and ConfigureAwait (where the code after `await` runs in each app model, `ConfigureAwait(false)`, the UI deadlock on `.Result`, libraries vs apps, `ConfigureAwaitOptions` and `Task.Yield`, ExecutionContext and `AsyncLocal`) — DONE
   - Async Streams (how to produce and consume items that arrive one by one over time without waiting for all of them: what `IAsyncEnumerable<T>` is and how a method returns one, reading a stream with `await foreach`, cancelling a stream) — REWRITE
@@ -48,7 +48,7 @@ Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and t
 
 ### Runtime — P1
 Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Performance Diagnostics were merged into their notes and deleted (aliases on the index keep the old URLs).
-- Value vs Reference Types (what changes when a variable holds the value itself or a reference to it: copying on assignment and in arguments, boxing and where it hides, mutable struct traps, choosing a struct or a class) — REWRITE
+- Value vs Reference Types (what changes when a variable holds the value itself or a reference to it: copying on assignment, boxing, mutable struct traps, choosing a struct or a class) — REWRITE
 - Stack vs Heap (where values live, stack frames, allocation cost, stack overflow, escape analysis) — DONE
 - Garbage Collection (how the GC finds and frees objects: generations, mark and compact, LOH, pauses, workstation vs server GC) — DONE
 - IDisposable and Finalizers (unmanaged resources and the connection pool, `using`, finalizers and the finalization queue, the dispose pattern and `SuppressFinalize`, `SafeHandle`, ownership in DI, `IAsyncDisposable`, premature disposal) — DONE

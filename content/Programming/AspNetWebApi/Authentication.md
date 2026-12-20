@@ -2,8 +2,8 @@
 publish: true
 title: Authentication
 created: 2026-07-09
-modified: 2026-12-17T20:44:45.753Z
-published: 2026-12-17T20:44:45.753Z
+modified: 2026-12-20T17:07:52.712Z
+published: 2026-12-20T17:07:52.712Z
 tags:
   - authentication
   - aspnet-core

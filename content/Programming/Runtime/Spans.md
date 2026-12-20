@@ -2,8 +2,8 @@
 publish: true
 title: Span and Memory
 created: 2026-07-09
-modified: 2026-12-19T22:09:13.945Z
-published: 2026-12-19T22:09:13.945Z
+modified: 2026-12-20T17:07:52.706Z
+published: 2026-12-20T17:07:52.706Z
 tags:
   - span
   - memory-management
