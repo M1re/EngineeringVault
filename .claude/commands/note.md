@@ -12,16 +12,16 @@ You run the process; a fresh writer agent writes. Keep the writer's context smal
 the files its prompt names, the way a model in a clean browser chat would.
 
 1. **Find the file.** Glob `Vault/` by name; `<slug>` is the file name in kebab-case. If it exists,
-   read ONLY its frontmatter and keep `created`, `publish`, `order`, `tags`. Move the old file
+   read ONLY its frontmatter and keep `title`, `aliases`, `created`, `publish`, `order`, `tags`. Move the old file
    unread, and every older file of `.notes-work/<slug>/` except `traps.md`, out of the repository
-   to `~/.notes-archive/<slug>/`, so no agent sees an earlier version.
+   to `~/.notes-archive/<slug>/<date>/`, so no agent sees an earlier version.
    Then create the file from `Vault/Templates/Concept Note.md` without its first (Templater) line,
    with `title`, `created`, `publish`, `order`, `tags`, `status: in-progress` (a new note: today,
    `publish: false`, the next `order` in its folder, in the topic folder that fits). The exemplars are frozen copies in `.claude/`
    (`note-exemplar.md`, `note-exemplar-collections.md`); never edit them with this command.
    **Scope:** first fix the map. If this note's own scope is over 30 words, shorten it: one plain
    how/why question and a few short sub-topics, 12–30 words, like Garbage Collection's; drop
-   sub-topics rather than keep them all, first any sub-topic a neighbour's scope already names. Every neighbour needs a scope: the parentheses right after
+   sub-topics rather than keep them all, first the ones interviews ask least; a neighbour's overlap only breaks ties. Every neighbour needs a scope: the parentheses right after
    the title, before its status marker (parentheses after the marker are not a scope). If one has
    none (skip `MERGE` lines), write one short line for it (from its title and the block; never read
    that note). Then, from `docs/topic-map.md`, copy into `.notes-work/<slug>/scope.md` the whole
@@ -52,7 +52,9 @@ the files its prompt names, the way a model in a clean browser chat would.
    a few short sub-topics, 12–30 words), add a `## Queue` line for each question sent to an
    existing note whose scope does not already name it, and a `## Proposals` line for each new note (a proposal whose title is already
    in the map becomes a Queue line), and delete the Queue lines this
-   note took or dropped. Change nothing else in the map beyond step 1's neighbour scopes, and no other note.
+   note took or dropped. Set this note's marker to REVIEW in `docs/topic-map.md` and
+   `docs/top-50.md`; only the author sets DONE. Change nothing else in the map beyond step 1's
+   neighbour scopes, and no other note.
 8. **Report** in Russian, short: the path, what the checks found, what changed, anything left
    unfixed, and every line added to the topic map. Send the note with SendUserFile (attach), or
    give its absolute path if that tool is missing. Keep `status: in-progress` until the author
@@ -69,7 +71,9 @@ this file, run the rules-conflict check once.
 > the repository root): `.claude/note-standard.md`, `.claude/note-exemplar.md`,
 > `.claude/note-exemplar-collections.md`, `.claude/terms.md`, `.notes-work/<slug>/scope.md`
 > and the note file `<path>` (frontmatter and an empty
-> skeleton). Read no other vault note and nothing else in `.claude/`; load no skill.
+> skeleton). Read no other vault note and nothing else in `.claude/`, never git history or
+> `~/.notes-archive/`, and never this vault's site, GitHub repository or `content/`; load no skill:
+> the note is written from scratch. The caller runs the checks and records the receipt; do neither.
 > The scope in parentheses on the `THIS NOTE:` line of `scope.md` bounds the note; it is not a list of sections to fill.
 > The other notes in `scope.md` are neighbours: what their scopes name stays out of this note,
 > apart from one plain sentence where the reader needs it; a sub-topic this note's own scope
@@ -103,7 +107,9 @@ this file, run the rules-conflict check once.
 > root), then the plan `.notes-work/<slug>/plan.md`. You did not write it; do not edit it or check
 > facts. The note will be written from this plan, so say now what to cut for it to read as easily
 > as the exemplars. Name every question interviewers rarely ask; every section the `THIS NOTE:`
-> scope does not need or a neighbour's scope names; every section with more than two new terms or
+> scope does not need or a neighbour's scope names (a sub-topic this note's own scope names
+> stays); every section with more than two new terms (the members of one set the section
+> compares count as one) or
 > a term its point does not need; every opening sentence that is not short and plain; every API,
 > analyzer, version or internal detail that changes no decision; more sections than the
 > exemplars have, more than about five diagrams, or more than six interview questions in the plan. For each, say what to cut or merge (cutting beats

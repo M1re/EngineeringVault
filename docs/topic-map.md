@@ -6,7 +6,7 @@ every bullet is a note). There are no hub notes. A note indented under another g
 part of it. A topic's big picture is the overview in its `index.md`, at most
 100 words.
 
-Markers: **DONE** — written, reviewed, `status: done` · **NEW** — no file yet · **STUB** — an empty `new` stub exists · **REWRITE** — a written
+Markers: **DONE** — written, reviewed, `status: done` · **NEW** — no file yet · **STUB** — an empty `new` stub exists · **REVIEW** — written by `/note`, waiting for the author to read it · **REWRITE** — a written
 note exists and is rewritten by the pipeline · **MERGE** — folded into another note or into the topic
 overview, the file is deleted (an `aliases` entry keeps its old URL) · **MOVE** — the file moves to another folder.
 
