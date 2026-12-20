@@ -49,6 +49,17 @@ export function noteHash(root, repoPath) {
   return createHash("sha256").update(stable).digest("hex");
 }
 
+/** A note still marked `status: new` in its frontmatter: an empty stub or skeleton. */
+export function isUnwritten(root, repoPath) {
+  try {
+    const text = readFileSync(join(root, repoPath), "utf8").replace(/\r\n/g, "\n");
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    return !!fm && /^status:\s*["']?new["']?\s*$/m.test(fm[1]);
+  } catch {
+    return false;
+  }
+}
+
 const statePath = (root) => join(root, ".claude", "state", "review.json");
 
 export function readState(root) {
@@ -77,6 +88,7 @@ export function pendingReviews(root, sessionId) {
   return notes.filter((n) => {
     const hash = noteHash(root, n);
     if (hash === null) return false; // deleted or renamed away — nothing left to review
+    if (isUnwritten(root, n)) return false; // `status: new` stub or skeleton — no text to review
     return state.receipts[n]?.hash !== hash;
   });
 }
