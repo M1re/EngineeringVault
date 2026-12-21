@@ -4,9 +4,10 @@ Write like the two exemplars the author liked: `.claude/note-exemplar.md` (Stack
 `.claude/note-exemplar-collections.md` (Collections Internals, frozen). Copy their voice, rhythm and the way facts
 connect, not their wording. A section of the note should sit inside an exemplar unnoticed. On
 voice, rhythm and how facts connect they matter more than this page: if a rule and an exemplar
-disagree there, the exemplar wins and the rule is fixed. Rules 2, 3, 4, 5, 6, 9 and 10 are
-newer and win over the exemplars on these points: (sections that lean on earlier ones, `Why…`
-subsection headings, numbers, text drawings of flows, text-diagram characters). Keep this page this short.
+disagree there, the exemplar wins and the rule is fixed. The rules are newer and win over the
+exemplars on these points: sections that lean on earlier ones, `Why…` subsection headings, a `##`
+heading that is a claim, numbers, text drawings of flows, text-diagram characters, a term named
+before its example, more than two new terms in a section. Keep this page this short.
 
 **Goal.** After one read, the reader can retell the topic and answer senior / tech lead interview
 questions on it. The reader is an experienced .NET developer, new to this topic; SQL internals (pages, indexes,
@@ -27,7 +28,8 @@ locks) are new to them too.
    its `##`, may lean on it, and is also named as a concept, never `Why…`. As many `##` topic
    sections as the topic needs, at most 9 (the validator refuses more); never fill up to the limit.
    A note answers only its own scope in `docs/topic-map.md`. What a neighbouring note's scope
-   names stays out, apart from one plain sentence where the reader needs it; what does not fit
+   names stays out, unless this note's own scope names it too, apart from one plain sentence
+   where the reader needs it; what does not fit
    goes to another note through the map, never squeezed in.
 3. **The point comes first.** A section opens with one short plain sentence that says, without the
    new term, what problem the thing solves or what is true about it.
@@ -38,8 +40,8 @@ locks) are new to them too.
    the section's point does not need is not named at all: leaving it out beats explaining it. The
    members of one set the section compares (levels, anomalies, options), each with what it does in its own row
    or bullet, count as one term; every member an interview asks about stays. A
-   new term gets its plain meaning in the same sentence (or the one right before it): «JIT умеет
-   делать escape analysis — проверять, «убегает» ли объект из метода». Show before you name: when
+   new term gets its plain meaning in the same sentence (or the one right before it): «Длина массива
+   называется capacity — сколько элементов влезет без перестройки». Show before you name: when
    the meaning is a structure or a mechanism, a small example with real values (rows, keys, code)
    comes first and the term names what the reader just saw; a meaning is never built from other
    new terms. Terms every .NET developer knows need no meaning.
@@ -52,8 +54,8 @@ locks) are new to them too.
    changes a decision; otherwise name the quality («широкий»,
    «случайный»).
 6. **Tables and diagrams over code.** A table for comparisons. A diagram for each main mechanism, structure or
-   sequence of steps of the note (the author remembers diagrams best), about four or five in a
-   note, not one per section; the rest stay in prose or a table. A diagram of a structure (a tree, levels)
+   sequence of steps of the note (the author remembers diagrams best), at most five in a
+   note, never one per section; the rest stay in prose or a table. A diagram of a structure (a tree, levels)
    shows its shape, several levels and branches, and marks the path the example takes. Trees, flows, sequences and states are ```mermaid;
    ```text only for a small table of values, lined up, with plain box and arrow characters (`│ ─ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼`, `-->`, `<--`), never `═ ║ ⇄` or other symbols whose width depends on the font. A diagram shows what
    lies inside (rows, values, keys, threads, states), labels up to four words. Code only where

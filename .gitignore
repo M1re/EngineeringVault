@@ -37,5 +37,8 @@ Vault/.obsidian/plugins/quartz-syncer/data.json
 .quartz/
 quartz/cli/tui/dist/
 
-# /write-note pipeline work folders (facts, plans, drafts)
+# /note work folders (scope, plan, traps, old versions)
 .notes-work/
+
+# Qard flashcard study backups, written by the plugin on every session
+Vault/.obsidian/plugins/qard/study-backups/

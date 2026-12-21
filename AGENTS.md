@@ -17,7 +17,7 @@ and are published with **Quartz** (via **Quartz Syncer**) on GitHub Pages.
 ## Writing notes
 
 How a concept note reads: `.claude/note-standard.md` and its two exemplars, nothing else. How a
-note is written and checked: `/note` (`.claude/commands/note.md`), workflow v4.
+note is written and checked: `/note` (`.claude/commands/note.md`), workflow v4.1.
 
 ## Repository layout
 
