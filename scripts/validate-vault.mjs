@@ -410,6 +410,8 @@ function checkFolderNote(file, fm, content) {
 }
 
 const files = [...walk(VAULT)]
+// `node scripts/validate-vault.mjs <file.md>` checks that one file as a concept note (a draft outside Vault/).
+const only = process.argv[2] ? path.resolve(process.argv[2]) : null
 for (const file of files) {
   const rel = path.relative(VAULT, file).replace(/\\/g, "/").replace(/\.md$/, "")
   NOTE_NAMES.set(rel.toLowerCase(), rel)
@@ -417,7 +419,7 @@ for (const file of files) {
 }
 
 let count = 0
-for (const file of files) {
+for (const file of only ? [only] : files) {
   count++
   const text = readFileSync(file, "utf8")
   if (!text.startsWith("---")) {

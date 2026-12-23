@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 306" width="700" height="306" font-family="Segoe UI, Arial, sans-serif">
+<title>Элемент списка отдаёт копию struct: меняется копия, а не список</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="305" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<rect x="24" y="24" width="250" height="206" rx="10" fill="#F6F6F6" stroke="#878787"/>
+<text x="40" y="52" font-size="15" font-weight="600" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">List&lt;Point&gt; points</text>
+<text x="40" y="73" font-size="13" fill="#5E5E5E">Point — это struct</text>
+<rect x="40" y="92" width="218" height="46" rx="6" fill="#E1F5EE" stroke="#0F6E56"/><text x="149" y="120" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#04342C">points[0]: X = 1</text>
+<rect x="40" y="160" width="218" height="46" rx="6" fill="#E1F5EE" stroke="#0F6E56"/><text x="149" y="188" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#04342C">points[1]: X = 2</text>
+<circle cx="296" cy="84" r="12" fill="#534AB7"/><text x="296" y="89" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">1</text>
+<text x="316" y="89" font-size="14" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">var p = points[0];</text>
+<line x1="264" y1="115" x2="464" y2="115" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="364" y="136" text-anchor="middle" font-size="13" fill="#5E5E5E">в p попадает копия</text>
+<rect x="472" y="92" width="204" height="46" rx="6" fill="#E1F5EE" stroke="#0F6E56"/><text x="574" y="120" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#04342C">Point p: X = 1</text>
+<line x1="574" y1="144" x2="574" y2="204" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="596" cy="173" r="12" fill="#534AB7"/><text x="596" y="178" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">2</text>
+<text x="616" y="178" font-size="14" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">p.X = 5;</text>
+<rect x="472" y="212" width="204" height="46" rx="6" fill="#FAECE7" stroke="#993C1D"/><text x="574" y="240" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#4A1B0C">Point p: X = 5</text>
+<text x="574" y="280" text-anchor="middle" font-size="13" fill="#5E5E5E">изменилась только копия</text>
+<circle cx="36" cy="275" r="12" fill="#534AB7"/><text x="36" y="280" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">3</text>
+<text x="56" y="280" font-size="14" fill="#2C2C2C">В списке по-прежнему <tspan font-family="Consolas, Menlo, monospace">points[0].X == 1</tspan></text>
+</svg>

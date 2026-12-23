@@ -44,7 +44,7 @@ Overview in `Concurrency/index.md`; the two hub-sized notes were rewritten and t
 
 ### Runtime — P1
 Overview in `Runtime/index.md`; the hubs Memory Management, CLR Execution and Performance Diagnostics were merged into their notes and deleted (aliases on the index keep the old URLs).
-- Value vs Reference Types (what changes when a variable holds the value itself or a reference to it: copying on assignment, boxing, mutable struct traps, choosing a struct or a class) — STUB
+- Value vs Reference Types (what a variable of a value type and of a reference type holds, and what follows from it: copying, comparing, boxing, choosing a struct or a class) — DONE
 - Stack vs Heap (where values live, stack frames, allocation cost, stack overflow, escape analysis) — DONE
 - Garbage Collection (how the GC finds and frees objects: generations, mark and compact, LOH, pauses, workstation vs server GC) — DONE
 - IDisposable and Finalizers (unmanaged resources and the connection pool, `using`, finalizers and the finalization queue, the dispose pattern and `SuppressFinalize`, `SafeHandle`, ownership in DI, `IAsyncDisposable`, premature disposal) — DONE
@@ -80,7 +80,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - Configuration and Options (where a setting's value comes from and how it reaches your code as a typed, validated object: configuration providers and which one wins, binding a section to an options class, validating options at startup, `IOptions` vs `IOptionsSnapshot` vs `IOptionsMonitor` and seeing a change without a restart) — STUB
   - Logging (how a .NET app writes logs and decides which of them to keep: `ILogger` and categories, log levels and filters per category in configuration, logging providers and where the logs go, the cost of a log call and `[LoggerMessage]`) — STUB
   - Background Services (how to run work in the background of a web app and stop it cleanly: `IHostedService` vs `BackgroundService`, what happens when `ExecuteAsync` throws, using scoped services such as `DbContext` from a background loop, stopping on shutdown) — STUB
-  - Health Checks (how an ASP.NET Core app reports whether it and its dependencies are healthy: registering health checks and mapping their endpoints, separate liveness and readiness endpoints by tags, checking the database and other dependencies, why a liveness check must not depend on them, health statuses and the HTTP codes they return) — STUB
+  - Health Checks (how an app reports whether it can work and take traffic, and what the platform does with the answer: liveness and readiness, checking the database and other dependencies, statuses and HTTP codes) — STUB
   - HttpClient Factory (why creating an `HttpClient` per request breaks a service and how the factory fixes it: socket exhaustion and stale DNS, named and typed clients, handler lifetime and pooling, adding delegating handlers and a resilience pipeline to a client) — STUB
 
 ### ASP.NET Core — P1
@@ -114,7 +114,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
 ## Data Persistence — P1
 - **Relational Databases** — MERGE: the empty hub stub is deleted, the overview goes to `RelationalDatabases/index.md` (folder `Data Persistence/RelationalDatabases`). Examples use SQL Server (T-SQL). The author is new to SQL: the topic starts from the basics.
   - SQL Basics (how a SQL query picks and orders rows: `SELECT` and `WHERE`, `ORDER BY`, paging with `TOP` and `OFFSET … FETCH`, why `NULL` brings three-valued logic, the logical order in which the parts of a query run) — STUB
-  - Joins (how to combine rows from several tables and what happens to rows without a match: `INNER`, `LEFT`, `RIGHT`, `FULL` and `CROSS` joins, why a condition in `WHERE` turns a `LEFT JOIN` into an inner one, joining a table to itself, finding rows with no match by an anti-join, `CROSS APPLY` and `OUTER APPLY`) — STUB
+  - Joins (how to combine rows from two tables: which rows `INNER`, `LEFT`, `RIGHT`, `FULL` and `CROSS` joins keep and when to use each) — DONE
   - Window Functions and CTE (how to compute over related rows without collapsing them and how to split a query into named steps: `OVER` with `PARTITION BY` and `ORDER BY`, `ROW_NUMBER` vs `RANK` vs `DENSE_RANK`, `LAG` and `LEAD`, running totals, top-N per group, CTEs and why SQL Server does not store their result, recursive CTEs) — STUB
   - Normalization (how to split data into tables so each fact lives in one place and when to break that rule: the normal forms, the anomalies they prevent, when to denormalize) — STUB
   - Indexes (how clustered and nonclustered indexes are built, key lookup and covering indexes, key order in a composite index, what indexes cost) — DONE

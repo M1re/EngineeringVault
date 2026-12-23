@@ -16,8 +16,8 @@ and are published with **Quartz** (via **Quartz Syncer**) on GitHub Pages.
 
 ## Writing notes
 
-How a concept note reads: `.claude/note-standard.md` and its two exemplars, nothing else. How a
-note is written and checked: `/note` (`.claude/commands/note.md`), workflow v4.2.
+How a concept note reads: `.claude/note-standard.md`, its three exemplars and the rejected places in
+`.claude/note-examples.md`. How notes are written and checked: `/note` (`.claude/commands/note.md`), workflow v4.3.
 
 ## Repository layout
 
@@ -51,7 +51,8 @@ JSON Canvas, CLI; Claude Code offers to install it on first open.
 
 ## Structure and linking
 
-- Concept notes in `format: focused` are self-contained: no `[[wikilinks]]` to other notes. Folder
+- Concept notes in `format: focused` are self-contained: no `[[wikilinks]]` to other notes. A note's
+  drawing is plain Markdown, `![…](../../attachments/drawings/<slug>.svg)`, so every viewer shows it. Folder
   notes and dashboards may link; use folder-qualified links when titles could collide.
 - **Nesting: Section → Topic → Note.** No hubs: every note is an ordinary note. Sections and topics
   are folders, each with a folder-note `index.md` from `Vault/Templates/Folder Note.md` (`tags:
