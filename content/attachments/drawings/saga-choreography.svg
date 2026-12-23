@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 250" width="700" height="250" font-family="Segoe UI, Arial, sans-serif">
+<title>Choreography: сервисы по цепочке реагируют на события друг друга</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker><marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="24" markerHeight="24" orient="auto"><path d="M0 0L10 5L0 10z" fill="#993C1D"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="249" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<rect x="24" y="40" width="152" height="66" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<circle cx="46" cy="62" r="12" fill="#534AB7"/><text x="46" y="67" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">1</text>
+<text x="66" y="67" text-anchor="start" font-size="14" font-weight="600" fill="#04342C">Orders</text>
+<text x="100" y="93" text-anchor="middle" font-size="13" fill="#04342C">создаёт заказ</text>
+<rect x="274" y="40" width="152" height="66" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<circle cx="296" cy="62" r="12" fill="#534AB7"/><text x="296" y="67" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">2</text>
+<text x="316" y="67" text-anchor="start" font-size="14" font-weight="600" fill="#04342C">Stock</text>
+<text x="350" y="93" text-anchor="middle" font-size="13" fill="#04342C">резервирует товар</text>
+<rect x="524" y="40" width="152" height="66" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<circle cx="546" cy="62" r="12" fill="#534AB7"/><text x="546" y="67" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">3</text>
+<text x="566" y="67" text-anchor="start" font-size="14" font-weight="600" fill="#04342C">Payments</text>
+<text x="600" y="93" text-anchor="middle" font-size="13" fill="#04342C">списывает деньги</text>
+<rect x="24" y="160" width="152" height="66" rx="6" fill="#EEEDFE" stroke="#534AB7"/>
+<circle cx="46" cy="182" r="12" fill="#534AB7"/><text x="46" y="187" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">4</text>
+<text x="66" y="187" text-anchor="start" font-size="14" font-weight="600" fill="#26215C">Orders</text>
+<text x="100" y="213" text-anchor="middle" font-size="13" fill="#26215C">подтверждает заказ</text>
+<path d="M178 73H272" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="224" y="64" text-anchor="middle" font-size="13" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">OrderCreated</text>
+<path d="M428 73H522" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="474" y="64" text-anchor="middle" font-size="12.9" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">StockReserved</text>
+<path d="M600 108V193H178" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="389" y="184" text-anchor="middle" font-size="13" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">PaymentCharged</text>
+<text x="389" y="214" text-anchor="middle" font-size="13" fill="#5E5E5E">стрелки — это события: один сервис публикует, другой подписан</text>
+</svg>

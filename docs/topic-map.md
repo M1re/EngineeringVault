@@ -121,14 +121,14 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
     - Special Indexes (when an index on part of a table or on a computed value helps: filtered indexes and why a parameterized query does not use one, indexes on computed columns, indexed views) — STUB
   - Transactions and Isolation Levels (what a transaction guarantees, how isolation levels trade correctness for blocking, opening a transaction from .NET in outline) — DONE
   - Locking and MVCC (how a database lets many transactions read and write the same rows at once: lock modes and granularity, how row versions are stored, optimistic vs pessimistic concurrency, database deadlocks) — STUB
-  - Query Plans (how SQL Server decides how to run a query and how to read its decision: estimated vs actual plans, nested loops vs hash vs merge joins, sargability, selectivity and statistics, why the optimizer skips an index, the plan cache and parameter sniffing, finding slow queries with Query Store) — STUB
+  - Query Plans (how to read a query plan and find why a query is slow: estimated and actual plans, scan and seek, the join operators, why an index is not used, parameter sniffing) — DONE
   - Schema Changes (how to change a database schema while the application keeps running: why a careless change breaks the running version, which changes lock a large table and how to avoid it, zero-downtime migrations, the expand-contract pattern) — STUB
 - **Entity Framework Core** (what EF Core does between C# objects and the database and how its parts fit together: the model built from entity classes, conventions vs Fluent API configuration, how a LINQ query becomes SQL, how tracking, loading and migrations work around the `DbContext`, what an ORM costs you) — STUB (folder `Data Persistence/EFCore`)
   - Change Tracking (how EF Core knows what to write when you call `SaveChanges`: entity states, how changes are detected by comparing with a snapshot, how `SaveChanges` turns changes into SQL, attaching entities the context did not load, `AsNoTracking` when tracking is not needed) — STUB
   - Loading Strategies and N+1 (how EF Core loads related data and why one page can send hundreds of queries: eager, lazy and explicit loading, the N+1 problem, cartesian explosion and split queries) — STUB
   - Migrations (how EF Core keeps the database schema in step with the model: what a migration and the model snapshot are, adding and reviewing a migration, editing the generated code when a rename shows up as a drop and an add, turning migrations into SQL scripts and migration bundles, seeding data) — STUB
   - EF Core Performance (why an EF Core app gets slow and how to find the cause: logging and reading the generated SQL, loading only the needed columns with `Select`, queries that cannot be translated to SQL, compiled queries, how `SaveChanges` batches statements) — STUB
-  - Concurrency Tokens (how to stop two users from silently overwriting each other's changes: the lost update, optimistic concurrency with a concurrency token, a `RowVersion` column, handling `DbUpdateConcurrencyException` and resolving the conflict) — STUB
+  - Concurrency Tokens (how to stop two users from silently overwriting each other's changes: the lost update, optimistic concurrency, a `RowVersion` column, what to do on a conflict) — DONE
 - **Caching** — STUB (folder `Data Persistence/Cache`)
   - Cache Strategies and Invalidation (how a cache speeds up reads and how to keep it from serving stale data: cache-aside, read-through and write-through, expiration, invalidation on change, an in-process `IMemoryCache` vs a plain `ConcurrentDictionary`) — STUB
   - Distributed Cache (how several instances of an app share one cache: why a per-instance cache drifts apart, Redis as a shared cache, `IDistributedCache`, serializing cached values, what happens when Redis is unavailable) — STUB
@@ -155,7 +155,7 @@ Overview in `CSharp/index.md`; the hubs C# Fundamentals, C# Type System and C# L
   - CAP and Consistency Models (what a distributed system has to give up when the network fails: the CAP theorem, PACELC, strong vs eventual consistency, read-your-writes) — STUB
   - Idempotency (how to make a repeated request do no harm: why retries and duplicates happen, operations that are idempotent by nature vs ones that need protection, idempotency keys and storing the first response, two copies of a request arriving at the same time, how long to keep the keys, unique constraints and conditional updates in the database) — STUB (folder `Reliability`)
   - Retries, Timeouts and Circuit Breakers (how a service survives a slow or failing dependency: timeouts, retries with backoff and jitter, circuit breakers, Polly and `Microsoft.Extensions.Resilience`) — STUB
-  - Saga (how to run a business transaction across several services without a distributed transaction: choreography vs orchestration, compensations) — STUB
+  - Saga (how to run a business transaction across several services without a distributed transaction: choreography vs orchestration, compensations) — DONE
   - Transactional Outbox (how to save data and publish an event without losing one of them: the dual-write problem, the outbox table, the relay that publishes it, duplicates downstream) — STUB
   - Two-Phase Commit (how one transaction commits across several databases and why microservices avoid it: the prepare and commit phases, the coordinator, why participants block when the coordinator fails, the cost in locks and availability) — STUB (P2)
   - Distributed Locks (how several service instances make sure only one of them does a job at a time: Redis locks and their limits, why a lock can expire while its holder still works, fencing tokens) — STUB (P2)
@@ -369,7 +369,7 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - URL to Response ← how a name turns into an IP address: the path from resolver to authoritative server, record types, TTL and caching, why a DNS change takes time to spread (folded from DNS, 2026-12-21)
 - REST vs gRPC vs GraphQL ← how gRPC calls a remote method like a local one: protobuf contracts, HTTP/2 underneath, streaming, deadlines (folded from gRPC, 2026-12-21)
 - API Styles ← how one system reliably notifies another over HTTP: signing the payload so the receiver can trust it, retries, receivers that handle a repeated call safely (folded from Webhooks, 2026-12-21)
-- Retries, Timeouts and Circuit Breakers ← how to stop one failing part from taking the whole system down: how cascading failures spread, bulkheads that isolate threads and connections per dependency, fallbacks when a dependency is down, load shedding under overload (folded from Bulkheads and Graceful Degradation, 2026-12-21)
+- Retries, Timeouts and Circuit Breakers ← how one slow dependency takes the whole system down (cascading failure), one sentence
 - Transactional Outbox ← how a consumer handles each incoming message only once: the inbox table keyed by message ID, recording the message in the same transaction as its side effects, what happens on a crash between receiving and committing, cleaning up old entries (folded from Inbox Pattern, 2026-12-21)
 - CAP and Consistency Models ← how several nodes agree on one leader and one value when some of them fail: why consensus needs a majority, Raft at idea level with terms, votes and log replication, what happens during a network split (folded from Leader Election and Consensus, 2026-12-21)
 - CAP and Consistency Models ← how services put events in order without a shared clock: why wall clocks drift and cannot order events, happened-before, Lamport clocks, vector clocks and spotting concurrent updates (folded from Clocks and Event Ordering, 2026-12-21)
@@ -379,7 +379,7 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - Queues vs Topics ← what managed message brokers the clouds offer and when to pick each: Azure Service Bus, Amazon SQS and SNS, Event Hubs (folded from Cloud Brokers, 2026-12-21)
 - Messaging ← how MassTransit handles messaging in .NET code: consumers, sagas as state machines, the built-in outbox (folded from MassTransit, 2026-12-21)
 - API Versioning ← how to change a message format without breaking producers and consumers: backward and forward compatibility, Avro and Protobuf, the schema registry (folded from Schema Evolution, 2026-12-21)
-- Monolith, Modular Monolith, Microservices ← how to migrate a monolith step by step instead of a big rewrite: a routing layer in front of old and new code, moving one capability at a time, retiring the old code (folded from Strangler Fig, 2026-12-21)
+- Monolith, Modular Monolith, Microservices ← moving a monolith to services piece by piece instead of a big rewrite (strangler fig), one sentence
 - Clean Architecture ← why to organise code by feature instead of by layer: one slice per request, how it differs from layered architecture, what code still stays shared (folded from Vertical Slice Architecture, 2026-12-21)
 - Clean Architecture ← how to keep the core of an application independent of the outside world: ports and adapters, driving vs driven sides, how it compares with Clean and Onion (folded from Hexagonal Architecture, 2026-12-21)
 - Domain-Driven Design ← how to split a large domain into parts with their own model and language: what a bounded context is, context mapping, the anti-corruption layer (folded from Bounded Contexts, 2026-12-21)
@@ -419,19 +419,16 @@ Questions waiting for an existing note: `- <target note> ← <question> (from <s
 - Algorithm Patterns ← when a heap makes a problem faster than sorting: top-k elements, two heaps for a running median, k-way merge of sorted lists (folded from Heap Patterns, 2026-12-21)
 - Algorithm Patterns ← when the best local choice gives the right global answer and how to check it: the greedy choice property, classic greedy problems like jump game and gas station, how to tell greedy from dynamic programming (folded from Greedy, 2026-12-21)
 - Middleware Pipeline ← using a scoped service in middleware: constructor vs `InvokeAsync` dependencies (from Dependency Injection, 2026-12-20)
-- Query Plans ← reading Key Lookup and Nested Loops in a plan; parameter sniffing, `OPTION(RECOMPILE)`, `CONVERT_IMPLICIT` warnings (from Indexes, 2026-12-16)
 - Normalization ← what PK, UNIQUE and FK mean; NULL in UNIQUE (from Indexes, 2026-12-16)
 - Schema Changes ← building an index on a large live table: ONLINE, RESUMABLE, locks (from Indexes, 2026-12-16)
 - Normalization ← the C of ACID through keys and checks (from Transactions and Isolation Levels, 2026-12-16)
 - Schema Changes ← DDL under SNAPSHOT (error 3961); Sch-S / Sch-M (from Transactions and Isolation Levels, 2026-12-16)
 - Locking and MVCC ← full table-hint catalogue (HOLDLOCK and others); deadlocks; row-versioning internals and optimized locking (from Transactions and Isolation Levels, 2026-12-16)
-- Concurrency Tokens ← optimistic vs pessimistic: EF Core rowversion and DbUpdateConcurrencyException (from Transactions and Isolation Levels, 2026-12-16)
 - Locking and MVCC ← locks taken on index keys and lock escalation (from Indexes and Transactions and Isolation Levels, 2026-12-16)
 - Asynchronous Execution ← custom builders, `SetStateMachine`, ExecutionContext in `Start`, the late-completion race, `MethodImplOptions.Async` and CS9330 (from Async and Await, 2026-12-16)
 - Arrays and Iterators ← async iterators are always classes (from Async and Await, 2026-12-16)
 - Reflection ← open and closed generic types, `MakeGenericType`, its limits under Native AOT (from Generics, 2026-12-17)
 - Deadlocks ← how a race condition differs from a deadlock (from Race Conditions, 2026-12-17)
-- Concurrency Tokens ← lost updates between service instances: a conditional `UPDATE`, a unique index as a guard (from Race Conditions, 2026-12-17)
 - Locking and MVCC ← SQL Server deadlocks: the victim and error 1205, the deadlock graph, fixing by access order and indexes (from Deadlocks, 2026-12-17)
 - Distributed Locks ← named `Mutex` and `Semaphore` across processes on one machine, abandoned mutex, SQL Server `sp_getapplock` (from Locks and Synchronization, 2026-12-17)
 - Parallel Programming ← limiting concurrent async operations over a large collection: `Parallel.ForEachAsync`, `MaxDegreeOfParallelism`, `SemaphoreSlim` (from Task and TaskScheduler, 2026-12-19)

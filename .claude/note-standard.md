@@ -20,7 +20,7 @@ disagree, the goal wins.
    and discounts. Several cases, conditions or options go into a list `- **Name.** what it means`.
    It does not repeat the `**Коротко:**` line. What is asked rarely gets one plain sentence, no
    internals. The teaching text is as long as the topic needs, usually 400–900 words.
-4. **Say it once.** Code, a diagram, a table and prose each add something the others did not say.
+4. **Say it once.** Code, a drawing, a table and prose each add something the others did not say.
 5. **Plain words.** Every term of the topic gets its meaning in everyday words the first time, even
    a familiar one, and never through other new terms. At most two new terms in a section.
    Finish the thought: where it lies, what exactly is copied, who does it. If the reader can ask
@@ -30,14 +30,16 @@ disagree, the goal wins.
 7. **Tiny examples.** Code only where words are not enough: one idea, two or three lines, never more than
    five, the result in a comment. At most one code block in a section (one more only in a `###` subsection
    or for a second mechanism that needs it), no class declarations or setup the point does not need, plain
-   names. No example runs through the whole note; a SQL note may reuse its two small tables. A ```mermaid
-   diagram for a main mechanism, at most four, labels up to four words. A table to compare. What is copied,
-   moved or changed step by step is shown, not only told: by two lines of code or by the one drawing a note
-   may have. The drawing is `drawing.svg` next to the draft, embedded as
-   `![what it shows](../../attachments/drawings/<slug>.svg)`: a white card about 700 wide, few shapes, small
-   numbers 1, 2, 3 in circles next to the steps, real code names (`List<Point> points`, not "the list of
-   points"), text of at least 13px that touches no line. The style to follow:
-   `Vault/attachments/drawings/value-vs-reference-types.svg`.
+   names. No example runs through the whole note; a SQL note may reuse its two small tables. A table to
+   compare. Never a ```mermaid diagram: every picture is a drawing. A main mechanism with steps, a flow
+   between parts or something copied, moved or changed gets one, at most four in a note; a section that
+   words explain gets none. Drawings are SVG files next to the draft: `drawing.svg`, embedded as `![what it
+   shows](../../attachments/drawings/<slug>.svg)`, and `drawing-<name>.svg`, embedded as
+   `.../<slug>-<name>.svg`: a white card about 700 wide, few shapes, small numbers 1, 2, 3 in circles next
+   to the steps, real code names (`List<Point> points`, not "the list of points"), text of at least 13px
+   that touches no line. The style to follow: `value-vs-reference-types.svg`, `saga-choreography.svg`,
+   `saga-orchestration.svg` and `query-plans-reading.svg` in `Vault/attachments/drawings/`. The exemplars
+   still have older diagrams; do not copy those.
 8. **Facts.** Only what primary sources confirm. A claim that needs a caveat is simplified or cut.
 9. **Form.** Russian prose, terms the way developers say them (`.claude/terms.md`). `##` headings
    are English names of concepts, one to five words. .NET means current .NET, a database means SQL Server.

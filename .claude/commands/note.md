@@ -12,15 +12,16 @@ asking. What a good note is: `.claude/note-standard.md`. How one is made: `.clau
 1. **Prepare.** For each topic find its file in `Vault/` by title (a topic with no file gets an empty
    stub in the folder `docs/topic-map.md` puts it in) and run `node scripts/note.mjs prep "<note>"`.
    It keeps the frontmatter, archives old texts unread, and writes `draft.md` and `scope.md` to
-   `.notes-work/<slug>/`. A scope longer than about 40 words is shortened in the map first, to one
-   how/why question and a few sub-topics, because a long one turns the note into a list.
+   `.notes-work/<slug>/`. Before `prep`, a scope longer than 30 words is shortened in the map to one
+   how/why question and a few sub-topics, because a long one turns the note into a list, and the
+   topic's Queue lines that are not about its title are deleted.
 2. **Write.** Start the workflow `note` once per topic, all in one message, with
    `args: {slug, title}` from the prep output. Do not write or fix a note yourself, and do not edit
    drafts while it runs.
 3. **Read.** When a workflow returns, read its draft whole, next to an exemplar, as the author would.
    `ready: false`, or a place where you stop yourself: say so in the report, do not present the
    note as finished. An unconfirmed claim that is left gets cut.
-4. **Finish.** `node scripts/note.mjs finish "<note>"` for a ready note: it checks the draft, copies it (and its drawing) into
+4. **Finish.** `node scripts/note.mjs finish "<note>"` for a ready note: it checks the draft, copies it (and its drawings) into
    the vault and records the receipt, which stands for the workflow's fact check. After a later edit
    of the text a fresh agent checks the changed lines before a new receipt. Add each fact error found, in
    its correct form, to `.notes-work/<slug>/traps.md`. In `docs/topic-map.md` delete the Queue lines the note answered.

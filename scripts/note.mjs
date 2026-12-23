@@ -3,7 +3,7 @@
 //
 //   node scripts/note.mjs prep   "Vault/.../Title.md"   archive old work files, make draft.md and scope.md
 //   node scripts/note.mjs check  "<draft.md>"           validator plus the shape of the note standard
-//   node scripts/note.mjs draw   .notes-work/<slug>/draft.md       render the note's drawing.svg to drawing.png, to look at it
+//   node scripts/note.mjs draw   .notes-work/<slug>/draft.md       render every drawing*.svg of the note to .png, to look at it
 //   node scripts/note.mjs finish "Vault/.../Title.md"   copy the checked draft into the vault, record the receipt
 //
 // Drafts live in .notes-work/<slug>/ (gitignored), so an unfinished text never reaches the vault or the site.
@@ -13,7 +13,7 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const MIN_WORDS = 300, MAX_WORDS = 1000, MAX_CODE = 5, MIN_SECTIONS = 3, MAX_SECTIONS = 7, MAX_DIAGRAMS = 4
+const MIN_WORDS = 300, MAX_WORDS = 1000, MAX_CODE = 5, MIN_SECTIONS = 3, MAX_SECTIONS = 7, MAX_DRAWINGS = 4
 const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n")
 const die = (m) => { console.error(m); process.exit(1) }
 const node = (...args) => spawnSync(process.execPath, args, { cwd: ROOT, stdio: "inherit" }).status === 0
@@ -67,6 +67,8 @@ function prep() {
   console.log(JSON.stringify({ slug, title, notePath: path.relative(ROOT, file).replace(/\\/g, "/"), queue: queue.length }))
 }
 
+const sourceOf = (name, noteSlug) => path.basename(name).replace(noteSlug, "drawing")
+
 function check(target) {
   let ok = node("scripts/validate-vault.mjs", target)
   const body = read(target).replace(/^---\n[\s\S]*?\n---\n/, "")
@@ -89,28 +91,34 @@ function check(target) {
     if (lang !== "mermaid" && lang !== "text" && lines > MAX_CODE) fail(`a ${lines}-line code block (max ${MAX_CODE}): ${code.trim().split("\n")[0]}`)
   }
   const diagrams = (body.match(/^```mermaid/gm) || []).length
-  if (diagrams > MAX_DIAGRAMS) fail(`${diagrams} diagrams (max ${MAX_DIAGRAMS})`)
-  // One drawing at most: .notes-work/<slug>/drawing.svg, published as attachments/drawings/<slug>.svg.
+  if (diagrams) fail(`${diagrams} mermaid diagram(s): make each a drawing`)
+  // drawing.svg is published as attachments/drawings/<slug>.svg, drawing-<name>.svg as <slug>-<name>.svg.
   const dir = path.dirname(target)
   if (/!\[\[/.test(noFences)) fail("embed the drawing as ![what it shows](../../attachments/drawings/<slug>.svg): ![[...]] is read only by Obsidian")
   const embeds = [...noFences.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)]
-  if (embeds.length > 1) fail("more than one drawing")
+  if (embeds.length > MAX_DRAWINGS) fail(`${embeds.length} drawings (max ${MAX_DRAWINGS})`)
   for (const [, alt, name] of embeds) {
     if (!/^(\.\.\/)+attachments\/drawings\/[a-z0-9-]+\.svg$/.test(name)) { fail(`embed the drawing as ![what it shows](../../attachments/drawings/<slug>.svg), not ${name}`); continue }
     if (!alt.trim()) fail("the drawing needs a text in ![...] that says what it shows")
-    const svg = target.startsWith(path.join(ROOT, "Vault")) ? path.resolve(dir, name) : path.join(dir, "drawing.svg")
+    const svg = target.startsWith(path.join(ROOT, "Vault")) ? path.resolve(dir, name) : path.join(dir, sourceOf(name, path.basename(dir)))
     if (!existsSync(svg)) { fail(`no ${path.relative(ROOT, svg)}`); continue }
     const code = read(svg)
     if (!/<svg[^>]*viewBox=/.test(code)) fail("the drawing has no viewBox")
     if (/<script|<image|<foreignObject|\son\w+=|(?:href|src)\s*=\s*["'](?!#)/i.test(code)) fail("the drawing must be plain shapes and text, no scripts, images or links")
   }
-  console.log(`${ok ? "CHECK-OK" : "CHECK-FAILED"}: ${words} words, ${sections.length} sections, ${diagrams} diagrams`)
+  console.log(`${ok ? "CHECK-OK" : "CHECK-FAILED"}: ${words} words, ${sections.length} sections, ${embeds.length} drawings`)
   return ok
 }
 
 function draw() {
-  const svg = path.join(path.dirname(file), "drawing.svg"), png = svg.replace(/svg$/, "png")
-  if (!existsSync(svg)) die("No drawing.svg next to the note")
+  const dir = path.dirname(file)
+  const svgs = readdirSync(dir).filter((f) => /^drawing.*\.svg$/.test(f)).map((f) => path.join(dir, f))
+  if (!svgs.length) die("No drawing.svg next to the note")
+  svgs.forEach(render)
+}
+
+function render(svg) {
+  const png = svg.replace(/svg$/, "png")
   const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(read(svg)) ?? die('viewBox must be "0 0 W H"')
   const browser = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((f) => existsSync(f))
@@ -128,11 +136,11 @@ if (cmd === "finish") {
   if (!check(draft)) die("The draft fails the check; nothing copied.")
   // The path to the drawing depends on how deep the note's folder is.
   const up = path.relative(path.dirname(file), path.join(ROOT, "Vault/attachments/drawings")).replace(/\\/g, "/")
-  const text = read(draft).replace(/\]\((?:\.\.\/)+attachments\/drawings\/[^)]+\)/g, `](${up}/${slug}.svg)`)
+  const used = []
+  const text = read(draft).replace(/\]\((?:\.\.\/)+attachments\/drawings\/([^)]+)\)/g, (_, name) => { used.push(name); return `](${up}/${name})` })
+  const out = path.join(ROOT, "Vault/attachments/drawings")
+  mkdirSync(out, { recursive: true })
+  for (const name of used) copyFileSync(path.join(work, sourceOf(name, slug)), path.join(out, name))
   writeFileSync(file, text)
-  if (text.includes(`](${up}/${slug}.svg)`)) {
-    mkdirSync(path.join(ROOT, "Vault/attachments/drawings"), { recursive: true })
-    copyFileSync(path.join(work, "drawing.svg"), path.join(ROOT, "Vault/attachments/drawings", `${slug}.svg`))
-  }
   process.exit(node(".claude/hooks/review-receipt.js", "--verdict", "FIXES-APPLIED", path.relative(ROOT, file)) ? 0 : 1)
 }

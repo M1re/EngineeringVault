@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 306" width="700" height="306" font-family="Segoe UI, Arial, sans-serif">
+<title>План построен для клиента с десятью заказами и достаётся клиенту с миллионом</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="305" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<circle cx="36" cy="40" r="12" fill="#534AB7"/><text x="36" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">1</text>
+<text x="56" y="45" font-size="14" fill="#2C2C2C">Первый вызов, плана ещё нет</text>
+<rect x="24" y="62" width="250" height="60" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="149" y="87" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#04342C">@CustomerId = 17</text>
+<text x="149" y="109" text-anchor="middle" font-size="13" fill="#04342C">10 заказов: быстро</text>
+<circle cx="426" cy="40" r="12" fill="#534AB7"/><text x="426" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">2</text>
+<text x="446" y="45" font-size="14" fill="#2C2C2C">План для 10 строк сохранён</text>
+<rect x="414" y="62" width="262" height="196" rx="10" fill="#F6F6F6" stroke="#878787"/>
+<text x="430" y="90" font-size="15" font-weight="600" fill="#2C2C2C">plan cache</text>
+<rect x="430" y="108" width="230" height="46" rx="6" fill="#FFFFFF" stroke="#878787"/><text x="545" y="136" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">Index Seek</text>
+<rect x="430" y="170" width="230" height="64" rx="6" fill="#FFFFFF" stroke="#878787"/><text x="545" y="197" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">Key Lookup</text>
+<text x="545" y="219" text-anchor="middle" font-size="13" fill="#5E5E5E">на каждую найденную строку</text>
+<line x1="280" y1="92" x2="406" y2="92" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="343" y="82" text-anchor="middle" font-size="13" fill="#5E5E5E">новый план</text>
+<circle cx="36" cy="176" r="12" fill="#534AB7"/><text x="36" y="181" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">3</text>
+<text x="56" y="181" font-size="14" fill="#2C2C2C">Следующий вызов</text>
+<rect x="24" y="198" width="250" height="60" rx="6" fill="#FAECE7" stroke="#993C1D"/>
+<text x="149" y="223" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#4A1B0C">@CustomerId = 1</text>
+<text x="149" y="245" text-anchor="middle" font-size="13" fill="#4A1B0C">1 000 000 заказов: медленно</text>
+<line x1="408" y1="228" x2="282" y2="228" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="345" y="218" text-anchor="middle" font-size="13" fill="#5E5E5E">тот же план</text>
+<text x="24" y="284" font-size="13" fill="#5E5E5E">Миллион заказов — это миллион key lookup, хотя один scan был бы дешевле</text>
+</svg>

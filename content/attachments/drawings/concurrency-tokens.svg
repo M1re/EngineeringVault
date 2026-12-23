@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 370" width="700" height="370" font-family="Segoe UI, Arial, sans-serif">
+<title>Lost update: запрос B затирает изменение запроса A</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="369" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<text x="104" y="40" text-anchor="middle" font-size="15" font-weight="600" fill="#2C2C2C">Запрос A</text>
+<text x="350" y="40" text-anchor="middle" font-size="14" font-weight="600" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">Products, Id = 1</text>
+<text x="596" y="40" text-anchor="middle" font-size="15" font-weight="600" fill="#2C2C2C">Запрос B</text>
+<rect x="285" y="64" width="130" height="46" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="350.0" y="92" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#04342C">Stock = 10</text>
+<rect x="24" y="64" width="160" height="46" rx="6" fill="#F6F6F6" stroke="#878787"/>
+<text x="104.0" y="92" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">Stock = 10</text>
+<rect x="516" y="64" width="160" height="46" rx="6" fill="#F6F6F6" stroke="#878787"/>
+<text x="596.0" y="92" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">Stock = 10</text>
+<line x1="279" y1="98" x2="190" y2="98" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="208" cy="78" r="12" fill="#534AB7"/>
+<text x="208" y="83" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">1</text>
+<text x="225" y="83" text-anchor="start" font-size="14"  fill="#2C2C2C">читает</text>
+<line x1="421" y1="98" x2="510" y2="98" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="439" cy="78" r="12" fill="#534AB7"/>
+<text x="439" y="83" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">2</text>
+<text x="456" y="83" text-anchor="start" font-size="14"  fill="#2C2C2C">читает</text>
+<rect x="24" y="160" width="160" height="46" rx="6" fill="#F6F6F6" stroke="#878787"/>
+<text x="104.0" y="188" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">Stock = 9</text>
+<rect x="285" y="160" width="130" height="46" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="350.0" y="188" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#04342C">Stock = 9</text>
+<line x1="190" y1="194" x2="279" y2="194" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="208" cy="174" r="12" fill="#534AB7"/>
+<text x="208" y="179" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">3</text>
+<text x="225" y="179" text-anchor="start" font-size="14"  fill="#2C2C2C">пишет</text>
+<rect x="516" y="256" width="160" height="46" rx="6" fill="#F6F6F6" stroke="#878787"/>
+<text x="596.0" y="284" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">Stock = 9</text>
+<rect x="285" y="256" width="130" height="46" rx="6" fill="#FAECE7" stroke="#993C1D"/>
+<text x="350.0" y="284" text-anchor="middle" font-size="15" font-family="Consolas, Menlo, monospace" fill="#4A1B0C">Stock = 9</text>
+<line x1="510" y1="290" x2="421" y2="290" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="439" cy="270" r="12" fill="#534AB7"/>
+<text x="439" y="275" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">4</text>
+<text x="456" y="275" text-anchor="start" font-size="14"  fill="#2C2C2C">пишет</text>
+<line x1="104" y1="116" x2="104" y2="154" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="116" y="139" text-anchor="start" font-size="14"  fill="#2C2C2C">10 − 1</text>
+<line x1="596" y1="116" x2="596" y2="250" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="608" y="188" text-anchor="start" font-size="14"  fill="#2C2C2C">10 − 1</text>
+<line x1="350" y1="116" x2="350" y2="154" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="350" y1="212" x2="350" y2="250" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="350" y="342" text-anchor="middle" font-size="14"  fill="#2C2C2C">Продано два товара, а Stock уменьшился на один: должно быть 8</text>
+</svg>

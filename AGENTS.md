@@ -52,7 +52,7 @@ JSON Canvas, CLI; Claude Code offers to install it on first open.
 ## Structure and linking
 
 - Concept notes in `format: focused` are self-contained: no `[[wikilinks]]` to other notes. A note's
-  drawing is plain Markdown, `![…](../../attachments/drawings/<slug>.svg)`, so every viewer shows it. Folder
+  drawings are plain Markdown, `![…](../../attachments/drawings/<slug>.svg)`, so every viewer shows them. Folder
   notes and dashboards may link; use folder-qualified links when titles could collide.
 - **Nesting: Section → Topic → Note.** No hubs: every note is an ordinary note. Sections and topics
   are folders, each with a folder-note `index.md` from `Vault/Templates/Folder Note.md` (`tags:

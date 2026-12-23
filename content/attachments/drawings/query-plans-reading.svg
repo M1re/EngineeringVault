@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" width="700" height="280" font-family="Segoe UI, Arial, sans-serif">
+<title>План читают справа налево: из Orders пришло 500 000 строк вместо 100</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker><marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="24" markerHeight="24" orient="auto"><path d="M0 0L10 5L0 10z" fill="#993C1D"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="279" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<circle cx="534" cy="40" r="12" fill="#534AB7"/><text x="534" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">1</text>
+<text x="554" y="45" text-anchor="start" font-size="14" font-weight="600" fill="#2C2C2C">Чтение таблиц</text>
+<circle cx="242" cy="40" r="12" fill="#534AB7"/><text x="242" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">2</text>
+<text x="262" y="45" text-anchor="start" font-size="14" font-weight="600" fill="#2C2C2C">Соединение</text>
+<circle cx="36" cy="40" r="12" fill="#534AB7"/><text x="36" y="45" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">3</text>
+<text x="56" y="45" text-anchor="start" font-size="14" font-weight="600" fill="#2C2C2C">Результат</text>
+<rect x="516" y="72" width="160" height="56" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="596" y="105" text-anchor="middle" font-size="14" font-family="Consolas, Menlo, monospace" fill="#04342C">Customers</text>
+<rect x="516" y="176" width="160" height="56" rx="6" fill="#FAECE7" stroke="#993C1D"/>
+<text x="596" y="209" text-anchor="middle" font-size="14" font-family="Consolas, Menlo, monospace" fill="#4A1B0C">Orders</text>
+<rect x="230" y="72" width="130" height="160" rx="6" fill="#F6F6F6" stroke="#8A8A8A"/>
+<text x="295" y="157" text-anchor="middle" font-size="14" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">JOIN</text>
+<rect x="24" y="124" width="120" height="56" rx="6" fill="#F6F6F6" stroke="#8A8A8A"/>
+<text x="84" y="157" text-anchor="middle" font-size="14" font-family="Consolas, Menlo, monospace" fill="#2C2C2C">SELECT</text>
+<path d="M514 100H362" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="438" y="74" text-anchor="middle" font-size="13" fill="#2C2C2C">ждали 10</text>
+<text x="438" y="91" text-anchor="middle" font-size="13" fill="#2C2C2C">пришло 10</text>
+<path d="M514 214H364" fill="none" stroke="#993C1D" stroke-width="8" marker-end="url(#t)"/>
+<text x="438" y="180" text-anchor="middle" font-size="13" fill="#2C2C2C">ждали 100</text>
+<text x="438" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="#993C1D">пришло 500 000</text>
+<path d="M228 152H146" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="516" y="260" text-anchor="middle" font-size="13" fill="#993C1D">в 5000 раз больше, чем ждали</text>
+</svg>
