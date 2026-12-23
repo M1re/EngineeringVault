@@ -6,12 +6,12 @@ connect, not their wording. A section of the note should sit inside an exemplar 
 voice, rhythm and how facts connect they matter more than this page: if a rule and an exemplar
 disagree there, the exemplar wins and the rule is fixed. The rules are newer and win over the
 exemplars on these points: sections that lean on earlier ones, `Why…` subsection headings, a `##`
-heading that is a claim, numbers, text drawings of flows, text-diagram characters, a term named
-before its example, more than two new terms in a section. Keep this page this short.
+heading that is a claim, numbers, text drawings of flows, text-diagram characters, more than two new terms in a section, terms left without a plain meaning. Keep this page this short.
 
 **Goal.** After one read, the reader can retell the topic and answer senior / tech lead interview
-questions on it. The reader is an experienced .NET developer, new to this topic; SQL internals (pages, indexes,
-locks) are new to them too.
+questions on it, and can come back to the note as a guide before an interview. The content is what a
+senior is asked; the explanation is for a reader who sees the topic for the first time (they know C#
+syntax and have written a web API, nothing more).
 
 1. **One thought at a time.** The point, then an example, then the next point. Each sentence
    carries one fact, or two joined plainly («…, а…», «…, но…», «…, поэтому…»). No stacking: no
@@ -33,22 +33,24 @@ locks) are new to them too.
    goes to another note through the map, never squeezed in.
 3. **The point comes first.** A section opens with one short plain sentence that says, without the
    new term, what problem the thing solves or what is true about it.
-   Then how and why, then the example; when the meaning is a structure or a mechanism, the example
-   comes right after the opening and the term names it (rule 4). A pitfall section
+   The term comes next, in the first two or three sentences, with its plain meaning (rule 4); then how
+   it works and why; then the code or diagram that shows it, if the section has one. A pitfall section
    (a production bug) may open with the case, because there the case is the point.
 4. **Few terms, each with its meaning.** A section brings in one or two new terms at most. A term
    the section's point does not need is not named at all: leaving it out beats explaining it. The
    members of one set the section compares (levels, anomalies, options), each with what it does in its own row
    or bullet, count as one term; every member an interview asks about stays. A
    new term gets its plain meaning in the same sentence (or the one right before it): «Длина массива
-   называется capacity — сколько элементов влезет без перестройки». Show before you name: when
-   the meaning is a structure or a mechanism, a small example with real values (rows, keys, code)
-   comes first and the term names what the reader just saw; a meaning is never built from other
-   new terms. Terms every .NET developer knows need no meaning.
+   называется capacity — сколько элементов влезет без перестройки». A meaning is never built from other
+   new terms. The topic's own terms always get a plain meaning, even ones every .NET developer has
+   heard (delegate, lambda, event); a term that belongs to another note gets a few plain
+   words the first time and does not count as a new term.
 5. **A chain, not a catalog.** Inside a section facts connect: «поэтому», «отсюда», «вот за это
    и платите»; sections connect by topic, not by needing each other. An option or API an interview needs comes with
    what it does, never as a bare name in a list. Every paragraph adds a fact or a consequence.
-   Pick what matters: what interviews ask most and what breaks in production. A section ends on
+   Pick what matters: what interviews ask most and what breaks in production. The core of the topic
+   gets the room; a detail interviews ask only when they dig deeper comes after the core
+   and gets less room: a short `###` or a few connected sentences; what interviews rarely ask is left out. A section ends on
    what follows in practice (what it costs, what breaks, what you see in logs); a fact with no
    such consequence for the reader is left out. A size, default or limit appears only when it
    changes a decision; otherwise name the quality («широкий»,
@@ -74,6 +76,6 @@ locks) are new to them too.
     older vault note on the same topic. A wrong claim is corrected plainly, in the note's voice.
     When the correct version needs a caveat, cut the detail unless an interview needs it; if it
     stays, the caveat gets its own plain sentence. A correction never makes a section's opening
-    sentence or the summary heavier: there, narrow or simplify the claim instead of adding
+    sentence, a term's plain meaning or the summary heavier: there, narrow or simplify the claim instead of adding
     qualifiers. A needed claim no source confirms is marked
     `> [!warning] Unverified`.

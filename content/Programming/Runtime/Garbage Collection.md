@@ -2,8 +2,8 @@
 publish: true
 title: Garbage Collection
 created: 2026-07-09
-modified: 2026-12-17T14:15:15.111Z
-published: 2026-12-17T14:15:15.111Z
+modified: 2026-12-23T14:38:33.389Z
+published: 2026-12-23T14:38:33.389Z
 tags:
   - garbage-collection
   - memory-management
@@ -16,6 +16,9 @@ order: 3
 
 > [!summary]
 > GC освобождает объекты, до которых нельзя дойти по ссылкам от стека и статических полей. Куча поделена на поколения, поэтому частые сборки gen 0 дешёвые, а дорогая — full GC. Платите паузами: пока GC двигает объекты, потоки стоят.
+
+> [!info] Будет расширено
+> Заметка будет расширена темой: GC Tuning.
 
 ## Roots and Reachability
 

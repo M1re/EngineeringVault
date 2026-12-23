@@ -2,8 +2,8 @@
 publish: true
 title: Async and Await
 created: 2026-07-11
-modified: 2026-12-17T14:15:15.016Z
-published: 2026-12-17T14:15:15.016Z
+modified: 2026-12-23T14:38:33.388Z
+published: 2026-12-23T14:38:33.388Z
 tags:
   - async
   - await
@@ -18,6 +18,9 @@ order: 6
 
 > [!summary]
 > `async`/`await` отпускает поток, пока программа ждёт базу или сеть: метод выходит на `await` и продолжается, когда ответ готов. Для этого компилятор превращает метод в state machine. Отсюда главное: код после `await` может идти на другом потоке, а исключение живёт внутри `Task`.
+
+> [!info] Будет расширено
+> Заметка будет расширена темами: Async State Machine, Async Method Rules.
 
 ## Asynchronous I/O
 

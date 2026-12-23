@@ -2,295 +2,273 @@
 publish: true
 title: Delegates and Events
 created: 2026-07-09
-modified: 2026-12-21T14:03:56.006Z
-published: 2026-12-21T14:03:56.006Z
+modified: 2026-12-23T14:38:33.390Z
+published: 2026-12-23T14:38:33.390Z
 tags:
   - csharp
   - delegates
   - events
   - async
-summary: Делегат хранит метод вместе с объектом, на котором его вызвать, а event разрешает внешнему коду только подписаться и отписаться. Пока publisher жив, он держит в памяти всех подписчиков.
+summary: Делегат — объект, который хранит ссылку на метод и позволяет передать код как значение; event — делегат, на который снаружи можно только подписаться. Подписка держит подписчика в памяти, а async void handler роняет процесс.
 format: focused
 status: done
 order: 17
 ---
 
 > [!summary]
-> Делегат — объект, который хранит метод и объект, на котором этот метод вызвать, поэтому действие можно передать как значение. `event` — тот же делегат, но внешний код может только подписаться и отписаться. Подписка — ссылка от publisher на подписчика, поэтому забытая отписка держит подписчика в памяти.
+> Делегат — объект, который хранит ссылку на метод, поэтому код можно передать как обычное значение. Event — тот же делегат, но снаружи на него можно только подписаться и отписаться. Подписка держит подписчика в памяти, пока жив тот, кто вызывает событие.
 
 ## Delegates
 
-Бывает, что методу нужно передать не данные, а действие: как посчитать скидку, что сделать с каждым заказом, кого позвать по завершении. Для этого метод кладут в переменную, а вызывают позже, через неё:
+Иногда методу нужно передать не данные, а кусок кода: условие для фильтра, действие на потом, реакцию на оплату. В C# это делает делегат — объект, который хранит ссылку на метод и через который этот метод можно вызвать. Раз это объект, его кладут в переменную, в поле и передают аргументом, как любое другое значение.
+
+У делегата два главных свойства. `Method` говорит, какой метод вызывать, а `Target` — на каком объекте. Для static-метода `Target` равен `null`.
 
 ```csharp
-public delegate decimal PriceRule(decimal price);
+List<Order> orders = [new(1, 250m), new(2, 40m)];
+var policy = new DiscountPolicy(100m);
+Func<Order, bool> filter = policy.IsEligible; // делегат: Target = policy, Method = IsEligible
+var eligible = orders.Where(filter).ToList(); // Where вызывает filter(order) на каждом заказе
 
-var discounts = new DiscountPolicy(percent: 10);
-PriceRule rule = discounts.Apply; // в переменной лежит метод, а не результат
-decimal total = rule(100m);       // вызов через переменную: 90
+public sealed class DiscountPolicy(decimal minTotal)
+{
+    public bool IsEligible(Order order) => order.Total >= minTotal;
+}
+public record Order(int Id, decimal Total);
 ```
 
-Вот это и есть делегат. Строка `delegate` объявляет тип `PriceRule`: «метод, который принимает `decimal` и возвращает `decimal`». Переменная `rule` хранит конкретный такой метод. Компилятор проверяет сигнатуру, поэтому метод с другими параметрами в `rule` не положить.
-
-Сам делегат — обычный объект в куче. Он помнит две вещи: какой метод вызвать (`Method`) и на каком объекте (`Target`). У статического метода `Target` равен `null`, а у метода экземпляра там лежит ссылка на сам экземпляр.
+`Func<Order, bool>` здесь — готовый тип делегата: принимает `Order`, возвращает `bool`.
 
 ```mermaid
 flowchart LR
-    V["переменная rule"] --> D["объект делегата"]
-    D --> M["Method: Apply"]
-    D --> T["Target"]
-    T --> P["DiscountPolicy, 10%"]
+    V["переменная filter"] --> D["объект делегата"]
+    D -->|Target| P["объект policy, minTotal = 100"]
+    D -->|Method| M["метод IsEligible"]
 ```
 
-Отсюда главное следствие: пока жив делегат, жив и объект в `Target`. Сохранили делегат в долгоживущее поле — продлили жизнь и объекту, даже если больше на него никто не ссылается.
+Вы пользуетесь делегатами каждый раз, когда пишете lambda. Lambda — это функция без имени, записанная прямо на месте, и компилятор превращает её в делегат. Поэтому `Where(o => o.Total >= 100)` и `Where(policy.IsEligible)` для `Where` выглядят одинаково: ему пришёл делегат.
 
-Поэтому интерфейс с одним методом, вроде `IPriceRule` с методом `Apply`, часто можно заменить делегатом `PriceRule`: вызывающему коду не нужен класс-реализация, хватит любого метода с подходящей сигнатурой.
+Вызывают делегат как обычный метод: запись `filter(order)` — это вызов `filter.Invoke(order)`.
+
+Запомните `Target`: пока жив делегат, жив и объект, на который он указывает. Из этого вырастают утечки памяти в событиях.
 
 ## Func and Action
 
-Объявлять свой тип делегата под каждую сигнатуру почти никогда не нужно: в .NET уже есть готовые generic-делегаты на любые параметры.
+У каждого делегата есть тип, и он описывает сигнатуру: какие параметры метод принимает и что возвращает. Строка `public delegate bool OrderFilter(Order order);` объявляет такой тип. Метод с несовместимой сигнатурой в него не положить: это ошибка компиляции.
 
-| Тип | Что возвращает | Пример |
+Объявлять свой тип под каждую сигнатуру не нужно: в .NET уже есть готовые generic-типы почти на любой случай. Главных семейств два, и различаются они одним: `Action` ничего не возвращает, а `Func` возвращает результат, и тип результата всегда стоит последним.
+
+| Тип | Сигнатура | Где встречается |
 |---|---|---|
-| `Func<T1, ..., TResult>` | значение типа `TResult`, последнего type-параметра | `Func<Order, decimal>` принимает заказ, возвращает `decimal` |
-| `Action<T1, ...>` | ничего | `Action<Order>` принимает заказ, ничего не возвращает |
-| `Predicate<T>` | `bool` | старый тип из `List<T>.FindAll` и `RemoveAll` |
+| `Action<T>` | принимает `T`, ничего не возвращает | `List<T>.ForEach` |
+| `Func<T, TResult>` | принимает `T`, возвращает `TResult` | `Select`, `Where` |
+| `Predicate<T>` | принимает `T`, возвращает `bool` | `List<T>.FindAll`, `RemoveAll` |
+| `EventHandler<TEventArgs>` | тип для событий, разобран ниже | события |
 
-```csharp
-Func<decimal, decimal> addVat = price => price * 1.2m;
-Action<Order> log = order => Console.WriteLine(order.Id);
-Func<Order, bool> isLarge = order => order.Total > 1000m;
+`Func<Order, bool>` и `Predicate<Order>` описывают одну и ту же сигнатуру, но это разные типы. Присвоить один другому нельзя, компилятор откажет. Поэтому в своих API берите `Func` и `Action`: их принимают LINQ и почти все библиотеки, и вызывающему коду не придётся ничего конвертировать.
 
-var large = orders.Where(isLarge); // LINQ принимает Func
-```
-
-Lambda справа — короткая запись метода, которую компилятор превращает в делегат нужного типа.
-
-А вот тонкость, на которой спотыкаются: каждый тип делегата — отдельный класс. Компилятор сравнивает типы, а не сигнатуры:
-
-```csharp
-Predicate<Order> isPaid = order => order.IsPaid;
-Func<Order, bool> filter = isPaid; // ❌ не компилируется, хотя сигнатура та же
-```
-
-Поэтому в публичном API берут `Func` и `Action`: вызывающему коду не придётся переводить один делегат в другой.
-
-Свой тип делегата всё ещё нужен в двух случаях. Первый — параметры `ref` и `out`: `Func` и `Action` их не умеют. Второй — когда имя объясняет смысл лучше сигнатуры, как `PriceRule` вместо безликого `Func<decimal, decimal>`.
+Свой тип делегата всё ещё нужен там, где `Func` и `Action` не справляются. У них нет параметров с `ref` и `out`, поэтому такой сигнатуре нужен свой тип. Или имя типа объясняет больше, чем набор generic-аргументов: в ASP.NET Core обработчик запроса имеет тип `RequestDelegate`, а не `Func<HttpContext, Task>`, хотя сигнатура та же.
 
 ## Multicast Delegates
 
-Один делегат может вызвать сразу несколько методов, по очереди:
+Любой делегат может вызывать сразу несколько методов. Делегат с несколькими методами называют multicast delegate, а список его методов — invocation list. Оператор `+=` добавляет метод в конец списка, а `-=` убирает его оттуда.
 
 ```csharp
-Action<Order> onPaid = SendEmail;
-onPaid += ReserveStock;
-onPaid += WriteAudit;
-
-onPaid(order); // SendEmail, потом ReserveStock, потом WriteAudit
+Action<Order> onPaid = SendReceipt;
+onPaid += UpdateStock;     // новый делегат со списком [SendReceipt, UpdateStock]
+onPaid += NotifyWarehouse; // ещё один новый: [SendReceipt, UpdateStock, NotifyWarehouse]
+onPaid(order);             // вызывает все три по порядку, в этом же потоке
 ```
 
-Внутри у такого делегата лежит invocation list — список методов в порядке добавления. Вызов проходит его сверху вниз.
+У вызова по списку два подвоха:
 
-При этом `+=` не меняет старый делегат. Делегаты неизменяемы: `+=` строит новый делегат с более длинным списком и записывает его в переменную. `-=` так же строит новый делегат, уже без метода. Когда список пустеет, в переменной остаётся `null`.
-
-У списка методов два неочевидных следствия:
-
-- **Результат только последнего.** Если в `Func<Order, decimal>` три метода, вызывающий код получит значение третьего, а первые два пропадут.
-- **Исключение обрывает список.** Если метод бросил исключение, следующие методы не вызываются, а исключение летит к тому, кто вызвал делегат.
+- **Результат только последнего.** Если методы что-то возвращают, вызывающий код получит значение последнего метода. Остальные результаты теряются.
+- **Исключение обрывает список.** Если метод в середине бросил исключение, оставшиеся методы не вызываются, а исключение летит в вызывающий код.
 
 ```mermaid
 flowchart LR
-    C["onPaid(order)"] --> A["SendEmail ✓"]
-    A --> B["ReserveStock ✗"]
-    B -.->|не вызван| W["WriteAudit"]
-    B --> X["исключение вызывающему"]
+    C["onPaid(order)"] --> A["SendReceipt ✓"]
+    A --> B["UpdateStock: исключение ✗"]
+    B -.->|не вызван| W["NotifyWarehouse"]
+    B --> X["исключение у вызывающего"]
 ```
 
-В примере выше склад упал, и заказ не попал в аудит. Если методы независимы, их вызывают по одному: `GetInvocationList()` возвращает массив отдельных делегатов, и каждый получает свой `try/catch`.
+Когда нужно вызвать всех, несмотря на ошибки, список обходят вручную. `GetInvocationList()` возвращает массив отдельных делегатов, и каждый вызывают в своём `try/catch`.
 
-```csharp
-foreach (Action<Order> handler in onPaid.GetInvocationList())
-{
-    try { handler(order); }
-    catch (Exception ex) { logger.LogError(ex, "Order handler failed"); }
-}
-```
+Делегаты неизменяемы. `+=` не дописывает метод в существующий объект, а создаёт новый делегат с более длинным списком и кладёт его в переменную. Поэтому копия, взятая раньше, остаётся со старым списком. Когда `-=` убирает последний метод, в переменной оказывается `null`.
 
 ## Events
 
-Объект часто должен сообщить «со мной что-то случилось», не зная, кто его слушает. Такой объект называют publisher, а тех, кто слушает, — подписчиками. `PaymentService` принял оплату, а письмо, склад и аудит хотят об этом узнать. Можно выставить наружу публичное поле-делегат, но тогда любой внешний код сможет сделать с ним что угодно. Сравним два варианта одного члена `Paid`:
+Класс хочет сообщать другим, что заказ оплачен. Для этого он держит делегат в поле, а другие объекты добавляют в него свои методы через `+=` — подписываются. Но публичное поле с делегатом слишком открыто: любой код снаружи может стереть чужих подписчиков или сам вызвать их всех. Ключевое слово `event` это закрывает: снаружи класса с таким полем можно делать только `+=` и `-=`. Метод, который подписали через `+=`, называют handler.
 
 ```csharp
-public Action<Payment>? Paid;        // вариант 1: обычное поле
-public event Action<Payment>? Paid;  // вариант 2: событие
+public sealed record OrderPaidEventArgs(int OrderId);
 
-service.Paid = null;       // поле: стирает всех подписчиков; событие: ❌ не компилируется
-service.Paid(fakePayment); // поле: фальшивая оплата; событие: ❌ не компилируется
+public sealed class OrderService
+{
+    public event EventHandler<OrderPaidEventArgs>? Paid;
+
+    public void MarkPaid(Order order) =>
+        Paid?.Invoke(this, new OrderPaidEventArgs(order.Id)); // вызвать может только сам класс
+}
 ```
 
-Слово `event` закрывает делегат от внешнего кода. Снаружи можно только подписаться и отписаться, а всё остальное доступно лишь самому классу.
-
-| Что делает внешний код | Публичное поле-делегат | `event` |
+| Что делает код снаружи класса | Публичное поле-делегат | `event` |
 |---|---|---|
-| Подписаться `+=`, отписаться `-=` | да | да |
-| Присвоить `=`, стереть всех | да | нет |
-| Вызвать | да | нет |
-| Прочитать список подписчиков | да | нет |
+| `service.Paid += OnPaid`, `-= OnPaid` | можно | можно |
+| `service.Paid = null` — стереть всех подписчиков | можно | ошибка компиляции |
+| `service.Paid(this, e)` — вызвать handler-ы самому | можно | ошибка компиляции |
 
-Под капотом компилятор превращает `event` в приватное поле-делегат и два метода, `add` и `remove`. Строка `service.Paid += handler` компилируется примерно в `service.add_Paid(handler)`, а `-=` — в `remove_Paid`. Самого поля снаружи не видно, поэтому присвоить его или вызвать внешний код просто не может.
+Для строки с `event` компилятор создаёт приватное поле-делегат и два метода. `+=` и `-=` снаружи вызывают именно их, а к самому полю доступ есть только внутри класса. Вызвать событие не может даже класс-наследник, поэтому в базовых классах делают `protected virtual` метод, который вызывает событие за него.
 
-В .NET события принято объявлять через `EventHandler<TEventArgs>`: обработчик получает `sender` — объект, который вызвал событие, и `e` — данные события. Тот же `Paid` в принятой форме:
+То есть event — это делегат с ограниченным доступом, и ведёт он себя так же: handler-ы вызываются по порядку подписки, а исключение в одном обрывает остальных.
 
-```csharp
-public event EventHandler<PaymentEventArgs>? Paid;
-```
-
-Такая форма выглядит многословно, зато в ней два удобства. Один обработчик может слушать несколько publisher-ов и различать их по `sender`. А новое поле в `PaymentEventArgs` не меняет сигнатуру, поэтому старые подписчики продолжают компилироваться.
+По соглашению .NET тип события — `EventHandler<TEventArgs>`. Первый аргумент `sender` говорит, какой объект вызвал событие, а второй несёт данные.
 
 ### Raising an Event
 
-Внутри класса событие вызывают так:
+Пока никто не подписался, в поле события лежит `null`, и вызов `Paid(this, e)` бросит `NullReferenceException`. Поэтому событие вызывают через `Paid?.Invoke(this, e)`. Такой вызов читает поле один раз: если там `null`, вызова нет, а если делегат — вызывается именно он.
 
-```csharp
-Paid?.Invoke(this, new PaymentEventArgs(payment));
-```
+Проверка `if (Paid != null) Paid(this, e);` хуже, потому что читает поле дважды. Между проверкой и вызовом другой поток может отписать последнего подписчика, и второе чтение вернёт `null`.
 
-`?.` нужен потому, что событие без подписчиков — это `null`. Запись с проверкой `if (Paid != null) Paid(this, e)` в многопоточном коде опасна. Между проверкой и вызовом другой поток может отписать последний обработчик. Тогда поле станет `null`, и вызов упадёт с `NullReferenceException`.
+Одну гонку `?.Invoke` всё же оставляет. Вызов идёт по уже прочитанному делегату с его списком, поэтому handler, который другой поток только что отписал, может быть вызван ещё один раз. Handler должен это спокойно пережить.
 
-`?.Invoke` читает поле один раз. Делегат неизменяем, поэтому прочитанный список уже никто не поменяет. Обратная сторона: обработчик, который только что отписался в другом потоке, может быть вызван ещё один раз, и он должен это пережить.
+## Subscription Leaks
 
-## Subscribing and Unsubscribing
+Подписка держит подписчика в памяти, пока жив тот, кто вызывает событие. В сервисе заказов `OrderEvents` — singleton, один объект на весь процесс, и у него есть событие `Paid`. На каждый запрос DI-контейнер создаёт `AuditHandler`, который в конструкторе подписывается на это событие и нигде не отписывается. Память сервиса растёт с каждым запросом, а в дампе лежат тысячи `AuditHandler`, каждый со своим `DbContext`.
 
-`-=` убирает обработчик, только если находит в списке точно такой же делегат. Два делегата равны, когда у них один и тот же метод и один и тот же объект в `Target`.
-
-С обычным методом это работает само: `service.Paid -= OnPaid` создаёт новый делегат, но он равен тому, что был подписан. А вот с lambda частая ошибка:
-
-```csharp
-service.Paid += (s, e) => _log.Info(e.Payment.Id);
-service.Paid -= (s, e) => _log.Info(e.Payment.Id); // ❌ другая lambda — ничего не удалится
-
-_onPaid = (s, e) => _log.Info(e.Payment.Id);       // ✅ сохранили делегат в поле
-service.Paid += _onPaid;
-service.Paid -= _onPaid;                           // тот же экземпляр — отписка сработает
-```
-
-Вторая lambda — это новый делегат, и он не равен подписанному, даже если текст одинаковый. Поэтому `-=` молча ничего не делает: ни исключения, ни предупреждения. Обработчик остаётся подписан.
-
-Обратная ошибка — двойная подписка. `+=` не проверяет дубликаты, поэтому подписка в методе, который вызывается при каждом открытии экрана, добавляет обработчик снова и снова. На третьем открытии клиент получает три одинаковых письма. `-=` убирает только одно вхождение, последнее добавленное.
-
-## Event Memory Leaks
-
-Пока publisher жив, он держит в памяти всех своих подписчиков. Подписка — это ссылка от publisher на подписчика: поле события хранит делегат, а делегат держит подписчика в `Target`. Для GC подписчик остаётся достижимым, даже если сам код про него давно забыл.
-
-Типичный случай в ASP.NET Core: singleton `PriceFeed` вызывает событие `PriceChanged`, а scoped `OrderPricingService` подписывается на него в конструкторе и никогда не отписывается.
+Причина в том, кто кого держит. Объект, которому принадлежит событие и который его вызывает, называют publisher. Подписка — это делегат в его поле, а `Target` этого делегата указывает на подписчика. Пока жив publisher, GC не может собрать подписчика и всё, на что тот ссылается. Singleton живёт до остановки процесса, значит, и все `AuditHandler` тоже.
 
 ```mermaid
 flowchart LR
-    F["singleton PriceFeed"] --> E["PriceChanged"]
-    E --> D1["делегат 1"] --> S1["OrderPricingService #1"]
-    E --> D2["делегат 2"] --> S2["OrderPricingService #2"]
-    E --> D3["делегат N"] --> S3["OrderPricingService #N"]
-    S1 --> C["DbContext запроса"]
+    P["OrderEvents, singleton"] --> D["делегат в поле Paid"]
+    D -->|Target| H1["AuditHandler запроса 1"]
+    D -->|Target| H2["AuditHandler текущего запроса"]
+    H1 --> C1["DbContext, уже disposed"]
+    H2 --> C2["DbContext, живой"]
 ```
 
-Каждый запрос создаёт нового подписчика, и ни один не уходит, поэтому память растёт с каждым запросом. А каждое изменение цены вызывает обработчики на объектах, чей запрос давно закончился. Их `DbContext` уже disposed, и обработчик падает на первом же обращении к базе.
+Память — только половина беды. Старые handler-ы остались в списке, и событие продолжает их вызывать. Первым идёт handler первого запроса, а его `DbContext` контейнер давно сделал disposed. Он бросает `ObjectDisposedException`, вызов по списку обрывается, и до handler-а текущего запроса дело не доходит.
 
-Утечки нет, если publisher живёт не дольше подписчика. Окно подписано на `Click` своей кнопки, и кнопка держит окно. Но до самой кнопки можно дойти только через окно, поэтому, когда окно закрыли, GC собирает обоих. Опасна подписка короткоживущего объекта на долгоживущий: static-событие или singleton.
+```csharp
+public AuditHandler(OrderEvents events, AppDbContext db)
+{
+    (_events, _db) = (events, db);
+    _events.Paid += OnPaid; // singleton теперь держит этот AuditHandler
+}
+
+private void OnPaid(object? sender, OrderPaidEventArgs e) =>
+    _db.Add(new AuditEntry(e.OrderId)); // у старого handler-а _db уже disposed
+
+public void Dispose() => _events.Paid -= OnPaid; // ✅ отписка, когда запрос закончился
+```
 
 Как это лечат:
 
-- **Отписка в `Dispose`.** Подписчик реализует `IDisposable` и делает `-=` в `Dispose`. DI-контейнер вызывает `Dispose` у scoped-сервиса в конце запроса.
-- **Weak event.** В WPF есть `WeakEventManager`: он держит подписчика через слабую ссылку. GC не учитывает её, когда решает, жив ли объект, поэтому забытый подписчик собирается сам.
+- **Отписка в `Dispose`.** Подписчик реализует `IDisposable` и делает `-=` там. Контейнер сам вызовет `Dispose` в конце запроса.
+- **Одинаковое время жизни.** Если подписчик живёт столько же, сколько publisher, отписываться незачем: GC соберёт их вместе.
 
-## Async Event Handlers
+Отписать можно только тот делегат, который подписали. `-=` ищет в списке делегат с тем же `Target` и тем же `Method`. Lambda, написанная в `-=` заново, — это другой делегат, поэтому `-=` его не находит и молча ничего не делает. Подписывайте метод с именем или сохраните делегат в поле и отписывайте его же.
 
-Обработчик события может быть `async`, но publisher не узнает, когда тот закончил. `EventHandler` возвращает `void`, поэтому async-обработчик получается `async void`:
+В обратную сторону утечки нет: подписка не держит publisher-а. Короткоживущий publisher с долгоживущим подписчиком спокойно собирается.
+
+Есть и подход без отписки — weak event: publisher держит подписчика слабой ссылкой, которая не мешает GC его собрать.
+
+## Async Handlers
+
+Событие вызывает handler-ы синхронно и не умеет ждать асинхронную работу внутри них. Тип `EventHandler` ничего не возвращает, поэтому handler с `await` приходится объявлять как `async void` — асинхронный метод без `Task`. Вызывающему коду от него нечего ждать и не с чего снять исключение.
 
 ```csharp
-service.Paid += async (sender, e) =>
+service.Paid += OnPaid;
+
+private async void OnPaid(object? sender, OrderPaidEventArgs e)
 {
-    await _email.SendAsync(e.Payment);  // Invoke у publisher уже вернулся
-    await _stock.ReserveAsync(e.Payment);
-};
+    await _emailSender.SendReceiptAsync(e.OrderId); // упало здесь — упал процесс
+}
 ```
 
-`Invoke` возвращает управление publisher-у на первом `await`, который не завершился сразу. Дальше publisher идёт своей дорогой, а остаток обработчика выполнится позже, как continuation.
+Отсюда две проблемы для publisher-а, то есть класса, который вызывает событие:
+
+- **Он не ждёт.** `Invoke` возвращается, как только handler встал на первом `await`. `MarkPaid` завершается, клиент получает ответ, а письмо ещё отправляется.
+- **Он не видит ошибку.** `try/catch` вокруг `Invoke` не поможет: исключение из `async void` handler-а до publisher-а не доходит. В ASP.NET Core и в консольном сервисе оно выбрасывается на потоке ThreadPool, где его никто не ловит, и процесс завершается.
 
 ```mermaid
 sequenceDiagram
-    participant P as PaymentService
-    participant H as async-обработчик
-    P->>H: Invoke(this, e)
-    H->>H: старт SendAsync
-    H-->>P: первый await: возврат
-    P->>P: идёт дальше
-    H->>H: continuation: исключение
-    Note over H: некому поймать
+    participant P as OrderService
+    participant H as async void OnPaid
+    P->>H: Paid?.Invoke(this, e)
+    H->>H: await SendReceiptAsync
+    H-->>P: вернул управление на await
+    Note over P: MarkPaid завершился, ответ ушёл клиенту
+    H->>H: SendReceiptAsync бросил исключение
+    Note over H: исключение на потоке ThreadPool, процесс падает
 ```
 
-Хуже всего с исключениями. У `async void` нет `Task`, в котором исключение могло бы подождать, поэтому `try/catch` вокруг `Invoke` его не поймает. В WPF исключение всплывает в UI-потоке и без глобального обработчика закрывает приложение. В ASP.NET Core и консоли оно роняет весь процесс.
+Если событие чужое и сигнатуру не поменять, всё тело `async void` handler-а оборачивают в `try/catch` и ошибку логируют. Другой защиты у него нет.
 
-Как с этим жить:
-
-- **`try/catch` внутри обработчика.** Минимум для любого `async void`: всё тело обработчика оборачивают и логируют ошибку.
-- **Событие, которое возвращает `Task`.** Если publisher должен дождаться подписчиков, рядом объявляют отдельное событие `PaidAsync` типа `Func<PaymentEventArgs, Task>` и ждут каждого обработчика по очереди.
+Если событие своё и publisher должен дождаться handler-ов, тип события меняют на делегат, который возвращает `Task`:
 
 ```csharp
-public event Func<PaymentEventArgs, Task>? PaidAsync;
+public event Func<OrderPaidEventArgs, Task>? PaidAsync;
 
-var handlers = PaidAsync;
-if (handlers != null)
-    foreach (Func<PaymentEventArgs, Task> handler in handlers.GetInvocationList())
-        await handler(args);
+private async Task RaisePaidAsync(OrderPaidEventArgs e)
+{
+    var handlers = PaidAsync;
+    if (handlers is null) return;
+    foreach (Func<OrderPaidEventArgs, Task> handler in handlers.GetInvocationList())
+        await handler(e); // по очереди; исключение дойдёт до publisher-а
+}
 ```
 
-Простой `await PaidAsync(args)` здесь не годится. У делегата с несколькими методами вызывающий получает результат только последнего, то есть дождётся `Task` одного последнего обработчика.
+Обход списка здесь обязателен. Простой `await PaidAsync(e)` вызовет все handler-ы, но вернёт `Task` только последнего: остальных никто не дождётся, и их ошибки потеряются.
 
 ## Key Takeaways
 
-- Делегат — объект с методом (`Method`) и объектом для вызова (`Target`); пока жив делегат, жив и `Target`.
-- `Func` возвращает значение, `Action` — нет; делегаты разных типов несовместимы даже при одинаковой сигнатуре.
-- Делегат с несколькими методами возвращает результат последнего, а исключение обрывает остальной список.
-- `event` разрешает внешнему коду только `+=` и `-=`: нельзя стереть подписчиков или вызвать событие за publisher.
-- Событие вызывают через `?.Invoke`: `NullReferenceException` не будет, но только что отписанный обработчик может сработать ещё раз.
-- `-=` с новой lambda ничего не удаляет; обработчик для отписки хранят в поле.
-- Долгоживущий publisher держит короткоживущих подписчиков; отписываются в `Dispose`.
-- Исключение из `async void` обработчика никто не поймает; publisher, которому важен результат, объявляет событие с `Task`.
+- Делегат — объект с `Target` и `Method`; lambda и имя метода в аргументе превращаются в делегат.
+- `Action` ничего не возвращает, у `Func` тип результата последний. Свой тип делегата нужен для `ref`/`out` или говорящего имени.
+- Делегаты неизменяемы: `+=` создаёт новый делегат с более длинным invocation list.
+- У multicast delegate вызывающий получает результат последнего метода, а исключение обрывает вызов остальных.
+- `event` оставляет снаружи только `+=` и `-=`; вызвать или обнулить событие может только сам класс.
+- Событие вызывают через `?.Invoke`: он читает поле один раз. Только что отписанный handler всё равно может быть вызван.
+- Publisher держит подписчика через `Target`. Короткоживущий подписчик на долгоживущем событии обязан отписаться в `Dispose`.
+- Исключение из `async void` handler-а не доходит до publisher-а и роняет процесс. Чтобы ждать handler-ы, нужен делегат с `Task` и обход `GetInvocationList()`.
 
 ## Questions
 
-> [!qard]- Что хранит делегат?
-> Метод, который нужно вызвать, и объект, на котором его вызвать (`Target`). Для статического метода `Target` равен `null`.
+> [!qard]- Что такое делегат и что у него внутри?
+> Объект, который хранит ссылку на метод: `Method` — какой метод вызывать, `Target` — на каком объекте, для static-метода там `null`. Его тип задаёт сигнатуру, а вызов `d(x)` — это `d.Invoke(x)`.
 
 > [!qard]- Чем `event` отличается от публичного поля-делегата?
-> Внешний код может только подписаться и отписаться. Присвоить `=`, вызвать событие или прочитать список подписчиков может лишь сам класс.
+> Снаружи класса с `event` можно только `+=` и `-=`. Присвоить `null` или вызвать handler-ы чужой код не может, это ошибка компиляции.
 
-> [!qard]- Что вернёт `Func`, в котором три метода, и что будет, если второй бросит исключение?
-> Вызов вернёт результат последнего метода. Если второй бросит исключение, третий не вызовется, а исключение уйдёт вызывающему.
+> [!qard]- Что будет, если один из handler-ов бросит исключение?
+> Вызов по списку оборвётся: следующие handler-ы не выполнятся, исключение уйдёт в код, который вызвал событие. Чтобы вызвать всех, обходят `GetInvocationList()` и ловят исключение у каждого.
 
-> [!qard]- Почему подписка на событие может течь памятью?
-> Publisher хранит делегат, а делегат держит подписчика в `Target`. Пока жив publisher, например singleton, подписчик не соберётся, если не сделать `-=`.
+> [!qard]- Почему подписка на событие даёт утечку памяти?
+> Делегат в поле publisher-а указывает на подписчика через `Target`. Пока жив publisher, GC подписчика не соберёт. Лечат отпиской, обычно в `Dispose`.
 
-> [!qard]- Почему `-=` с lambda не отписывает обработчик?
-> Новая lambda — новый делегат, и он не равен подписанному, поэтому `-=` молча ничего не находит. Делегат для отписки сохраняют в поле.
+> [!qard]- Почему подписку через lambda не снять таким же `-=` с lambda?
+> `-=` ищет делегат с тем же `Target` и `Method`, а вторая lambda — другой делегат. `-=` его не находит и молча ничего не делает. Делегат сохраняют в поле или подписывают метод с именем.
 
 > [!qard]- Зачем вызывать событие через `?.Invoke`?
-> Поле читается один раз, поэтому другой поток не успеет обнулить его между проверкой и вызовом. Цена — только что отписанный обработчик может быть вызван ещё раз.
+> Без подписчиков поле равно `null`. `?.Invoke` читает его один раз, поэтому `NullReferenceException` не будет, даже если другой поток в этот момент отписывается. Но только что отписанный handler может быть вызван ещё раз.
 
-> [!qard]- Чем опасен `async void` обработчик события?
-> Publisher не ждёт его завершения, а исключение некому поймать: оно закрывает WPF-приложение или роняет процесс. Нужен `try/catch` внутри или событие, которое возвращает `Task`.
+> [!qard]- Чем опасен `async void` handler?
+> Publisher не ждёт его и не получает его исключение. В ASP.NET Core такое исключение выбрасывается на потоке ThreadPool и завершает процесс, поэтому тело handler-а целиком оборачивают в `try/catch`.
 
-> [!qard]- Почему нельзя присвоить `Predicate<T>` переменной `Func<T, bool>`?
-> Каждый тип делегата — отдельный класс, и компилятор сравнивает типы, а не сигнатуры. Поэтому в публичном API принимают `Func` и `Action`.
+> [!qard]- Как дождаться всех асинхронных handler-ов?
+> Объявить событие с типом `Func<TArgs, Task>`, взять `GetInvocationList()` и сделать `await` каждому. Простой `await` всего делегата дождётся только последнего handler-а.
 
 ## References
 
-- [Delegates — C# programming guide, Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/delegates/)
-- [Delegates — C# language specification](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/delegates)
-- [Events — C# language specification (classes)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#158-events)
-- [Standard .NET event patterns — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/event-pattern)
-- [Delegate.Remove — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.delegate.remove)
-- [Delegate.GetInvocationList — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.delegate.getinvocationlist)
-- [Compiler Error CS0070 — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/misc/cs0070)
-- [Weak event patterns — WPF, Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/events/weak-event-patterns)
-- [Async/Await — Best Practices in Asynchronous Programming, MSDN Magazine](https://learn.microsoft.com/en-us/archive/msdn-magazine/2013/march/async-await-best-practices-in-asynchronous-programming)
+- [Delegates — C# programming guide](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/delegates/)
+- [Delegate class — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.delegate)
+- [MulticastDelegate class — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.multicastdelegate)
+- [Strongly typed delegates: Func, Action, Predicate](https://learn.microsoft.com/en-us/dotnet/csharp/delegates-strongly-typed)
+- [C# language specification: Events (§15.8)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#158-events)
+- [C# language specification: Delegates](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/delegates)
+- [How to subscribe to and unsubscribe from events](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/events/how-to-subscribe-to-and-unsubscribe-from-events)
+- [Handling and raising events](https://learn.microsoft.com/en-us/dotnet/standard/events/)
+- [Async return types: void](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-return-types)
+- [Async/Await — Best Practices in Asynchronous Programming](https://learn.microsoft.com/en-us/archive/msdn-magazine/2013/march/async-await-best-practices-in-asynchronous-programming)
+- [Weak event patterns — WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/events/weak-event-patterns)

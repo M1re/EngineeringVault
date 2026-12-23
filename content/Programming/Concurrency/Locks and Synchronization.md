@@ -2,8 +2,8 @@
 publish: true
 title: Locks and Synchronization
 created: 2026-07-09
-modified: 2026-12-19T11:14:56.945Z
-published: 2026-12-19T11:14:56.945Z
+modified: 2026-12-23T14:38:33.389Z
+published: 2026-12-23T14:38:33.389Z
 tags:
   - concurrency
   - synchronization
@@ -16,6 +16,9 @@ order: 4
 
 > [!summary]
 > `lock` пускает в блок кода только один поток и подходит для коротких синхронных участков. Держать его через `await` нельзя: там нужен `SemaphoreSlim`, а для одной переменной хватает `Interlocked`. Дорого обходится не сам вход в блокировку, а потоки, которые ждут занятую.
+
+> [!info] Будет расширено
+> Заметка будет расширена темой: Memory Model and volatile.
 
 ## Synchronization Primitives
 

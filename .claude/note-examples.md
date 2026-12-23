@@ -30,11 +30,11 @@ Bad: «Чтобы найти их без чтения всей таблицы, �
 sees the thing. And: «Он занимает 16 байт вместо 8 у `bigint`, и эти лишние байты повторяются в
 каждом индексе» — the byte counts change no decision.
 
-Good: show it with values first, name it last: «Нужно найти заказы клиента 17. Таблица
-отсортирована по `OrderId`, и они в ней раскиданы. Поэтому рядом заводят вторую маленькую таблицу:
-только `CustomerId` и `OrderId`, отсортированную по `CustomerId`. В ней заказы клиента 17 стоят
-подряд: находим их, берём `OrderId` и по нему достаём полную строку. Эта вторая таблица и есть
-nonclustered index.» And say the quality, not the number: «GUID широкий, поэтому раздувает каждый
+Good: the situation in one sentence, then the term at once, in plain words with values: «Нужно
+найти заказы клиента 17, а таблица отсортирована по `OrderId`, и они в ней раскиданы. Поэтому рядом
+заводят nonclustered index — вторую маленькую таблицу: только `CustomerId` и `OrderId`,
+отсортированную по `CustomerId`. В ней заказы клиента 17 стоят подряд: находим их, берём `OrderId`
+и по нему достаём полную строку.» And say the quality, not the number: «GUID широкий, поэтому раздувает каждый
 индекс, и случайный, поэтому новые строки вставляются в середину и рвут страницы.»
 
 ## 4. An ambiguous word and a consequence with a hidden step (Indexes v4)

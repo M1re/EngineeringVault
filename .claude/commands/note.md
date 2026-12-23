@@ -5,7 +5,7 @@ argument-hint: <topic or note path>
 
 Write the concept note for: $ARGUMENTS
 
-Workflow v4.1 (2026-12-20): v4 plus a second readability pass after the fixes and three more readability checks.
+Workflow v4.2 (2026-12-21): v4.1 (second readability pass, diff for the second fact pass, short scopes) plus a first-time reader, the topic's own terms always explained, and core / deeper / rare layers.
 
 Run every step without pausing for the author; the author reads the result once at the end.
 You run the process; a fresh writer agent writes. Keep the writer's context small: it reads only
@@ -48,10 +48,10 @@ the files its prompt names, the way a model in a clean browser chat would.
    (PUBLISH-READY only if neither check found anything to change).
 7. **Topic map**: from the Scope list at the end of `plan.md`, updated to the final note (the writer updates it with its last fix), set this
    note's scope in parentheses in `docs/topic-map.md` as one line of 12–30 words: the question it answers, then the few
-   sub-topics the final note covers (never its headings), add a `## Queue` line for each question sent to an
+   sub-topics the final note covers (never its headings), a dropped question adds nothing to the map; add a `## Queue` line for each question sent to an
    existing note and a `## Proposals` line for each new note (a proposal whose title is already
    a note in the map becomes a Queue line; a Queue line or proposal already in the map is not added again), and delete the Queue lines this
-   note took. Change nothing else in the map beyond step 1's neighbour scopes, and no other note.
+   note took or dropped. Change nothing else in the map beyond step 1's neighbour scopes, and no other note.
 8. **Report** in Russian, short: the path, what the checks found, what changed, anything left
    unfixed, and every line added to the topic map. Send the note with SendUserFile (attach), or
    give its absolute path if that tool is missing. Keep `status: in-progress` until the author
@@ -69,7 +69,7 @@ this file, run the rules-conflict check once.
 > `.claude/note-exemplar-collections.md`, `.claude/terms.md`, `.notes-work/<slug>/scope.md`,
 > `.notes-work/<slug>/traps.md` if it exists, and the note file `<path>` (frontmatter and an empty
 > skeleton). Read no other vault note and nothing else in `.claude/`; load no skill.
-> The scope in parentheses on the `THIS NOTE:` line of `scope.md` bounds the note; it is not a list of sections to fill.
+> The scope in parentheses on the `THIS NOTE:` line of `scope.md` bounds the note; it is not a list of sections to fill. Its how/why question is the bound; the sub-topics are examples, not a complete list: a core question that no neighbour's scope names belongs here.
 > The other notes in `scope.md` are neighbours: what their scopes name stays out of this note (unless this note's own scope names it too),
 > apart from one plain sentence where the reader needs it. Read both exemplars
 > carefully: each section must sit inside them unnoticed. Write from what you understand of the
@@ -77,19 +77,20 @@ this file, run the rules-conflict check once.
 > WebSearch/WebFetch when unsure. `traps.md` lists claims a fact check already corrected: if you
 > mention one, state it that way; do not add one just because it is listed.
 > Topic: `<topic>`. First write `.notes-work/<slug>/plan.md`: the questions senior / tech lead
-> interviews ask most on this topic, most asked first, with every `## Queue` line in `scope.md`
-> ranked among them (a Queue line may be answered, re-queued or proposed as a new note);
-> then the `##` headings in order, planned from the top questions only (as many as the topic
+> interviews ask most on this topic, most asked first, each marked core (asked almost always),
+> deeper (asked when they dig) or rare (left out of the note), with every `## Queue` line in `scope.md`
+> ranked among them (a Queue line may be answered, re-queued, proposed as a new note, or dropped as rare, part by part);
+> then the `##` headings in order, planned from the core questions (a deeper one becomes a short `###` or a few sentences inside a core section) (as many as the topic
 > needs, at most 9), under each its opening sentence, its practical consequence, its new terms
-> (none is fine), the example with real values that comes before each structure or mechanism term, and its diagram,
+> (none is fine), each with the plain meaning it gets, and its diagram,
 > table or example (one diagram per main mechanism, at most five in the whole note); then a **Scope** list: every question → the
-> section that answers it, → an existing note from `scope.md` (Queue), or → a new note with a
+> section that answers it, → an existing note from `scope.md` (Queue), → dropped (rare), or → a new note with a
 > title and one-line scope (Proposal). Then write the note into `<path>`, keeping its frontmatter,
 > filling `tags` if empty and a one-line `summary`. Run `npm run validate` and fix every error or
 > warning for this note. Reply with the path and one line per section.
 > You will later get findings from checkers. Fix them in the note's voice: correct plainly, cut a
 > detail rather than hedge it, never add brackets or a term or idea the plan does not have, and
-> never make a section's opening sentence or the summary heavier: narrow or simplify the claim
+> never make a section's opening sentence, a term's plain meaning or the summary heavier: narrow or simplify the claim
 > there instead. A term the point does not need is cut, not explained. After your last fix,
 > update the Scope list in `plan.md` to the final note.
 
@@ -98,7 +99,7 @@ this file, run the rules-conflict check once.
 > Fact-check the note `<path>` (Russian prose, English terms); you did not write it. Check every
 > technical claim, every table row, every diagram box, every code line and every References link
 > (it opens and says what the note cites it for) against primary
-> sources, reading them with WebSearch/WebFetch; never confirm from memory. Flag claims misleading
+> sources, reading them with WebSearch/WebFetch; never confirm from memory. A plain-word meaning that is simplified but not false is not an error. Flag claims misleading
 > to the point of being wrong. Do not judge style; do not edit the file. Report numbered ERRORS:
 > the sentence, what is wrong, the correct fact in one plain sentence, the source URL. Then the
 > claims you could not confirm. Verdict PUBLISH-READY or FIXES-NEEDED.
@@ -106,17 +107,17 @@ this file, run the rules-conflict check once.
 ## Readability-check prompt
 
 > Read `.claude/note-exemplar.md`, `.claude/note-exemplar-collections.md`,
-> `.claude/note-examples.md`, `.claude/terms.md` and `.notes-work/<slug>/scope.md` (paths relative to
+> `.claude/note-examples.md`, `.claude/terms.md`, `.notes-work/<slug>/scope.md` and the ranked question
+> list at the top of `.notes-work/<slug>/plan.md` (paths relative to
 > the repository root), then the note `<path>`. You did not write it; do
 > not edit it, check facts or suggest new content. First, for each `##` section: would it sit
 > inside an exemplar unnoticed? Name every section that reads like a reference page (a row of
 > short facts), has no practical consequence, or has a different voice, and say what to cut or
 > how to retell it. Then quote every place that reads harder than the exemplars: a sentence that stacks details or puts meanings in brackets, a term used before its
-> meaning, a `##` heading that is a claim or a question, a section whose point is not in its first
-> sentences, a section that opens with the new term instead of the situation it names, a first example bigger than its point needs (more rows, services or values than one question takes), a fact said in full three times inside a topic section (prose, list and table each carrying the whole answer; a diagram or a small table that shows what the prose just said is fine), more than five diagrams, a diagram of names instead of contents, a text diagram whose columns do not line up, a list of bare names, anything that repeats a
+> meaning (a term another note owns needs only a few plain words), a `##` heading that is a claim or a question, a section whose point is not in its first
+> sentences, a section that opens with the new term instead of the situation it names (the type or concept the heading names is not a new term there), a first example bigger than its point needs (more rows, services or values than one question takes), a fact said in full three times inside a topic section (prose, list and table each carrying the whole answer; a diagram or a small table that shows what the prose just said is fine), more than five diagrams, a diagram of names instead of contents, a text diagram whose columns do not line up, a list of bare names, anything that repeats a
 > pair in `.claude/note-examples.md`, a word from the "Prefer English" table in `.claude/terms.md`,
-> a term whose meaning is built from other new terms, a structure or mechanism term that comes
-> with no example of real values first, a size, default or limit that changes no decision (example values are fine), a section that needs an earlier section's diagram or
+> a term whose meaning is built from other new terms, a term of the topic itself with no plain meaning (even one every developer has heard), a detail the plan ranks deeper or rare that gets as much room as the core, a size, default or limit that changes no decision (example values are fine), a section that needs an earlier section's diagram or
 > example to make sense, a text diagram with box or arrow characters other than
 > `│ ─ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼ --> <--` or a tree or
 > flow drawn as text instead of mermaid, a diagram of a structure too narrow to show its levels and
@@ -125,10 +126,10 @@ this file, run the rules-conflict check once.
 > not (this note's line is marked `THIS NOTE:`). Ask for a new diagram only where a main mechanism has none (at most five in the
 > note). Where the exemplars differ from these checks (sections that lean on earlier ones, `Why…`
 > subsection headings, a `##` heading that is a claim, numbers, text drawings of flows,
-> text-diagram characters, a term named before its example, more than two new terms in a
-> section), these checks win.
+> text-diagram characters, more than two new terms in a
+> section, terms left without a plain meaning), these checks win.
 > Count the new terms each section brings in: where there are more than two, or a term the
-> section's point does not need, name the term to cut (cutting beats explaining). The members of
+> section's point does not need, name the term to cut (cutting beats explaining). A term of the topic itself is never cut for lacking a meaning: ask for its plain meaning in the same sentence. The members of
 > one set the section compares (levels, anomalies, options), each in its own row or bullet, count
 > as one term; never ask to cut a member an interview asks about. 
 > For each, say how to fix it by cutting, splitting, reordering, rewording or drawing. Then: can every
