@@ -32,14 +32,23 @@ disagree, the goal wins.
    or for a second mechanism that needs it), no class declarations or setup the point does not need, plain
    names. No example runs through the whole note; a SQL note may reuse its two small tables. A table to
    compare. Never a ```mermaid diagram: every picture is a drawing. A main mechanism with steps, a flow
-   between parts or something copied, moved or changed gets one, at most four in a note; a section that
-   words explain gets none. Drawings are SVG files next to the draft: `drawing.svg`, embedded as `![what it
+   between parts or something copied, moved or changed gets one. Drawings help to see the whole picture, so
+   a note has as many as it needs, preferably not more than one a section; a section that words explain gets
+   none. Drawings are SVG files next to the draft: `drawing.svg`, embedded as `![what it
    shows](../../attachments/drawings/<slug>.svg)`, and `drawing-<name>.svg`, embedded as
    `.../<slug>-<name>.svg`: a white card about 700 wide, few shapes, small numbers 1, 2, 3 in circles next
    to the steps, real code names (`List<Point> points`, not "the list of points"), text of at least 13px
    that touches no line. The style to follow: `value-vs-reference-types.svg`, `saga-choreography.svg`,
    `saga-orchestration.svg` and `query-plans-reading.svg` in `Vault/attachments/drawings/`. The exemplars
-   still have older diagrams; do not copy those.
+   still have older diagrams; do not copy those. **A note on an architecture style** (topic Architecture
+   Styles) differs in two ways. Its drawings show the whole system, not one idea: the client, the entry
+   point, what is inside the application or each service, the databases, the queue, with a numbered legend
+   under the picture; compared styles share one layout. And each style it describes ends with a `###
+   <Style>: Pros and Cons`, two short bullet lists, «Плюсы:» and «Минусы:», instead of prose that says the
+   same. A point there is a trade-off a senior would argue with: what exactly you get or pay and where it
+   shows («откат убирает и чужие, рабочие фичи»), never a slogan («просто выпускать», «сложная
+   эксплуатация»). Such a note may take up to 1400 words. The example:
+   `Vault/attachments/drawings/monolith-modular-monolith-microservices-microservices.svg`.
 8. **Facts.** Only what primary sources confirm. A claim that needs a caveat is simplified or cut.
 9. **Form.** Russian prose, terms the way developers say them (`.claude/terms.md`). `##` headings
    are English names of concepts, one to five words. .NET means current .NET, a database means SQL Server.

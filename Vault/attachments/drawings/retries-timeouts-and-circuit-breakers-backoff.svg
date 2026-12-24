@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 388" width="700" height="388" font-family="Segoe UI, Arial, sans-serif">
+<title>Паузы растут вдвое, а jitter разводит повторы трёх клиентов по времени</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="387" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<circle cx="36" cy="36" r="12" fill="#534AB7"/><text x="36" y="41" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">1</text>
+<text x="56" y="41" font-size="13" fill="#2C2C2C" style="font-size:14px;font-weight:600">Без jitter: все повторы приходят одновременно</text>
+<rect x="225" y="60" width="26" height="100" rx="6" fill="#FAECE7" stroke="none"/>
+<rect x="361" y="60" width="26" height="100" rx="6" fill="#FAECE7" stroke="none"/>
+<rect x="633" y="60" width="26" height="100" rx="6" fill="#FAECE7" stroke="none"/>
+<text x="36" y="83" font-size="13" fill="#2C2C2C" >Клиент A</text>
+<path d="M170 78H664" stroke="#C4C4C4" stroke-width="1.5"/>
+<path d="M164 72l12 12m0 -12l-12 12" stroke="#993C1D" stroke-width="2.5"/>
+<circle cx="238" cy="78" r="7" fill="#993C1D"/>
+<circle cx="374" cy="78" r="7" fill="#993C1D"/>
+<circle cx="646" cy="78" r="7" fill="#993C1D"/>
+<text x="36" y="115" font-size="13" fill="#2C2C2C" >Клиент B</text>
+<path d="M170 110H664" stroke="#C4C4C4" stroke-width="1.5"/>
+<path d="M164 104l12 12m0 -12l-12 12" stroke="#993C1D" stroke-width="2.5"/>
+<circle cx="238" cy="110" r="7" fill="#993C1D"/>
+<circle cx="374" cy="110" r="7" fill="#993C1D"/>
+<circle cx="646" cy="110" r="7" fill="#993C1D"/>
+<text x="36" y="147" font-size="13" fill="#2C2C2C" >Клиент C</text>
+<path d="M170 142H664" stroke="#C4C4C4" stroke-width="1.5"/>
+<path d="M164 136l12 12m0 -12l-12 12" stroke="#993C1D" stroke-width="2.5"/>
+<circle cx="238" cy="142" r="7" fill="#993C1D"/>
+<circle cx="374" cy="142" r="7" fill="#993C1D"/>
+<circle cx="646" cy="142" r="7" fill="#993C1D"/>
+<text x="204" y="184" font-size="13" fill="#2C2C2C" text-anchor="middle">1 с</text>
+<text x="306" y="184" font-size="13" fill="#2C2C2C" text-anchor="middle">2 с</text>
+<text x="510" y="184" font-size="13" fill="#2C2C2C" text-anchor="middle">пауза 4 с</text>
+<path d="M173 163v6H235v-6" fill="none" stroke="#5E5E5E"/>
+<path d="M241 163v6H371v-6" fill="none" stroke="#5E5E5E"/>
+<path d="M377 163v6H643v-6" fill="none" stroke="#5E5E5E"/>
+<circle cx="36" cy="222" r="12" fill="#534AB7"/><text x="36" y="227" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">2</text>
+<text x="56" y="227" font-size="13" fill="#2C2C2C" style="font-size:14px;font-weight:600">С jitter: повторы расходятся по времени</text>
+<text x="36" y="269" font-size="13" fill="#2C2C2C" >Клиент A</text>
+<path d="M170 264H664" stroke="#C4C4C4" stroke-width="1.5"/>
+<path d="M164 258l12 12m0 -12l-12 12" stroke="#993C1D" stroke-width="2.5"/>
+<circle cx="217.6" cy="264" r="7" fill="#0F6E56"/>
+<circle cx="326.4" cy="264" r="7" fill="#0F6E56"/>
+<circle cx="578" cy="264" r="7" fill="#0F6E56"/>
+<text x="36" y="301" font-size="13" fill="#2C2C2C" >Клиент B</text>
+<path d="M170 296H664" stroke="#C4C4C4" stroke-width="1.5"/>
+<path d="M164 290l12 12m0 -12l-12 12" stroke="#993C1D" stroke-width="2.5"/>
+<circle cx="238" cy="296" r="7" fill="#0F6E56"/>
+<circle cx="394.4" cy="296" r="7" fill="#0F6E56"/>
+<circle cx="652.8" cy="296" r="7" fill="#0F6E56"/>
+<text x="36" y="333" font-size="13" fill="#2C2C2C" >Клиент C</text>
+<path d="M170 328H664" stroke="#C4C4C4" stroke-width="1.5"/>
+<path d="M164 322l12 12m0 -12l-12 12" stroke="#993C1D" stroke-width="2.5"/>
+<circle cx="265.2" cy="328" r="7" fill="#0F6E56"/>
+<circle cx="360.4" cy="328" r="7" fill="#0F6E56"/>
+<circle cx="612" cy="328" r="7" fill="#0F6E56"/>
+<path d="M36 357l12 12m0 -12l-12 12" stroke="#993C1D" stroke-width="2.5"/>
+<text x="56" y="368" font-size="13" fill="#2C2C2C" >первый вызов не удался</text>
+<circle cx="250" cy="363" r="7" fill="#5E5E5E"/>
+<text x="266" y="368" font-size="13" fill="#2C2C2C" >повтор</text>
+</svg>

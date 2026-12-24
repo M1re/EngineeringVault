@@ -13,7 +13,7 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const MIN_WORDS = 300, MAX_WORDS = 1000, MAX_CODE = 5, MIN_SECTIONS = 3, MAX_SECTIONS = 7, MAX_DRAWINGS = 4
+const MIN_WORDS = 300, MAX_WORDS = 1000, MAX_WORDS_ARCHITECTURE = 1400, MAX_CODE = 5, MIN_SECTIONS = 3, MAX_SECTIONS = 7
 const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n")
 const die = (m) => { console.error(m); process.exit(1) }
 const node = (...args) => spawnSync(process.execPath, args, { cwd: ROOT, stdio: "inherit" }).status === 0
@@ -85,7 +85,9 @@ function check(target) {
   }
   const prose = noFences.split("\n").filter((l) => !/^(\||#)/.test(l)).join("\n")
   const words = (prose.match(/[^\W\d_][\w'-]*|[\p{L}][\p{L}\p{N}'-]*/gu) || []).length
-  if (words < MIN_WORDS || words > MAX_WORDS) fail(`${words} words of teaching text (${MIN_WORDS}-${MAX_WORDS})`)
+  // A note that compares architecture styles carries pros and cons for each of them.
+  const maxWords = /^### .*: Pros and Cons$/m.test(teaching) ? MAX_WORDS_ARCHITECTURE : MAX_WORDS
+  if (words < MIN_WORDS || words > maxWords) fail(`${words} words of teaching text (${MIN_WORDS}-${maxWords})`)
   for (const [, lang, code] of teaching.matchAll(/^```(\w*)\n([\s\S]*?)^```/gm)) {
     const lines = code.trim().split("\n").length
     if (lang !== "mermaid" && lang !== "text" && lines > MAX_CODE) fail(`a ${lines}-line code block (max ${MAX_CODE}): ${code.trim().split("\n")[0]}`)
@@ -96,7 +98,6 @@ function check(target) {
   const dir = path.dirname(target)
   if (/!\[\[/.test(noFences)) fail("embed the drawing as ![what it shows](../../attachments/drawings/<slug>.svg): ![[...]] is read only by Obsidian")
   const embeds = [...noFences.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)]
-  if (embeds.length > MAX_DRAWINGS) fail(`${embeds.length} drawings (max ${MAX_DRAWINGS})`)
   for (const [, alt, name] of embeds) {
     if (!/^(\.\.\/)+attachments\/drawings\/[a-z0-9-]+\.svg$/.test(name)) { fail(`embed the drawing as ![what it shows](../../attachments/drawings/<slug>.svg), not ${name}`); continue }
     if (!alt.trim()) fail("the drawing needs a text in ![...] that says what it shows")

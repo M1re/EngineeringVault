@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 588" width="700" height="588" font-family="Segoe UI, Arial, sans-serif">
+<title>Архитектура монолита: копии одного приложения и одна база</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker><marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#993C1D"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="587" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<rect x="230" y="20" width="240" height="38" rx="6" fill="#FFFFFF" stroke="#8A8A8A"/>
+<text x="350.0" y="44.0" text-anchor="middle" font-size="13" fill="#2C2C2C">Браузер, мобильное приложение</text>
+<path d="M350 58V84" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="372" cy="71" r="11" fill="#534AB7"/><text x="372" y="76" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">1</text>
+<rect x="230" y="86" width="240" height="36" rx="6" fill="#EEEDFE" stroke="#534AB7"/>
+<text x="350.0" y="109.0" text-anchor="middle" font-size="13" fill="#26215C">Балансировщик</text>
+<path d="M290 122V160" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M430 122V141H604V160" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="24" y="162" width="476" height="232" rx="6" fill="#F6F6F6" stroke="#8A8A8A"/>
+<text x="40" y="184" text-anchor="start" font-size="13" font-weight="600" fill="#2C2C2C">Приложение, копия 1: один процесс</text>
+<rect x="532" y="162" width="144" height="232" rx="6" fill="#F6F6F6" stroke="#8A8A8A"/>
+<text x="604" y="184" text-anchor="middle" font-size="13" font-weight="600" fill="#2C2C2C">Копия 2</text>
+<text x="604" y="270" text-anchor="middle" font-size="13" fill="#2C2C2C">тот же код,</text>
+<text x="604" y="288" text-anchor="middle" font-size="13" fill="#2C2C2C">целиком</text>
+<rect x="40" y="196" width="444" height="38" rx="6" fill="#FFFFFF" stroke="#8A8A8A"/>
+<text x="262.0" y="220.0" text-anchor="middle" font-size="13" fill="#2C2C2C">API: OrdersController, PaymentsController, …</text>
+<text x="40" y="258" text-anchor="start" font-size="13" fill="#5E5E5E">Бизнес-логика</text>
+<rect x="40" y="266" width="126" height="42" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="103.0" y="292.0" text-anchor="middle" font-size="13" font-family="Consolas, Menlo, monospace" fill="#04342C">OrderService</text>
+<rect x="199" y="266" width="126" height="42" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="262.0" y="292.0" text-anchor="middle" font-size="13" font-family="Consolas, Menlo, monospace" fill="#04342C">PaymentService</text>
+<rect x="358" y="266" width="126" height="42" rx="6" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="421.0" y="292.0" text-anchor="middle" font-size="13" font-family="Consolas, Menlo, monospace" fill="#04342C">StockService</text>
+<path d="M168 287H197" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M327 287H356" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="342" cy="252" r="11" fill="#534AB7"/><text x="342" y="257" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">2</text>
+<path d="M262 234V264" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M262 308V340" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="40" y="342" width="444" height="38" rx="6" fill="#FFFFFF" stroke="#8A8A8A"/>
+<text x="262.0" y="366.0" text-anchor="middle" font-size="13" fill="#2C2C2C">Доступ к данным: один AppDbContext (EF Core)</text>
+<path d="M262 394V424" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M604 394V424" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="284" cy="409" r="11" fill="#534AB7"/><text x="284" y="414" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">3</text>
+<path d="M24 434V476A326.0 8 0 0 0 676 476V434" fill="#E1F5EE" stroke="#0F6E56"/>
+<ellipse cx="350.0" cy="434" rx="326.0" ry="8" fill="#E1F5EE" stroke="#0F6E56"/>
+<text x="350.0" y="465.0" text-anchor="middle" font-size="13" fill="#04342C">Одна база: таблицы Orders, Payments, Stock</text>
+<circle cx="36" cy="512" r="11" fill="#534AB7"/><text x="36" y="517" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">1</text>
+<text x="56" y="517" text-anchor="start" font-size="13" fill="#2C2C2C">Балансировщик отправляет запрос в любую из одинаковых копий</text>
+<circle cx="36" cy="539" r="11" fill="#534AB7"/><text x="36" y="544" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">2</text>
+<text x="56" y="544" text-anchor="start" font-size="13" fill="#2C2C2C">Части приложения вызывают друг друга обычными методами</text>
+<circle cx="36" cy="566" r="11" fill="#534AB7"/><text x="36" y="571" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">3</text>
+<text x="56" y="571" text-anchor="start" font-size="13" fill="#2C2C2C">Все пишут в одну базу, поэтому хватает одной транзакции</text>
+</svg>

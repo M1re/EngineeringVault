@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 318" width="700" height="318" font-family="Segoe UI, Arial, sans-serif">
+<title>Circuit breaker переходит между состояниями closed, open и half-open</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5E5E5E"/></marker></defs>
+<rect x="0.5" y="0.5" width="699" height="317" rx="12" fill="#FFFFFF" stroke="#D1D1D1"/>
+<rect x="24" y="40" width="200" height="66" rx="6" fill="#E1F5EE" stroke="#0F6E56"/><text x="124" y="68" text-anchor="middle" font-size="15" font-weight="600" fill="#04342C">Closed</text><text x="124" y="90" text-anchor="middle" font-size="13" fill="#04342C">запросы идут к сервису</text>
+<rect x="476" y="40" width="200" height="66" rx="6" fill="#FAECE7" stroke="#993C1D"/><text x="576" y="68" text-anchor="middle" font-size="15" font-weight="600" fill="#4A1B0C">Open</text><text x="576" y="90" text-anchor="middle" font-size="13" fill="#4A1B0C">сразу ошибка, без вызова</text>
+<rect x="250" y="226" width="200" height="66" rx="6" fill="#EEEDFE" stroke="#534AB7"/><text x="350" y="254" text-anchor="middle" font-size="15" font-weight="600" fill="#26215C">Half-open</text><text x="350" y="276" text-anchor="middle" font-size="13" fill="#26215C">идёт пробный запрос</text>
+<path d="M226 73H474" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="268" cy="50" r="12" fill="#534AB7"/><text x="268" y="55" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">1</text>
+<text x="288" y="55" font-size="13" fill="#2C2C2C" >слишком много ошибок</text>
+<path d="M640 108V259H452" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="490" cy="284" r="12" fill="#534AB7"/><text x="490" y="289" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">2</text>
+<text x="510" y="289" font-size="13" fill="#2C2C2C" >пауза прошла</text>
+<path d="M248 259H124V108" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="110" cy="284" r="12" fill="#534AB7"/><text x="110" y="289" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">3</text>
+<text x="130" y="289" font-size="13" fill="#2C2C2C" >проба удалась</text>
+<path d="M400 224V150H520V108" fill="none" stroke="#5E5E5E" stroke-width="1.5" marker-end="url(#a)"/>
+<circle cx="424" cy="176" r="12" fill="#534AB7"/><text x="424" y="181" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">4</text>
+<text x="444" y="181" font-size="13" fill="#2C2C2C" >проба не удалась</text>
+</svg>
